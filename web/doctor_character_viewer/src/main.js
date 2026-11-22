@@ -736,9 +736,13 @@ if (query.has('text') || query.has('mode')) {
 
 /* ---------------- loop ---------------- */
 let needsCentering = true;
+let lastFrameAt = 0;
+let healthyFrames = 0;
 function renderFrame() {
   timer.update();
-  const delta = Math.min(timer.getDelta(), 0.05);
+  const rawDelta = timer.getDelta();
+  const delta = Number.isFinite(rawDelta) && rawDelta >= 0 ? Math.min(rawDelta, 0.05) : 1 / 60;
+  lastFrameAt = performance.now();
   clock.elapsedTime += delta;
   const time = clock.elapsedTime;
   restPose.forEach((rest, bone) => bone.quaternion.copy(rest));
@@ -759,16 +763,91 @@ function renderFrame() {
     if (t >= 1) cameraTransition = null;
   }
   controls.update();
+  if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z)) goToView(activeView, 0);
   renderer.render(scene, camera);
+  if (++healthyFrames === 300) sessionStorage.removeItem('tayfDoctorRecover'); // ~5 s of good frames
 }
 
-let stageVisible = true;
-function syncAnimationLoop() {
-  renderer.setAnimationLoop(stageVisible && document.visibilityState === 'visible' ? renderFrame : null);
+/* Visibility: IntersectionObserver inside an iframe can report "hidden" forever in some
+ * browsers (the frame starts at 0px and is resized later), which left the canvas blank.
+ * Measure the host iframe directly instead, and only pause when it is truly off-screen. */
+function stageOnScreen() {
+  if (document.visibilityState !== 'visible') return false;
+  try {
+    const frame = window.frameElement;
+    if (frame) {
+      const r = frame.getBoundingClientRect();
+      const viewport = window.parent.innerHeight || document.documentElement.clientHeight;
+      return r.height > 0 && r.bottom > -200 && r.top < viewport + 200;
+    }
+  } catch (error) { /* cross-origin parent: assume visible */ }
+  return true;
 }
-new IntersectionObserver(([entry]) => { stageVisible = entry.isIntersecting; syncAnimationLoop(); }).observe(stage);
+let loopRunning = null;
+function syncAnimationLoop() {
+  const run = stageOnScreen() && !contextLost;
+  if (run === loopRunning) return;
+  loopRunning = run;
+  renderer.setAnimationLoop(run ? renderFrame : null);
+}
 document.addEventListener('visibilitychange', syncAnimationLoop);
 window.addEventListener('pagehide', stopSpeech);
+
+/* Watchdog: if frames stop while the doctor should be visible, re-arm the loop. */
+window.setInterval(() => {
+  syncAnimationLoop();
+  if (loopRunning && performance.now() - lastFrameAt > 2500) {
+    loopRunning = null;
+    syncAnimationLoop();
+  }
+}, 1000);
+
+/* WebGL context loss (GPU reset, or too many 3D tabs open): try to restore,
+ * then reload this frame once or twice, then fall back to the still portrait. */
+let contextLost = false;
+const notice = document.createElement('div');
+notice.id = 'gl-notice';
+notice.hidden = true;
+stage.append(notice);
+const poster = document.createElement('img');
+poster.id = 'poster';
+poster.alt = 'الدكتور محمد رسمي';
+poster.src = new URL(`./assets/doctor_poster.jpg?v=${__MODEL_VERSION__}`, document.baseURI).href;
+poster.hidden = true;
+stage.append(poster);
+
+function showPoster(message) {
+  poster.hidden = false;
+  renderer.domElement.style.visibility = 'hidden';
+  notice.hidden = false;
+  notice.textContent = message;
+  loading.hidden = true;
+}
+function recoverOrFallback() {
+  const attempts = Number(sessionStorage.getItem('tayfDoctorRecover') || 0);
+  if (attempts < 2) {
+    sessionStorage.setItem('tayfDoctorRecover', String(attempts + 1));
+    window.location.reload();
+  } else {
+    showPoster('العرض ثلاثي الأبعاد غير متاح على هذا الجهاز — أغلق التبويبات الزائدة أو فعّل تسريع الرسوميات في المتصفح.');
+  }
+}
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  contextLost = true;
+  loopRunning = null;
+  renderer.setAnimationLoop(null);
+  notice.hidden = false;
+  notice.textContent = 'جارٍ إعادة تشغيل العرض ثلاثي الأبعاد…';
+  window.setTimeout(() => { if (contextLost) recoverOrFallback(); }, 2500);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  notice.hidden = true;
+  syncAnimationLoop();
+});
+window.addEventListener('scroll', syncAnimationLoop, { passive: true });
+try { window.parent.addEventListener('scroll', syncAnimationLoop, { passive: true, capture: true }); } catch (error) { /* ignore */ }
 syncAnimationLoop();
 
 // Debug/tuning hook (used for automated checks and pose tuning).
@@ -778,4 +857,7 @@ window.__tayfDoctor = {
   setPoseOverride(fn) { poseOverride = fn; },
   hold(name, at = 1.2) { heldGesture = name ? { name, at } : null; if (!name) Object.keys(gestureStart).forEach((k) => { gestureStart[k] = null; }); },
   get loaded() { return Boolean(characterRoot); },
+  get running() { return Boolean(loopRunning); },
+  get lastFrameAgo() { return performance.now() - lastFrameAt; },
+  snapshot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); },
 };
