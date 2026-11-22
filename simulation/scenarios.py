@@ -85,7 +85,7 @@ def apply_suspect(
     snr = snr_db(rx, noise)
 
     # فقدان الحزم
-    pl_pct = packet_loss_from_snr(snr)
+    pl_pct = packet_loss_from_snr(snr, rng=rng)
 
     return {
         "distance_km":          round(dist, 4),

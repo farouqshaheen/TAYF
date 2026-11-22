@@ -6,6 +6,7 @@ from analysis.evidence import extract_evidence
 import pandas as pd
 
 WEIGHTS = {"strength": [1, 2, 3]}   # strength 1=خفيف, 2=متوسط, 3=قوي
+NO_INCIDENT = "طبيعي"
 
 
 def rank_suspects(df: pd.DataFrame) -> dict:
@@ -28,15 +29,18 @@ def rank_suspects(df: pd.DataFrame) -> dict:
         if suspect in scores:
             scores[suspect] += e["strength"]
 
-    total = sum(scores.values()) or 1
-    pct   = {k: round(v / total * 100) for k, v in scores.items()}
+    total = sum(scores.values())
+    pct   = {k: round(v / total * 100) if total else 0 for k, v in scores.items()}
 
     # ترتيب تنازلي
     ranked = sorted(pct.items(), key=lambda x: x[1], reverse=True)
-    verdict = ranked[0][0]
-
-    # درجة الثقة: نسبة المتصدر من المجموع
-    confidence = ranked[0][1]
+    if total == 0:
+        # لا يوجد أي دليل: الرابط سليم، فلا نتهم أحداً عشوائياً
+        verdict, confidence = NO_INCIDENT, 0
+    else:
+        verdict = ranked[0][0]
+        # درجة الثقة: نسبة المتصدر من المجموع
+        confidence = ranked[0][1]
 
     return {
         "evidence":   evidence,

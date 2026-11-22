@@ -1,6 +1,7 @@
-from visualization.oscilloscope import plot_heartbeat
-from visualization.heatmap import plot_heatmap
-from visualization.constellation import plot_constellation
-from visualization.ber_curve import plot_ber_curve
-from visualization.fingerprint import plot_fingerprint
+"""طيف — مخططات المختبر.
 
+Import the chart you need from its own module, e.g.
+``from visualization.interactive_ber import create_interactive_ber``.
+The package itself imports nothing, so the Plotly-based app does not pull in
+Matplotlib (only the legacy ``plot_*`` modules and the audit script need it).
+"""

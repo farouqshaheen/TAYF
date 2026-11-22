@@ -36,7 +36,7 @@ def generate_baseline(params: LinkParams, rng: np.random.Generator) -> list[dict
             "noise_power_dbm": round(noise, 2),
             "snr_db":          round(snr, 2),
             "rssi_dbm":        round(rx, 2),
-            "packet_loss_pct": round(packet_loss_from_snr(snr), 2),
+            "packet_loss_pct": round(packet_loss_from_snr(snr, rng=rng), 2),
         })
     return rows
 

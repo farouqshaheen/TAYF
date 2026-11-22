@@ -63,14 +63,22 @@ def thermal_noise_dbm(bandwidth_hz: float, noise_figure_db: float = 7.0) -> floa
     return noise_dbm + noise_figure_db
 
 
-def packet_loss_from_snr(snr_db_val: float, threshold_db: float = 10.0) -> float:
+def packet_loss_from_snr(
+    snr_db_val: float,
+    threshold_db: float = 10.0,
+    rng: np.random.Generator | None = None,
+) -> float:
     """
-    نموذج مبسّط: كلما وقع SNR تحت العتبة، زادت نسبة فقدان الحزم
+    نموذج مبسّط: كلما وقع SNR تحت العتبة، زادت نسبة فقدان الحزم.
+    يُمرَّر مولّد المحاكاة rng حتى تبقى النتائج قابلة للتكرار مع نفس البذرة.
     """
+    rng = rng if rng is not None else np.random.default_rng()
     if snr_db_val >= threshold_db:
-        return max(0.0, (threshold_db - snr_db_val) * 0.1 + np.random.uniform(0, 2))
+        # رابط جيد: فقدان شبه معدوم (0–2%) ويقل كلما ارتفع SNR فوق العتبة
+        margin = snr_db_val - threshold_db
+        return round(float(rng.uniform(0, 2)) * float(np.exp(-margin / 15.0)), 4)
     deficit = threshold_db - snr_db_val
-    loss = min(100.0, deficit * 8 + np.random.uniform(0, 5))
+    loss = min(100.0, deficit * 8 + float(rng.uniform(0, 5)))
     return max(0.0, loss)
 
 

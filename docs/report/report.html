@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAYF — تقرير المشروع · فاروق شاهين 202401418</title>
+<style>
+  @page { size: A4; margin: 13mm 12mm 13mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Tahoma", "Arial", sans-serif; color: #1b2733; font-size: 10.4pt; line-height: 1.62; margin: 0; }
+  .cover { border: 1.5px solid #b8862f; border-radius: 12px; padding: 16px 20px; background: linear-gradient(135deg,#fbf5e8,#f4f8fb); }
+  .kicker { color: #9a6a12; font-weight: 700; font-size: 9pt; letter-spacing: .04em; }
+  h1 { margin: 4px 0 2px; font-size: 19pt; color: #0d2233; }
+  h1 .en { display:block; font-size: 11.5pt; color:#3f5b70; font-weight:600; direction:ltr; text-align:right; }
+  table.info { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  table.info td { padding: 4px 8px; border-bottom: 1px solid #e6dcc6; }
+  table.info td:first-child { width: 24%; color: #6b5420; font-weight: 700; }
+  h2 { font-size: 13pt; color: #0d2233; border-right: 4px solid #c9962f; padding-right: 9px; margin: 16px 0 8px; }
+  p { margin: 5px 0; }
+  .idea { background: #f7fafc; border: 1px solid #dbe6ee; border-radius: 10px; padding: 10px 14px; }
+  .suspects { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 8px; }
+  .suspects div { border: 1px solid #d5e4e8; border-radius: 8px; padding: 6px 8px; font-size: 9pt; background: #fff; }
+  .suspects b { display: block; color: #0d2233; }
+  table.work { width: 100%; border-collapse: collapse; font-size: 9pt; table-layout: fixed; }
+  table.work th { background: #0f2238; color: #f2c46d; padding: 6px 7px; text-align: right; }
+  table.work td { border: 1px solid #d5e4e8; padding: 5px 7px; vertical-align: top; }
+  table.work tr:nth-child(even) td { background: #f6f9fb; }
+  table.work td.group { background: #fbf3e2 !important; color: #7a5513; font-weight: 700; }
+  .ok { color: #137a4b; font-weight: 700; }
+  .tag { display:inline-block; font-size:8pt; padding:1px 7px; border-radius:99px; background:#e3f4f1; color:#145f58; font-weight:700; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .shots figure, .trio figure { margin: 0; text-align: center; }
+  .shots img { width: 100%; height: 132px; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid #d5e4e8; background: #070b14; }
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; align-items: end; }
+  .trio img { width: 100%; height: 200px; object-fit: contain; border-radius: 8px; border: 1px solid #d5e4e8; background: #070b14; }
+  .trio img.light { background: #e9f1f1; }
+  figcaption { font-size: 8.3pt; color: #3f5b70; margin-top: 3px; }
+  .ltr { direction: ltr; unicode-bidi: embed; font-family: Consolas, monospace; font-size: 8.8pt; }
+  .page-break { page-break-before: always; }
+  ul { margin: 4px 0; padding-right: 18px; }
+  .flow { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0; }
+  .flow span { border:1px solid #e1cfa6; background:#fffaf0; border-radius:99px; padding:2px 9px; font-size:8.6pt; }
+  .foot { margin-top: 12px; font-size: 8.5pt; color: #6a7f90; border-top: 1px solid #d5e4e8; padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <table class="info" style="margin-top:0">
+    <tr><td>اسم الطالب</td><td><b>فاروق وليد فاروق شاهين</b></td></tr>
+    <tr><td>الرقم الجامعي</td><td><b>202401418</b></td></tr>
+  </table>
+  <h1 style="margin-top:12px">📡 طيف — TAYF | مختبر التحقيق الجنائي في الإشارات اللاسلكية
+    <span class="en">TAYF — Wireless Signal Forensics Lab</span></h1>
+  <div class="kicker">مساق الشبكات اللاسلكية (1506348) · جامعة الزرقاء · كلية تكنولوجيا المعلومات — الأمن السيبراني · 22 / 11 / 2026</div>
+</section>
+
+<h2>فكرة المشروع</h2>
+<div class="idea">
+  <p><b>طيف</b> نظام محاكاة تفاعلي بلغة Python يتعامل مع تدهور الرابط اللاسلكي كأنه "مسرح جريمة". يبدأ النظام برابط سليم، ثم يحقن واحداً من أربعة أسباب فيزيائية، ويسجّل القياسات (RSSI، SNR، الضوضاء، فقدان الحزم) <b>قبل الحادث وأثناءه</b>، ثم يقارن بينها بمعادلات المساق ويستخرج <b>أدلة</b> بقواعد شفافة ليحدد <b>السبب الأرجح</b>.
+  المشروع مبني كـ<b>لعبة تحقيق</b>: «مين مخرّب على شبكة الدكتور محمد رسمي؟» — الطالب يفتح الأدلة، ويتّهم أحد المشتبهين، ومشرف ثلاثي الأبعاد يعلّق بالصوت ويكشف القصة. كل البيانات محاكاة ولا يوجد اتصال بأي شبكة حقيقية.</p>
+  <div class="suspects">
+    <div><b>🌑 الغايب</b>Path Loss — RSSI و SNR ينزلان معاً</div>
+    <div><b>👻 الشبح</b>Interference — SNR ينهار و RSSI ثابت</div>
+    <div><b>⚡ المرتجف</b>Fast Fading — التذبذب الصافي يتضاعف</div>
+    <div><b>🌫️ الظل</b>Slow Fading — ميل سالب تدريجي</div>
+  </div>
+  <p style="margin-top:8px"><b>المعادلات:</b> <span class="ltr">λ = c/f · FSPL = 32.44 + 20log f(MHz) + 20log d(km) · Pr = Pt + Gt + Gr − L · SNR = Pr − N · BER(QPSK) = Q(√2·SNR)</span></p>
+  <p><b>التقنيات:</b> Python (NumPy · SciPy · Pandas · Plotly) · Streamlit · Three.js · Microsoft Neural TTS</p>
+</div>
+
+<h2>مسار اللعبة</h2>
+<div class="flow"><span>🎬 ترحيب + اختيار الصعوبة</span><span>📁 ملف القضية «سري للغاية»</span><span>🔍 فتح 7 أدلة بالنقاط</span><span>💡 تلميح من الدكتور</span><span>🚨 اتهام مشتبه</span><span>⚖️ «مُدان» أو «بريء»</span><span>🏆 رتبة نهائية</span></div>
+<p>حملة من 3 قضايا (انهيار المحاضرة · اجتماع القسم الطارئ · ليلة رصد العلامات)، لكل قضية جانٍ مختلف. 3 قلوب للحملة كاملة، ولكل احتمال ردّ خاص بصوت الدكتور: 4 ردود للاتهام الخاطئ، 4 تلميحات، و<b>12 قصة كشف</b> (3 قضايا × 4 جناة) تنتهي جميعها بعبارة <b>«وأخيراً مسكته لهالحيوان!»</b>.</p>
+
+<div class="shots">
+  <figure><img src="img/game_intro.jpg" alt=""><figcaption>شاشة البداية: الدكتور يرحّب بالصوت + اختيار الصعوبة</figcaption></figure>
+  <figure><img src="img/game_casefile.jpg" alt=""><figcaption>ملف القضية: إفادة الدكتور وهو يفكّر ويده على ذقنه</figcaption></figure>
+  <figure><img src="img/game_notebook.jpg" alt=""><figcaption>دفتر المحقق: أدلة مقفلة ومفتوحة مع قراءات رقمية</figcaption></figure>
+  <figure><img src="img/game_lineup.jpg" alt=""><figcaption>طابور المشتبهين ولوحة مخططات الأدلة</figcaption></figure>
+</div>
+
+<h2>المشرف ثلاثي الأبعاد — قبل وبعد</h2>
+<div class="trio">
+  <figure><img class="light" src="img/before.jpg" alt=""><figcaption>قبل: سترة رياضية، يدان مفرودتان للخارج</figcaption></figure>
+  <figure><img src="img/doctor_stance.jpg" alt=""><figcaption>بعد: بدلة رسمية ووقفة أستاذ — يدان مشبوكتان أمامه</figcaption></figure>
+  <figure><img src="img/game_reveal.jpg" alt="" style="object-fit:cover;object-position:left top"><figcaption>كشف الجاني: احتفال + «وأخيراً مسكته لهالحيوان!»</figcaption></figure>
+</div>
+
+<h2>شو صار وشو عملت</h2>
+<table class="work">
+  <colgroup><col style="width:15%"><col style="width:26%"><col style="width:46%"><col style="width:13%"></colgroup>
+  <thead><tr><th>المجال</th><th>قبل</th><th>ما تم عمله</th><th>النتيجة</th></tr></thead>
+  <tbody>
+    <tr><td colspan="4" class="group">🎮 اللعبة والواجهة</td></tr>
+    <tr><td><b>وضع اللعبة</b></td><td>لوحة تحكم بدون قصة أو تحدي.</td><td>محرك لعبة مستقل وقابل للاختبار (<span class="ltr">game/engine.py</span>): 3 قضايا، 3 مستويات صعوبة، أدلة بالنقاط، تلميح، قلوب، رتب من «محقق متدرّب» إلى «شيرلوك الترددات».</td><td class="ok">✔ تم وتحقق</td></tr>
+    <tr><td><b>سيناريو لكل احتمال</b></td><td>جملة عامة واحدة للحكم.</td><td>نص كامل للدكتور (<span class="ltr">game/script.py</span>): إفادة لكل قضية، تعليق لكل دليل، رد لكل اتهام خاطئ، تلميح لكل جانٍ، و12 قصة كشف تنتهي بـ«وأخيراً مسكته لهالحيوان!».</td><td class="ok">✔ تم</td></tr>
+    <tr><td><b>الصوت</b></td><td>أصوات صناعية قديمة.</td><td>39 مقطعاً بصوت عربي أردني طبيعي (Microsoft Neural ar-JO-TaimNeural) أبطأ وأعمق ليناسب أستاذاً جامعياً — صوت عام وليس تقليداً لشخص حقيقي.</td><td class="ok">✔ تم</td></tr>
+    <tr><td><b>التصميم</b></td><td>ألوان متفرقة وواجهة لوحة بيانات.</td><td>هوية فاخرة موحّدة: حبر ليلي + ذهبي + فيروزي، خط عناوين عربي (Reem Kufi)، ملفات «سري للغاية»، بطاقات مشتبهين بأختام «مُدان/بريء» متحركة، احتفال عند الفوز.</td><td class="ok">✔ تم</td></tr>
+    <tr><td><b>الشريط الجانبي</b></td><td>عناصر تحكم مكدّسة.</td><td>«ملف المحقق»: الرتبة، النقاط، القلوب، تقدّم القضايا؛ وفي المختبر الحر إعدادات الرابط بمجموعات مرتبة. مغلق تلقائياً على الموبايل.</td><td class="ok">✔ تم</td></tr>
+    <tr><td><b>المختبر الحر</b></td><td>—</td><td>وضع ثانٍ للتجربة الحرة: كل المخططات (نبض الرابط، بصمات الأدلة، التغطية 2D/3D، QPSK/BER، الحكم، التقرير CSV/TXT) والدكتور يعلن الحكم بالصوت.</td><td class="ok">✔ تم</td></tr>
+    <tr><td colspan="4" class="group">🧑‍🏫 شخصية الدكتور</td></tr>
+    <tr><td><b>اللبس</b></td><td>سترة رياضية خضراء/حمراء.</td><td>إعادة رسم النسيج اعتماداً على الموقع ثلاثي الأبعاد لكل بكسل: بدلة كحلية، قميص أبيض، ربطة، منديل جيب، شعر رمادي، رقبة بلون البشرة — بدون تغيير ملامح الوجه.</td><td class="ok">✔ تم</td></tr>
+    <tr><td><b>الوقفة واليدين</b></td><td>يدان مفرودتان للخارج ثم لاصقتان بالجسم.</td><td>حذف حركة الذراعين الجامدة من المقطع الأصلي، ووقفة أستاذ: اليدان مشبوكتان أمامه والأكواع بعيدة عن الجسم، تتفكّ بنعومة عند أي إيماءة. تصغير بسيط للرأس واليدين لتناسق الجسم.</td><td class="ok">✔ تحقق بصرياً</td></tr>
+    <tr><td><b>الإيماءات</b></td><td>إيماءة رأس بسيطة.</td><td>تلويح، تفكير (يد على الذقن)، شرح أثناء الكلام مربوط بشدة الصوت، هزّ الرأس عند الخطأ، احتفال عند الكشف، عرض الحكم بالكفّين، وتتبع النظر للماوس.</td><td class="ok">✔ تحقق بصرياً</td></tr>
+    <tr><td><b>بدون إعادة تحميل</b></td><td>المجسم يُعاد تحميله مع كل ضغطة.</td><td>تحويل الدكتور إلى مكوّن Streamlit حيّ يستقبل الجمل والإيماءات عبر الرسائل؛ يبقى محمّلاً ويرد فوراً.</td><td class="ok">✔ تحقق</td></tr>
+    <tr><td colspan="4" class="group">🐛 إصلاحات</td></tr>
+    <tr><td><b>أخطاء المنطق</b></td><td>نتائج غير قابلة للتكرار، اتهام عشوائي عند غياب الحادث، مكتبة plotly ناقصة.</td><td>تمرير مولّد البذرة، حكم «طبيعي» عند غياب الأدلة، إضافة plotly، ورفع صعوبة «صعب» إلى 0.7 لأن التلاشي السريع كان يختفي عند 0.55.</td><td class="ok">✔ تم الإصلاح</td></tr>
+    <tr><td><b>التشغيل</b></td><td>«streamlit not recognized» و ModuleNotFoundError في WSL.</td><td>ملفا تشغيل بكبسة واحدة: <span class="ltr">run.bat</span> لويندوز و <span class="ltr">run.sh</span> لـ WSL (ينزّلان المتطلبات أول مرة)، وفصل matplotlib عن التطبيق.</td><td class="ok">✔ تحقق</td></tr>
+    <tr><td><b>الكاش والأداء</b></td><td>المتصفح يحتفظ بنسخ قديمة؛ GLB حجمه 3.7MB.</td><td>أسماء ملفات ببصمة المحتوى للعارض والمجسم، وتقليص GLB إلى 2.5MB.</td><td class="ok">✔ تم</td></tr>
+  </tbody>
+</table>
+
+<h2>التحقق</h2>
+<ul>
+  <li><b>الاختبارات الآلية:</b> <span class="tag">22 / 22 ناجحة</span> — تشمل حملة فوز كاملة، خسارة القلوب، التلميح، وأن كل قضية قابلة للحل من الأدلة بكل مستويات الصعوبة، ووجود ملف صوتي لكل جملة.</li>
+  <li><b>تشغيل آلي للواجهة</b> (Streamlit AppTest): حملة كاملة من البداية للنهاية + المختبر الحر بدون أي استثناء.</li>
+  <li><b>تجربة يدوية بالمتصفح:</b> سطح المكتب والموبايل، الاتهام الخاطئ والصحيح، الكشف والاحتفال، وبقاء الدكتور محمّلاً بين الخطوات.</li>
+</ul>
+
+<h2>طريقة التشغيل</h2>
+<p>ويندوز: دبل كليك على <span class="ltr">run.bat</span> · WSL/لينكس: <span class="ltr">bash run.sh</span> · ثم افتح <span class="ltr">http://localhost:8501</span></p>
+
+<div class="foot">طيف — TAYF · فاروق وليد فاروق شاهين · 202401418 · كل البيانات في المشروع محاكاة لأغراض تعليمية.</div>
+</body>
+</html>

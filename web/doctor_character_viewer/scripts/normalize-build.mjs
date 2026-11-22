@@ -1,14 +1,22 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const bundlePath = resolve(scriptDir, '../../../static/doctor_character/assets/doctor-viewer.js');
-const bundle = await readFile(bundlePath, 'utf8');
-const normalized = bundle
-  .replace(/[\t ]+$/gm, '')
-  .replace(/^ +(?=\t)/gm, '');
+const outDir = resolve(scriptDir, '../../../static/doctor_character');
+const assetsDir = resolve(outDir, 'assets');
+const html = await readFile(resolve(outDir, 'index.html'), 'utf8');
 
-if (normalized !== bundle) {
-  await writeFile(bundlePath, normalized);
+for (const name of await readdir(assetsDir)) {
+  if (!/^doctor-(viewer|style|chunk)/.test(name)) continue;
+  const path = resolve(assetsDir, name);
+  if (!html.includes(`assets/${name}`)) {
+    await unlink(path); // stale bundle from an older build
+    continue;
+  }
+  if (name.endsWith('.js')) {
+    const bundle = await readFile(path, 'utf8');
+    const normalized = bundle.replace(/[\t ]+$/gm, '').replace(/^ +(?=\t)/gm, '');
+    if (normalized !== bundle) await writeFile(path, normalized);
+  }
 }

@@ -44,3 +44,18 @@ def test_fast_fading_suspect():
     verdict = rank_suspects(df)
     assert verdict["verdict"] == "المرتجف"
 
+
+
+def test_same_seed_reproduces_identical_measurements():
+    params = LinkParams()
+    first = run_simulation("الشبح", params, seed=7)
+    second = run_simulation("الشبح", params, seed=7)
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_zero_severity_is_reported_as_healthy_link():
+    params = LinkParams()
+    df = run_simulation("الشبح", params, seed=42, severity=0.0)
+    verdict = rank_suspects(df)
+    assert verdict["verdict"] == "طبيعي"
+    assert verdict["confidence"] == 0

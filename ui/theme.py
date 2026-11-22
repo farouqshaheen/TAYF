@@ -1,0 +1,210 @@
+"""طيف — نظام التصميم: حبر ليلي + ذهبي فاخر + فيروزي الإشارة."""
+from __future__ import annotations
+
+import streamlit as st
+
+CSS = r"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap');
+:root{
+  --ink:#070B14; --ink2:#0B1220; --panel:rgba(17,26,46,.72); --panel-solid:#111A2E;
+  --line:rgba(242,196,109,.14); --line2:rgba(255,255,255,.07);
+  --gold:#F2C46D; --gold2:#D9963A; --teal:#3DDBC4; --crimson:#FF5A6A; --violet:#8B7CF6;
+  --text:#E8EEF6; --muted:#8A9BB4; --soft:#B9C6D8;
+  --r:18px;
+}
+html, body, .stApp, [data-testid="stSidebar"]{ font-family:'IBM Plex Sans Arabic','Segoe UI',system-ui,sans-serif; direction:rtl; }
+.stApp{
+  color:var(--text);
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgba(242,196,109,.10), transparent 60%),
+    radial-gradient(800px 600px at 0% 20%, rgba(61,219,196,.07), transparent 60%),
+    radial-gradient(1200px 700px at 50% 120%, rgba(139,124,246,.08), transparent 60%),
+    linear-gradient(180deg,#070B14 0%,#060912 100%);
+}
+.stApp::before{ /* faint blueprint grid */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:44px 44px; mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 80%);
+}
+[data-testid="stHeader"]{ background:rgba(7,11,20,.7); backdrop-filter:blur(10px); }
+.block-container{ max-width:1480px; padding:4.2rem clamp(.8rem,2.4vw,2.2rem) 3rem; position:relative; z-index:1; }
+h1,h2,h3,h4{ font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif; letter-spacing:0; color:var(--text); }
+p, li{ color:var(--soft); }
+small, [data-testid="stCaption"]{ color:var(--muted)!important; }
+
+/* ---------- buttons ---------- */
+.stButton>button, [data-testid="stDownloadButton"] button{
+  border-radius:12px; font-weight:600; border:1px solid var(--line); color:var(--text);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  transition:transform .18s, box-shadow .18s, border-color .18s, background .18s;
+}
+.stButton>button:hover{ border-color:rgba(242,196,109,.55); color:#fff; transform:translateY(-1px); box-shadow:0 8px 22px rgba(0,0,0,.35); }
+.stButton>button[kind="primary"]{
+  color:#1A1206; border:0; font-weight:700;
+  background:linear-gradient(135deg,#FFE3A3 0%,var(--gold) 35%,var(--gold2) 100%);
+  box-shadow:0 10px 28px rgba(242,196,109,.22), inset 0 1px rgba(255,255,255,.5);
+}
+.stButton>button[kind="primary"] *{ color:#1A1206!important; font-weight:800; }
+.stButton>button[kind="primary"]:hover{ color:#1A1206; box-shadow:0 14px 34px rgba(242,196,109,.32); }
+.stButton>button:disabled{ opacity:.45; transform:none; box-shadow:none; }
+[class*="st-key-accuse_"] .stButton>button{ border-color:rgba(255,90,106,.45); color:#FFD9DD; background:linear-gradient(180deg,rgba(255,90,106,.16),rgba(255,90,106,.05)); }
+[class*="st-key-accuse_"] .stButton>button:hover{ border-color:var(--crimson); box-shadow:0 10px 26px rgba(255,90,106,.25); }
+
+/* ---------- generic panels ---------- */
+.panel{ position:relative; border:1px solid var(--line); border-radius:var(--r); padding:18px 20px; background:var(--panel); backdrop-filter:blur(8px); box-shadow:0 20px 50px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.03); }
+.kicker{ color:var(--gold); font-size:.74rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.title-xl{ font-family:'Reem Kufi',sans-serif; font-size:clamp(1.7rem,3.2vw,2.6rem); line-height:1.25; margin:.2rem 0 .4rem; color:var(--text); }
+.title-xl .gold{ color:var(--gold); text-shadow:0 0 28px rgba(242,196,109,.25); }
+.lead{ color:var(--soft); font-size:1rem; line-height:1.9; margin:0; }
+.chip{ display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:99px; border:1px solid var(--line2); background:rgba(255,255,255,.03); color:var(--soft); font-size:.76rem; }
+.divider{ height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent); margin:18px 0; }
+.section-title{ display:flex; align-items:center; gap:10px; margin:22px 0 10px; }
+.section-title h3{ margin:0; font-size:1.25rem; }
+.section-title .bar{ flex:1; height:1px; background:linear-gradient(270deg,var(--line),transparent); }
+
+/* ---------- HUD ---------- */
+.hud{ display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:center; padding:12px 18px; border-radius:16px; border:1px solid var(--line); background:linear-gradient(135deg,rgba(242,196,109,.08),rgba(17,26,46,.8) 40%); margin-bottom:16px; }
+.hud-case{ display:flex; align-items:center; gap:12px; }
+.hud-case .num{ font-family:'Reem Kufi'; font-size:1.6rem; color:var(--gold); }
+.hud-case b{ display:block; color:var(--text); font-size:1rem; }
+.hud-case span{ color:var(--muted); font-size:.78rem; }
+.hud-steps{ display:flex; gap:6px; justify-content:center; }
+.hud-steps i{ width:34px; height:6px; border-radius:6px; background:rgba(255,255,255,.08); }
+.hud-steps i.done{ background:var(--teal); box-shadow:0 0 10px rgba(61,219,196,.5); }
+.hud-steps i.now{ background:var(--gold); box-shadow:0 0 10px rgba(242,196,109,.6); }
+.hud-stats{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.stat{ min-width:84px; text-align:center; padding:6px 12px; border-radius:12px; border:1px solid var(--line2); background:rgba(0,0,0,.18); }
+.stat small{ display:block; color:var(--muted)!important; font-size:.66rem; }
+.stat b{ font-size:1.05rem; color:var(--text); }
+.stat.gold b{ color:var(--gold); }
+.hearts{ letter-spacing:2px; font-size:1rem; }
+
+/* ---------- case file ---------- */
+.casefile{ position:relative; overflow:hidden; text-align:right; border-radius:var(--r); padding:22px 24px; border:1px solid rgba(242,196,109,.28);
+  background:linear-gradient(160deg,rgba(43,33,15,.55),rgba(17,26,46,.85) 45%); }
+.casefile::after{ content:"سري للغاية"; position:absolute; top:26px; left:18px; transform:rotate(-12deg); padding:4px 16px;
+  border:2px solid rgba(255,90,106,.75); color:rgba(255,90,106,.85); font-weight:800; font-size:.9rem; border-radius:6px; letter-spacing:.06em; }
+.casefile .icon{ font-size:2.2rem; }
+.casefile h2{ margin:.3rem 0 .2rem; font-size:1.7rem; }
+.meta{ display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 12px; }
+
+/* ---------- clue notebook ---------- */
+.clue{ border-radius:14px; padding:12px 14px; border:1px dashed rgba(255,255,255,.12); background:rgba(0,0,0,.18); min-height:92px; }
+.clue .h{ display:flex; align-items:center; gap:8px; color:var(--soft); font-weight:600; }
+.clue .h .ic{ font-size:1.2rem; filter:grayscale(1) opacity(.6); }
+.clue .cost{ margin-inline-start:auto; color:var(--gold); font-size:.72rem; }
+.clue p{ margin:6px 0 0; font-size:.8rem; color:var(--muted); line-height:1.6; }
+.clue.open{ border:1px solid rgba(61,219,196,.35); background:linear-gradient(160deg,rgba(61,219,196,.08),rgba(0,0,0,.15)); }
+.clue.open .ic{ filter:none; }
+.clue.open p{ color:var(--text); }
+
+/* ---------- suspects lineup ---------- */
+.suspect{ position:relative; overflow:hidden; text-align:center; border-radius:18px; padding:16px 12px 12px; border:1px solid var(--line2);
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 22px),
+    linear-gradient(180deg,rgba(17,26,46,.9),rgba(9,14,26,.95));
+  transition:transform .25s, box-shadow .25s; }
+.suspect:hover{ transform:translateY(-3px); box-shadow:0 18px 40px rgba(0,0,0,.4); }
+.suspect .face{ width:74px; height:74px; margin:4px auto 8px; display:grid; place-items:center; font-size:2.2rem; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.14),rgba(0,0,0,.25)); border:2px solid var(--accent); box-shadow:0 0 24px color-mix(in srgb,var(--accent) 35%,transparent); }
+.suspect b{ display:block; font-family:'Reem Kufi'; font-size:1.15rem; color:var(--text); }
+.suspect .en{ color:var(--accent); font-size:.72rem; letter-spacing:.08em; }
+.suspect .alias{ color:var(--muted); font-size:.74rem; margin-top:2px; }
+.suspect .tell{ margin-top:8px; font-size:.74rem; color:var(--soft); line-height:1.55; min-height:4.7em; }
+.suspect.cleared{ filter:grayscale(.9) brightness(.7); }
+.stamp{ position:absolute; top:44%; left:50%; transform:translate(-50%,-50%) rotate(-14deg); padding:4px 14px; border:3px solid; border-radius:8px;
+  font-weight:900; font-size:1.25rem; letter-spacing:.05em; background:rgba(7,11,20,.55); animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both; }
+.stamp.red{ color:var(--crimson); border-color:var(--crimson); }
+.stamp.gray{ color:#cfd6e0; border-color:#cfd6e0; }
+@keyframes stamp{ from{ transform:translate(-50%,-50%) rotate(-14deg) scale(2.4); opacity:0; } to{ transform:translate(-50%,-50%) rotate(-14deg) scale(1); opacity:1; } }
+
+/* ---------- reveal / victory ---------- */
+.reveal{ border-radius:var(--r); padding:22px; border:1px solid rgba(242,196,109,.45); background:linear-gradient(150deg,rgba(242,196,109,.14),rgba(17,26,46,.9) 55%); text-align:center; position:relative; overflow:hidden; }
+.reveal .big{ font-size:3.2rem; }
+.reveal h2{ margin:.2rem 0; font-size:2rem; color:var(--gold); }
+.reveal .quote{ margin:12px auto 0; max-width:620px; color:var(--text); font-size:1rem; line-height:1.9; }
+.reveal .catch{ display:inline-block; margin-top:12px; padding:6px 16px; border-radius:99px; background:rgba(255,90,106,.14); border:1px solid rgba(255,90,106,.5); color:#FFD0D5; font-weight:700; }
+.points{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+.badge{ display:inline-flex; flex-direction:column; align-items:center; gap:4px; padding:16px 26px; border-radius:20px; border:1px solid rgba(242,196,109,.5); background:radial-gradient(circle at 50% 0%,rgba(242,196,109,.25),rgba(17,26,46,.9) 70%); }
+.badge .icon{ font-size:2.6rem; }
+.badge b{ font-family:'Reem Kufi'; font-size:1.4rem; color:var(--gold); }
+.confetti{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.confetti i{ position:absolute; top:-12px; width:8px; height:14px; border-radius:2px; opacity:.9; animation:fall 3.2s linear infinite; }
+@keyframes fall{ to{ transform:translateY(520px) rotate(540deg); opacity:.2; } }
+
+/* ---------- difficulty picker & intro ---------- */
+.intro{ padding:26px 28px; }
+.diff{ border-radius:16px; padding:14px; border:1px solid var(--line2); background:rgba(0,0,0,.2); text-align:center; min-height:104px; }
+.diff b{ display:block; font-family:'Reem Kufi'; font-size:1.1rem; color:var(--text); }
+.diff span{ color:var(--muted); font-size:.78rem; }
+.diff.on{ border-color:var(--gold); background:linear-gradient(160deg,rgba(242,196,109,.14),rgba(0,0,0,.2)); }
+.howto{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.howto div{ border:1px solid var(--line2); border-radius:14px; padding:12px; background:rgba(0,0,0,.15); font-size:.8rem; color:var(--soft); }
+.howto b{ display:block; color:var(--gold); font-size:1.2rem; }
+
+/* ---------- lab ---------- */
+.metrics-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:8px 0 14px; }
+.metric{ border:1px solid var(--line2); border-radius:16px; padding:14px 16px; background:var(--panel); }
+.metric-label{ color:var(--muted); font-size:.8rem; }
+.metric-value{ font-size:1.7rem; font-weight:700; margin-top:6px; direction:ltr; text-align:right; color:var(--text); }
+.metric-note{ color:var(--muted); font-size:.72rem; }
+.verdict-box{ border:1px solid rgba(242,196,109,.45); border-radius:16px; padding:16px 18px; background:linear-gradient(135deg,rgba(242,196,109,.12),rgba(17,26,46,.9)); }
+.verdict-box h2{ color:var(--gold); margin:.2rem 0; }
+div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:16px; overflow:hidden; background:rgba(9,14,26,.6); }
+[data-testid="stTabs"] [role="tablist"]{ gap:.3rem; }
+[data-testid="stTabs"] button[role="tab"]{ font-weight:600; }
+[data-testid="stTabs"] button[aria-selected="true"]{ color:var(--gold)!important; }
+
+/* ---------- sidebar dossier ---------- */
+[data-testid="stSidebar"]{ background:linear-gradient(180deg,#0B1220,#070B14); overflow:hidden; }
+[data-testid="stSidebarContent"]{ border-left:1px solid var(--line); }
+.brand{ display:flex; align-items:center; gap:12px; padding:6px 2px 14px; }
+.brand .logo{ width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:1.4rem;
+  background:conic-gradient(from 200deg,var(--gold),var(--teal),var(--violet),var(--gold)); box-shadow:0 0 24px rgba(242,196,109,.25); }
+.brand b{ font-family:'Reem Kufi'; font-size:1.35rem; color:var(--text); display:block; line-height:1.1; }
+.brand span{ color:var(--muted); font-size:.72rem; }
+.dossier{ border:1px solid var(--line); border-radius:16px; padding:14px; background:rgba(17,26,46,.65); margin:8px 0; }
+.dossier .rank{ display:flex; align-items:center; gap:10px; }
+.dossier .rank .ic{ font-size:1.8rem; }
+.dossier .rank b{ color:var(--gold); font-family:'Reem Kufi'; font-size:1.05rem; display:block; }
+.dossier .rank span{ color:var(--muted); font-size:.72rem; }
+.dossier .rows{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px; }
+.dossier .rows div{ background:rgba(0,0,0,.22); border-radius:10px; padding:7px 9px; font-size:.72rem; color:var(--muted); }
+.dossier .rows b{ display:block; color:var(--text); font-size:.95rem; }
+.caselist{ list-style:none; padding:0; margin:8px 0 0; }
+.caselist li{ display:flex; align-items:center; gap:8px; padding:7px 4px; border-bottom:1px dashed var(--line2); font-size:.82rem; color:var(--soft); }
+.caselist li .st{ margin-inline-start:auto; font-size:.72rem; color:var(--muted); }
+.caselist li.done .st{ color:var(--teal); }
+.caselist li.now{ color:var(--gold); }
+.side-note{ color:var(--muted); font-size:.72rem; line-height:1.6; }
+
+@media (max-width:1100px){ .howto{ grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px){
+  .block-container{ padding:3.9rem .7rem 2rem; }
+  .hud{ grid-template-columns:1fr; gap:10px; } .hud-stats{ justify-content:flex-start; } .hud-steps{ justify-content:flex-start; }
+  .casefile::after{ font-size:.7rem; }
+}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation-duration:.01ms!important; animation-iteration-count:1!important; } }
+</style>
+"""
+
+
+def inject_theme() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def section(title: str, kicker: str = "") -> None:
+    k = f'<span class="kicker">{kicker}</span>' if kicker else ""
+    st.markdown(f'<div class="section-title">{k}<h3>{title}</h3><span class="bar"></span></div>', unsafe_allow_html=True)
+
+
+def confetti_html(n: int = 46) -> str:
+    import random
+    rnd = random.Random(7)
+    colors = ["#F2C46D", "#3DDBC4", "#FF5A6A", "#8B7CF6", "#FFE3A3"]
+    pieces = "".join(
+        f'<i style="left:{rnd.uniform(0, 100):.1f}%;background:{rnd.choice(colors)};animation-delay:{rnd.uniform(0, 3):.2f}s;animation-duration:{rnd.uniform(2.4, 4.2):.2f}s"></i>'
+        for _ in range(n)
+    )
+    return f'<div class="confetti">{pieces}</div>'
