@@ -1,2 +1,6 @@
 [server]
 enableStaticServing = true
+
+[client]
+# hide Streamlit's own toolbar (the "Deploy" button publishes to Streamlit Cloud; the game does not need it)
+toolbarMode = "minimal"

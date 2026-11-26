@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070f; color: #fff; user-select: none; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #frame { position: absolute; inset: 0; pointer-events: none; z-index: 9; box-shadow: inset 0 0 0 4px #0b0f24, inset 0 0 0 7px #f2c46d, inset 0 0 0 10px #0b0f24; }
+  #scan { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
+  #plac { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 12%; display: none; padding: 4px 12px; background: #11151d; text-align: center;
+    box-shadow: 0 0 0 3px #d9dde5, 4px 6px 0 3px rgba(0,0,0,.5); }
+  #plac b { display: block; font: 8px 'Press Start 2P', monospace; color: #d9dde5; }
+  #plac span { display: block; font: 700 16px 'Reem Kufi', sans-serif; }
+  body.shot1 #plac { display: block; }
+  #cap { position: absolute; z-index: 6; left: 16px; right: 16px; top: 16px; padding: 8px 12px; background: rgba(11,15,36,.9); display: none;
+    font: 700 clamp(12px, 2.4vw, 15px) 'IBM Plex Sans Arabic', sans-serif; box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
+  #cap.on { display: block; }
+  #sheet { position: absolute; z-index: 7; left: 16px; top: 16px; bottom: 16px; width: min(56%, 460px); padding: 12px 16px; color: #2a2118; background: #f3e7c9;
+    box-shadow: 0 0 0 4px #0b0f24, 8px 10px 0 4px rgba(0,0,0,.5); transform: translateY(120%); transition: transform .5s steps(6); overflow: hidden; }
+  body.record #sheet { transform: none; }
+  #sheet .top { display: flex; justify-content: space-between; padding-bottom: 6px; border-bottom: 3px solid #2a2118; }
+  #sheet .top b, #sheet .top span { font: 8px 'Press Start 2P', monospace; }
+  #sheet .top span { color: #c0392b; }
+  #sheet h3 { font: 700 20px 'Reem Kufi', sans-serif; margin-top: 6px; }
+  #sheet .role { font: 500 12px 'IBM Plex Sans Arabic', sans-serif; color: #6b5a44; }
+  #sheet .f { margin-top: 6px; }
+  #sheet .f small { display: block; font: 700 11px 'IBM Plex Sans Arabic', sans-serif; color: #8a6a3a; }
+  #sheet .f div { font: 600 clamp(11.5px, 1.8vw, 13px) 'IBM Plex Sans Arabic', sans-serif; line-height: 1.6; }
+  #sheet .f.story div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #sheet .f.crime div { color: #a3242c; } #sheet .f.sent div { color: #1f4f7a; }
+  #stamp { position: absolute; left: 12px; top: 34px; padding: 3px 12px; border: 4px solid #e0353f; color: #e0353f; text-align: center; transform: rotate(-12deg) scale(2.6); opacity: 0;
+    background: rgba(243,231,201,.6); }
+  #stamp b { display: block; font: 700 24px 'Reem Kufi', sans-serif; line-height: 1.1; }
+  #stamp small { display: block; font: 7px 'Press Start 2P', monospace; }
+  body.stamp #stamp { animation: slam .3s steps(5) forwards; }
+  @keyframes slam { 100% { opacity: 1; transform: rotate(-12deg) scale(1); } }
+  #again { position: absolute; z-index: 10; right: 18px; bottom: 18px; display: none; font: 8px 'Press Start 2P', monospace; color: #fff; background: #151b3d; border: 0;
+    padding: 8px 10px; cursor: pointer; box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
+  body.record #again { display: block; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="scan"></div>
+<div id="plac"><b id="pcode"></b><span id="pname"></span></div>
+<div id="cap"></div>
+<div id="sheet">
+  <div class="top"><b id="scode"></b><span>CASE CLOSED</span></div>
+  <h3 id="sname"></h3><div class="role" id="srole"></div>
+  <div class="f crime"><small>التهمة</small><div id="scrime"></div></div>
+  <div class="f story"><small>شو عمل بالزبط</small><div id="sstory"></div></div>
+  <div class="f sent"><small>الحكم</small><div id="ssent"></div></div>
+  <div id="stamp"><b>مُدان</b><small>GUILTY</small></div>
+</div>
+<button id="again" type="button">↺ REPLAY</button>
+<div id="frame"></div>
+<script>/*__KIT__*/</script>
+<script>
+/*__JAIL__*/
+(() => {
+  'use strict';
+  const J = window.JAIL, K = window.PK, $ = (s) => document.querySelector(s);
+  const KEY = { 'الشبح': 'ghost', 'الغايب': 'absent', 'المرتجف': 'shaky', 'الظل': 'shadow' }[J.key] || 'ghost';
+  const code = 'TAYF-' + String(J.level).padStart(2, '0');
+  $('#pcode').textContent = code; $('#pname').textContent = J.name; $('#scode').textContent = code;
+  $('#sname').textContent = J.name; $('#srole').textContent = J.role; $('#scrime').textContent = `${J.method} (${J.english})`;
+  $('#sstory').textContent = J.story; $('#ssent').textContent = J.sentence;
+  const cv = $('#cv'), g = cv.getContext('2d');
+  let W = 200, H = 120;
+  function resize() { const ps = Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / 130)); W = Math.ceil(innerWidth / ps); H = Math.ceil(innerHeight / ps); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false; }
+  addEventListener('resize', resize); resize();
+
+  /* beeps */
+  let A = null;
+  const on = () => localStorage.getItem('tayf_sound') !== 'off';
+  function ac() { if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (A && A.state !== 'running') A.resume().catch(() => {}); }
+  const live = () => A && A.state === 'running' && on();
+  function beep(f, dur, vol = 0.06, type = 'square', delay = 0, f2) {
+    if (!live()) return; const t = A.currentTime + delay, o = A.createOscillator(), gn = A.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(gn).connect(A.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hiss(dur, vol = 0.1) { if (!live()) return; const len = Math.ceil(A.sampleRate * dur), b = A.createBuffer(1, len, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = A.createBufferSource(); s.buffer = b; const gn = A.createGain(); gn.gain.value = vol; s.connect(gn).connect(A.destination); s.start(); }
+  const SFX = {
+    flash: () => { hiss(0.12, 0.2); beep(1800, 0.05, 0.05); },
+    step: (d) => beep(110, 0.08, 0.12, 'triangle', d, 70),
+    clang: () => { [440, 523, 880, 1175].forEach((f, i) => beep(f, 0.9 - i * 0.15, 0.05, i % 2 ? 'square' : 'triangle')); hiss(0.3, 0.25); beep(70, 0.4, 0.2, 'sine', 0, 40); },
+    jingle: () => [392, 349, 330, 262].forEach((f, i) => beep(f, 0.22, 0.06, 'square', i * 0.2)),
+    stamp: () => { beep(90, 0.35, 0.3, 'sine', 0, 40); hiss(0.2, 0.25); },
+  };
+
+  /* the film */
+  let shot = 1, t0 = performance.now() / 1000, shotStart = t0, flashUntil = 0, walk = 0, door = 0, shake = 0;
+  const timers = [];
+  const at = (s, fn) => timers.push(setTimeout(fn, s * 1000));
+  function caption(text) { const c = $('#cap'); c.className = text ? 'on' : ''; c.textContent = text || ''; }
+  function play() {
+    timers.forEach(clearTimeout); timers.length = 0;
+    document.body.className = 'shot1'; shot = 1; shotStart = performance.now() / 1000; caption('');
+    at(0.5, () => { flashUntil = performance.now() / 1000 + 0.25; SFX.flash(); });
+    at(1.5, () => { flashUntil = performance.now() / 1000 + 0.25; SFX.flash(); });
+    at(2.8, () => { shot = 2; shotStart = performance.now() / 1000; document.body.className = ''; caption('على الزنزانة!'); SFX.jingle(); });
+    at(3.0, () => [0, 0.3, 0.6, 0.9, 1.2].forEach((d) => SFX.step(d)));
+    at(4.6, () => { door = performance.now() / 1000; });
+    at(5.0, () => { SFX.clang(); shake = performance.now() / 1000 + 0.35; caption(''); });
+    at(5.9, () => document.body.classList.add('record'));
+    at(6.6, () => { document.body.classList.add('stamp'); SFX.stamp(); shake = performance.now() / 1000 + 0.3; });
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const t = now / 1000, u = t - shotStart, s = Math.max(1, Math.floor(H * 0.5 / 24));
+    g.save();
+    if (t < shake) g.translate(Math.round(Math.sin(t * 60) * 2), 0);
+    if (shot === 1) { // mugshot against the height chart
+      K.rect(g, 0, 0, W, H, '#3a4150');
+      for (let i = 0; i < 7; i++) { const y = Math.round(H * 0.1 + i * H * 0.12); K.rect(g, 0, y, W, 1, '#5b6470'); K.text(g, String(200 - i * 10), 3, y - 6, '#8a93a6'); }
+      K.text(g, 'BOOKING TAYF PD', W - K.textW('BOOKING TAYF PD') - 4, 4, Math.sin(t * 4) > 0 ? '#ff5a6a' : '#8a1a22');
+      K.character(g, KEY, Math.round(W / 2), Math.round(H * 0.92), s, { t, cuffed: true, prop: false, flip: u > 1.5 });
+      if (t < flashUntil) { g.globalAlpha = 0.85; K.rect(g, 0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
+    } else { // the cell block
+      const fy = Math.round(H * 0.78);
+      for (let y = 0, r = 0; y < fy; y += 6, r++) for (let x = (r % 2) * 7 - 7; x < W; x += 14) { K.rect(g, x, y, 13, 5, r % 3 ? '#4a505c' : '#454b57'); }
+      K.rect(g, 0, fy, W, H - fy, '#22262e'); for (let x = 0; x < W; x += 12) K.rect(g, x, fy + 3, 6, 1, '#2c313b');
+      const cx0 = Math.round(W * 0.52), cx1 = W - 6;
+      K.rect(g, cx0, Math.round(H * 0.12), cx1 - cx0, fy - Math.round(H * 0.12), '#2a2e37');
+      K.rect(g, cx1 - 34, fy - 9, 30, 5, '#6b7388'); K.rect(g, cx1 - 34, fy - 4, 2, 4, '#3a3f4f'); K.rect(g, cx1 - 6, fy - 4, 2, 4, '#3a3f4f');
+      K.rect(g, Math.round((cx0 + cx1) / 2) - 14, Math.round(H * 0.04), 28, 9, '#b8a172');
+      K.text(g, 'CELL ' + String(J.level).padStart(2, '0'), Math.round((cx0 + cx1) / 2) - 12, Math.round(H * 0.04) + 2, '#2a2118');
+      // the culprit walks in, cuffed
+      const p = Math.min(1, Math.max(0, (u - 0.2) / 1.6));
+      const x = Math.round(-10 + p * ((cx0 + cx1) / 2 + 10));
+      K.character(g, KEY, x, fy + 2, s, { t, cuffed: true, prop: false, shake: p < 1 && Math.sin(t * 14) > 0 });
+      // the bars slide down
+      const dp = door ? Math.min(1, (t - door) / 0.4) : 0;
+      const bh = Math.round((fy - H * 0.12) * dp);
+      for (let bx = cx0 + 3; bx < cx1; bx += 7) { K.rect(g, bx, Math.round(H * 0.12), 2, bh, '#aab1c0'); K.rect(g, bx + 2, Math.round(H * 0.12), 1, bh, '#5b6470'); }
+      if (dp > 0) { K.rect(g, cx0, Math.round(H * 0.12), cx1 - cx0, 2, '#aab1c0'); K.rect(g, cx0, Math.round(H * 0.12) + bh - 2, cx1 - cx0, 2, '#aab1c0'); }
+      g.globalAlpha = 0.16; for (let y = 0; y < fy; y += 2) { const half = 6 + y * 0.35; for (let xx = -half; xx < half; xx += 2) K.rect(g, Math.round((cx0 + cx1) / 2) + xx + ((y / 2) % 2), y, 1, 1, '#ffe08a'); } g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+  $('#again').addEventListener('click', () => { ac(); play(); });
+  addEventListener('pointerdown', ac, { capture: true });
+  ac(); play(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

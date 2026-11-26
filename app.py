@@ -23,7 +23,7 @@ from ui.brand import ICON_PATH, icon_data_uri  # noqa: E402
 from ui.intro import intro_pending, open_menu, render_intro  # noqa: E402
 from ui.theme import inject_theme  # noqa: E402
 
-st.set_page_config(page_title="طيف | مين مخرّب على الدكتور؟", page_icon=str(ICON_PATH) if ICON_PATH.exists() else "📡", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="طيف | مين مخرّب على الدكتور؟", page_icon=str(ICON_PATH) if ICON_PATH.exists() else "📡", layout="wide", initial_sidebar_state="expanded")
 inject_theme()
 
 # Title screen: a pixel-art intro film, then the game menu (START · OPTIONS · EXIT).
@@ -34,46 +34,40 @@ if st.session_state["intro_active"]:
 MODES = {"game": "🎮 القضية", "lab": "🔬 المختبر الحر"}
 
 
-def sidebar() -> str:
-    with st.sidebar:
-        st.markdown(
-            f'<div class="brand"><div class="logo"><img src="{icon_data_uri()}" alt="TAYF"></div><div><b>طيف · TAYF</b>'
-            '<span>مختبر التحقيق الجنائي في الإشارات اللاسلكية</span></div></div>',
-            unsafe_allow_html=True,
-        )
-        mode = st.segmented_control("الوضع", list(MODES), default="game", key="mode",
-                                    format_func=MODES.get, label_visibility="collapsed") or "game"
-        if mode == "game":
-            prog = progress()
-            run = st.session_state.get("run")
-            title, icon = engine.rank_for(prog.total_stars)
-            current = f"{run.level['icon']} {run.level['id']}" if run else "🗺️"
-            st.markdown(
-                f'''<div class="dossier"><div class="kicker">ملف المحقق</div>
-                <div class="rank"><span class="ic">{icon}</span><div><b>{title}</b><span>الرتبة حسب النجوم</span></div></div>
-                <div class="rows"><div>النجوم<b>⭐ {prog.total_stars}/{engine.MAX_STARS}</b></div><div>المحلولة<b>{prog.solved}/{len(LEVELS)}</b></div>
-                <div>المستوى الحالي<b>{current}</b></div><div>أفضل نقاط<b>{sum(prog.best_points.values())}</b></div></div></div>''',
-                unsafe_allow_html=True,
-            )
-            items = []
-            for lv in LEVELS:
-                got = prog.stars.get(lv["id"], 0)
-                now = run is not None and run.level["id"] == lv["id"]
-                state = "done" if got else ("now" if now else "")
-                label = "★" * got + "☆" * (3 - got) if got else ("◉ الآن" if now else ("مفتوح" if prog.is_unlocked(lv["id"]) else "🔒"))
-                items.append(f'<li class="{state}">{lv["icon"]} {lv["id"]}. {lv["title"]}<span class="st">{label}</span></li>')
-            st.markdown(f'<div class="dossier"><div class="kicker">القضايا</div><ul class="caselist">{"".join(items)}</ul></div>',
+def _to_map() -> None:
+    st.session_state["run"] = None
+
+
+def topbar() -> str:
+    """One slim bar instead of the old sidebar: brand, mode, the detective's stats, and the way back."""
+    prog = progress()
+    run = st.session_state.get("run")
+    with st.container(key="topbar"):
+        c_brand, c_mode, c_stats, c_nav = st.columns([2.3, 2.1, 3.2, 2.4], vertical_alignment="center", gap="small")
+        with c_brand:
+            st.markdown(f'<div class="brand"><div class="logo"><img src="{icon_data_uri()}" alt="TAYF"></div>'
+                        '<div><b>طيف · TAYF</b><span>مختبر التحقيق الجنائي في الإشارات اللاسلكية</span></div></div>',
                         unsafe_allow_html=True)
-            if run is not None and st.button("🗺️ خريطة القضايا", key="side_map", width="stretch"):
-                st.session_state["run"] = None
-                st.rerun()
-            st.button("🏠 القائمة الرئيسية", key="open_menu", on_click=open_menu, width="stretch")
-            st.markdown('<p class="side-note">💡 نصيحة: قارن دايماً بين RSSI و SNR قبل ما تتهم. '
-                        'كل البيانات محاكاة تعليمية ولا يوجد اتصال بأي شبكة حقيقية.</p>', unsafe_allow_html=True)
+        with c_mode:
+            mode = st.segmented_control("الوضع", list(MODES), default="game", key="mode",
+                                        format_func=MODES.get, label_visibility="collapsed") or "game"
+        with c_stats:
+            if mode == "game":
+                title, icon = engine.rank_for(prog.total_stars)
+                st.markdown(f'<div class="tb-stats"><span>{icon} <b>{title}</b></span><span>⭐ <b>{prog.total_stars}/{engine.MAX_STARS}</b></span>'
+                            f'<span>📁 <b>{prog.solved}/{len(LEVELS)}</b> محلولة</span></div>', unsafe_allow_html=True)
+        with c_nav:
+            a, b = st.columns(2, gap="small")
+            if mode == "game" and run is not None:
+                a.button("🗺️ الخريطة", key="top_map", on_click=_to_map, width="stretch")
+            b.button("🏠 القائمة", key="open_menu", on_click=open_menu, width="stretch")
+    if mode == "game":  # the game needs no sidebar; the free lab keeps it for its controls
+        st.markdown('<style>[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}</style>',
+                    unsafe_allow_html=True)
     return mode
 
 
-if sidebar() == "game":
+if topbar() == "game":
     render_game()
 else:
     render_lab()

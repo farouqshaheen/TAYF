@@ -9,6 +9,7 @@ from game import engine
 from game.cutscenes import cutscene_payload
 from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.desk import render_desk
+from ui.jail import render_jail
 from ui.pixel_stage import pixel_stage
 from ui.theme import confetti_html, section
 from visualization.clue_charts import CHARTS
@@ -98,6 +99,45 @@ def _hud(run: engine.LevelRun) -> None:
     )
 
 
+def _board(run: engine.LevelRun, df) -> None:
+    """The matching board: each opened clue answers a yes/no sign; suspects whose method disagrees are struck out."""
+    section("لوحة المطابقة", "MATCH BOARD")
+    b = engine.match_board(run, df)
+    yes_no = lambda v: "نعم" if v else "لا"  # noqa: E731
+    head = '<div class="bq">العَرَض (من الأدلة)</div><div class="ba">شو بيقول الدليل؟</div>' + "".join(
+        f'<div class="bs" style="--accent:{SUSPECT_PROFILES[n]["color"]}"><span>{SUSPECT_PROFILES[n]["avatar"]}</span>'
+        f'{escape(SUSPECT_PROFILES[n]["name"])}</div>' for n in engine.EXPECTED)
+    rows = ""
+    for clue, question in engine.SIGNS.items():
+        title, icon, _ = engine.CLUES[clue]
+        if clue in b["seen"]:
+            ans = f'<div class="ba on {"y" if b["seen"][clue] else "n"}">{yes_no(b["seen"][clue])}</div>'
+        else:
+            ans = f'<div class="ba lock">🔒 افتح «{escape(title)}»</div>'
+        cells = ""
+        for n, expect in engine.EXPECTED.items():
+            if clue in b["seen"]:
+                cls = "ok" if expect[clue] == b["seen"][clue] else "bad"
+                mark = "✔" if cls == "ok" else "✖"
+            else:
+                cls, mark = "", ""
+            cells += f'<div class="bc {cls}"><small>بصمته: {yes_no(expect[clue])}</small><b>{mark}</b></div>'
+        rows += f'<div class="bq">{icon} {escape(question)}</div>{ans}{cells}'
+    foot = '<div class="bq"></div><div class="ba"></div>'
+    for n, r in b["rows"].items():
+        out = r["against"] > 0 or n in run.wrong
+        state = "مستبعَد" if out else ("🎯 هو الوحيد الباقي!" if b["solved_by_board"] and n in b["alive"] else "لسّا مشتبه")
+        foot += f'<div class="bf {"out" if out else ("win" if b["solved_by_board"] and n in b["alive"] else "")}">{state}</div>'
+    if not b["opened"]:
+        note = "افتح أي دليل من الأربعة (الضوضاء، التذبذب، الميل، أو RSSI المجاني) وشوف مين بينشطب."
+    elif b["solved_by_board"]:
+        note = f'الأدلة المفتوحة بتستبعد الكل إلا <b>{escape(SUSPECT_PROFILES[b["alive"][0]]["name"])}</b>. روح على الطاولة وختّم ملفه!'
+    else:
+        note = f'لسّا في {len(b["alive"])} مشتبهين ما تعارضت بصمتهم مع الأدلة: افتح دليل ثاني لتفرّق بينهم.'
+    st.markdown(f'<div class="board"><div class="grid">{head}{rows}{foot}</div><div class="bnote">💡 {note}</div></div>',
+                unsafe_allow_html=True)
+
+
 def _lineup(run: engine.LevelRun) -> None:
     section("غرفة الاتهام", "THE DESK")
     if run.status == "investigating":
@@ -109,8 +149,9 @@ def _lineup(run: engine.LevelRun) -> None:
 def _notebook(run: engine.LevelRun, df) -> None:
     st.markdown('<div class="kicker">دفتر المحقق</div><h3 style="margin:.2rem 0 .6rem">افتح الأدلة وقارن 🔍</h3>', unsafe_allow_html=True)
     if run.level.get("tutorial"):
-        st.markdown('<div class="tip">💡 <b>أول قضية؟</b> افتح <b>SNR</b> و<b>الضوضاء</b> وقارنهم مع RSSI، '
-                    'بعدين شوف بصمة كل مشتبه تحت واتّهم.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="tip">💡 <b>أول قضية؟</b> كل دليل بتفتحه بيعبّي <b>لوحة المطابقة</b> تحت: '
+                    'المشتبه اللي بصمته بتعارض الأدلة بينشطب ❌، واللي بيضل لحاله هو الجاني. جرّب <b>الضوضاء</b> 🔊 أول.</div>',
+                    unsafe_allow_html=True)
     keys = list(engine.CLUES)
     for row in range(0, len(keys), 2):
         cols = st.columns(2, gap="small")
@@ -118,7 +159,8 @@ def _notebook(run: engine.LevelRun, df) -> None:
             title, icon, cost = engine.CLUES[clue]
             opened = clue in run.unlocked
             with col:
-                body = escape(engine.clue_reading(clue, df)) if opened else "دليل مقفل — افتحه لتشوف القراءة والمخطط."
+                body = (escape(engine.clue_reading(clue, df)) + f'<span class="mean">← {escape(engine.clue_meaning(clue, df))}</span>'
+                        if opened else "دليل مقفل — افتحه لتشوف القراءة والمخطط.")
                 cost_txt = "✓ مفتوح" if opened else ("مجاني" if cost == 0 else f"−{cost} نقطة")
                 st.markdown(
                     f'<div class="clue {"open" if opened else ""}"><div class="h"><span class="ic">{icon}</span>{escape(title)}'
@@ -225,6 +267,7 @@ def _briefing(run: engine.LevelRun) -> None:
 
 
 def _solved(run: engine.LevelRun) -> None:
+    render_jail(run)
     p = SUSPECT_PROFILES[run.culprit]
     story = run.event.text.replace(CATCHPHRASE, "").strip() if run.event else ""
     has_next = run.level["id"] < len(LEVELS)
@@ -317,5 +360,6 @@ def render_game() -> None:
             st.button("🗺️ انسحب لخريطة القضايا", key="back_invest", on_click=_to_map, width="stretch")
 
     if run.status in ("investigating", "solved", "lost"):
+        _board(run, df)
         _lineup(run)
         _evidence_charts(run, df)
