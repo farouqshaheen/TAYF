@@ -161,7 +161,8 @@ div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:1
 [data-testid="stSidebarContent"]{ border-left:1px solid var(--line); }
 .brand{ display:flex; align-items:center; gap:12px; padding:6px 2px 14px; }
 .brand .logo{ width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:1.4rem;
-  background:conic-gradient(from 200deg,var(--gold),var(--teal),var(--violet),var(--gold)); box-shadow:0 0 24px rgba(242,196,109,.25); }
+  background:radial-gradient(circle at 40% 35%,#16263d,#0a111d); border:1px solid rgba(242,196,109,.45); box-shadow:0 0 24px rgba(242,196,109,.16); }
+.brand .logo img{ width:38px; height:38px; display:block; }
 .brand b{ font-family:'Reem Kufi'; font-size:1.35rem; color:var(--text); display:block; line-height:1.1; }
 .brand span{ color:var(--muted); font-size:.72rem; }
 .dossier{ border:1px solid var(--line); border-radius:16px; padding:14px; background:rgba(17,26,46,.65); margin:8px 0; }

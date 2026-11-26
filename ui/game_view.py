@@ -8,7 +8,8 @@ import streamlit as st
 from components.doctor import doctor_stage
 from game import engine
 from game.cutscenes import cutscene_payload
-from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS, person
+from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
+from ui.desk import render_desk
 from ui.theme import confetti_html, section
 from visualization.clue_charts import CHARTS
 
@@ -94,33 +95,12 @@ def _hud(run: engine.LevelRun) -> None:
     )
 
 
-def _suspect_card(name: str, stamp: str = "") -> str:
-    p = SUSPECT_PROFILES[name]
-    stamp_html = {"guilty": '<div class="stamp red">مُدان</div>', "cleared": '<div class="stamp gray">بريء</div>'}.get(stamp, "")
-    cls = "suspect cleared" if stamp == "cleared" else "suspect"
-    return (
-        f'<div class="{cls}" style="--accent:{p["color"]}"><div class="face">{p["avatar"]}</div>'
-        f'<b>{escape(p["name"])}</b><div class="alias">{escape(p["role"])}</div>'
-        f'<div class="en">{escape(p["method"])} · {p["english"]}</div>'
-        f'<div class="tell">{escape(p["modus"])}</div>{stamp_html}</div>'
-    )
-
-
 def _lineup(run: engine.LevelRun) -> None:
-    section("طابور المشتبهين", "LINE-UP")
+    section("غرفة الاتهام", "THE DESK")
     if run.status == "investigating":
-        st.caption("لما تصير متأكد، اتّهم واحد. الاتهام الغلط بكلّفك قلب و100 نقطة.")
-    cols = st.columns(4, gap="small")
-    for col, name in zip(cols, SUSPECTS):
-        with col:
-            stamp = "cleared" if name in run.wrong else ""
-            if run.status in ("solved", "lost") and name == run.culprit:
-                stamp = "guilty"
-            st.markdown(_suspect_card(name, stamp), unsafe_allow_html=True)
-            if run.status == "investigating":
-                with st.container(key=f"accuse_{SUSPECT_KEYS[name]}"):
-                    st.button(f"🚨 اتّهم {person(name)}", key=f"btn_accuse_{SUSPECT_KEYS[name]}", on_click=_accuse, args=(name,),
-                              disabled=name in run.wrong, width="stretch")
+        st.caption("ملفات المشتبهين قدامك على الطاولة: افتح الملف، اقرأ بصمته، وختّم عليه لما تكون متأكد. "
+                   "الاتهام الغلط بكلّفك قلب و100 نقطة.")
+    render_desk(run, _accuse)
 
 
 def _notebook(run: engine.LevelRun, df) -> None:

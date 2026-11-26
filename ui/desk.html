@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Special+Elite&display=swap" />
+<style>
+  :root { --gold: #f2c46d; --teal: #3ddbc4; --red: #e0353f; --text: #e8eef7; --muted: #8fa3b8; --paper: #efe3c8; --ink: #2a2118; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #07090f; font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--text);
+    user-select: none; -webkit-user-select: none; }
+
+  /* ---------- the room + desk ---------- */
+  #room { position: absolute; inset: 0; overflow: hidden; border-radius: 18px;
+    background: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(255,214,140,.16), transparent 70%), linear-gradient(180deg, #0c0f17, #07090f); }
+  #desk { position: absolute; left: -6%; right: -6%; top: 64px; bottom: -40px; transform-origin: 50% 0; transform: perspective(1300px) rotateX(24deg);
+    border-radius: 22px 22px 0 0;
+    background:
+      radial-gradient(ellipse 55% 60% at 50% 18%, rgba(255,205,130,.30), transparent 70%),
+      repeating-linear-gradient(92deg, rgba(0,0,0,.0) 0 26px, rgba(0,0,0,.16) 27px, rgba(0,0,0,0) 30px),
+      repeating-linear-gradient(88deg, rgba(255,255,255,.025) 0 3px, rgba(0,0,0,.035) 4px 7px),
+      linear-gradient(180deg, #4a2d18 0%, #3a2312 45%, #24150b 100%);
+    box-shadow: inset 0 18px 30px rgba(0,0,0,.55), inset 0 -60px 80px rgba(0,0,0,.6); }
+  #desk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: linear-gradient(180deg, #6b4426, #3a2312); border-radius: 22px 22px 0 0; }
+  .lamp { position: absolute; left: 50%; top: -30px; width: 520px; height: 420px; margin-left: -260px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0%, rgba(255,226,170,.28), rgba(255,226,170,.08) 45%, transparent 70%); mix-blend-mode: screen; animation: flick 7s infinite; }
+  @keyframes flick { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: .82; } 49% { opacity: 1; } 73% { opacity: .93; } 74% { opacity: 1; } }
+  .dust { position: absolute; inset: 0; pointer-events: none; }
+
+  /* props on the desk (inside its perspective) */
+  .prop { position: absolute; pointer-events: none; }
+  .mug { width: 74px; height: 74px; border-radius: 50%; right: 7%; bottom: 14%; background: radial-gradient(circle, #1a0d05 0 52%, #e9e2d4 54% 62%, #b8afa0 64% 70%, transparent 71%);
+    box-shadow: 8px 10px 16px rgba(0,0,0,.55); }
+  .ring { width: 82px; height: 82px; border-radius: 50%; right: 13%; bottom: 26%; border: 3px solid rgba(60,30,10,.45); filter: blur(.6px); }
+  .pen { width: 150px; height: 9px; left: 9%; bottom: 18%; border-radius: 6px; transform: rotate(-28deg);
+    background: linear-gradient(90deg, #111 0 8%, var(--gold) 8% 12%, #1c1c22 12% 92%, #c9c9c9 92%); box-shadow: 4px 8px 10px rgba(0,0,0,.5); }
+  .sheet { width: 180px; height: 120px; left: 4%; top: 9%; transform: rotate(-9deg); background: #e9eef2; border-radius: 3px; padding: 10px; box-shadow: 6px 10px 18px rgba(0,0,0,.45); }
+  .sheet b { display: block; font: 700 9px 'Orbitron', sans-serif; color: #24303f; letter-spacing: .12em; direction: ltr; text-align: left; }
+  .sheet svg { width: 100%; height: 78px; margin-top: 4px; }
+  .badge { width: 70px; right: 5%; top: 10%; transform: rotate(12deg); opacity: .9; filter: drop-shadow(4px 8px 8px rgba(0,0,0,.6)); }
+
+  /* ---------- header ---------- */
+  .head { position: absolute; top: 0; left: 0; right: 0; height: 64px; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+    background: linear-gradient(180deg, rgba(7,9,15,.95), rgba(7,9,15,.6)); border-bottom: 1px solid rgba(242,196,109,.18); }
+  .head .k { font: 700 10px 'Orbitron', sans-serif; letter-spacing: .3em; color: var(--teal); direction: ltr; }
+  .head h2 { font: 700 19px 'Reem Kufi', sans-serif; color: var(--text); margin-top: 2px; }
+  .head .hint { color: var(--muted); font-size: 12.5px; }
+  .head .hearts { font-size: 15px; letter-spacing: 2px; direction: ltr; }
+
+  /* ---------- the folders ---------- */
+  #files { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 210px));
+    justify-content: center; align-content: center; gap: clamp(14px, 3vw, 40px); padding: 18px 22px 40px; }
+  body.narrow #files { grid-template-columns: repeat(2, minmax(0, 170px)); gap: 18px 22px; padding-top: 14px; }
+  .folder { position: relative; aspect-ratio: 4 / 5; cursor: pointer; transform: rotate(var(--rot)) translateY(var(--y, 0px)); transition: transform .35s cubic-bezier(.2,1.2,.4,1), filter .3s;
+    filter: drop-shadow(10px 18px 14px rgba(0,0,0,.55)); animation: drop .6s cubic-bezier(.2,1.1,.4,1) backwards; animation-delay: calc(var(--i) * .09s); }
+  @keyframes drop { from { opacity: 0; transform: rotate(calc(var(--rot) * 3)) translateY(-60px) scale(1.08); } }
+  .folder:hover, .folder.sel { --y: -14px; filter: drop-shadow(14px 30px 22px rgba(0,0,0,.6)) brightness(1.06); }
+  .folder .tab { position: absolute; top: -16px; right: 12px; height: 26px; padding: 0 14px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #e5c98e, #d8b878);
+    font: 700 12px 'IBM Plex Sans Arabic', sans-serif; color: var(--ink); display: flex; align-items: center; }
+  .folder .cover { position: absolute; inset: 0; border-radius: 4px 4px 6px 6px; overflow: hidden;
+    background: linear-gradient(160deg, #e9cf96 0%, #d9b877 55%, #c9a462 100%);
+    box-shadow: inset 0 0 0 1px rgba(90,60,20,.25), inset 0 -18px 30px rgba(120,80,30,.18); }
+  .folder .cover::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(120,80,30,.05) 0 2px, transparent 2px 5px); }
+  .photo { position: absolute; top: 14%; right: 12%; width: 46%; aspect-ratio: 1; background: #f7f3ea; padding: 6px 6px 18px; transform: rotate(4deg); box-shadow: 2px 4px 8px rgba(0,0,0,.35); }
+  .photo span { display: grid; place-items: center; width: 100%; height: 100%; font-size: clamp(26px, 4.2vw, 46px);
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 55%, #fff), color-mix(in srgb, var(--accent) 70%, #1c2230)); }
+  .clip { position: absolute; top: 7%; right: 34%; width: 14px; height: 46px; border: 3px solid #b9bec6; border-radius: 8px; z-index: 2; box-shadow: 1px 2px 3px rgba(0,0,0,.3); }
+  .label { position: absolute; left: 10%; right: 10%; bottom: 20%; background: #f8f4ea; padding: 6px 8px; border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .label b { display: block; font: 700 clamp(14px, 1.8vw, 17px) 'Reem Kufi', sans-serif; color: var(--ink); }
+  .label small { display: block; font-size: 11px; color: #6b5a44; line-height: 1.35; }
+  .code { position: absolute; left: 10%; top: 16%; font: 13px 'Special Elite', monospace; color: #6b4f28; direction: ltr; writing-mode: vertical-rl; letter-spacing: .1em; }
+  .conf { position: absolute; left: 10%; bottom: 7%; font: 700 10px 'Orbitron', sans-serif; color: rgba(190,40,40,.75); letter-spacing: .14em; direction: ltr;
+    border: 1.5px solid rgba(190,40,40,.6); padding: 2px 6px; transform: rotate(-3deg); }
+  .stamp { position: absolute; top: 46%; left: 50%; z-index: 4; transform: translate(-50%, -50%) rotate(-14deg); padding: 4px 16px; border: 4px double; border-radius: 6px;
+    font: 800 clamp(20px, 2.6vw, 28px) 'Reem Kufi', sans-serif; letter-spacing: .04em; mix-blend-mode: multiply; white-space: nowrap; }
+  .stamp small { display: block; font: 800 10px 'Orbitron', sans-serif; letter-spacing: .3em; text-align: center; direction: ltr; }
+  .stamp.gray { color: #5b6470; border-color: #5b6470; opacity: .9; }
+  .stamp.red { color: var(--red); border-color: var(--red); }
+  .folder.cleared { cursor: not-allowed; filter: grayscale(.85) brightness(.62) drop-shadow(6px 10px 10px rgba(0,0,0,.5)); }
+  .folder.cleared:hover { --y: 0px; }
+  .folder.guilty { --y: -10px; filter: drop-shadow(0 0 26px rgba(224,53,63,.55)) drop-shadow(14px 26px 18px rgba(0,0,0,.6)); }
+  body.done .folder { cursor: default; }
+
+  /* ---------- the opened dossier ---------- */
+  #shade { position: absolute; inset: 0; z-index: 10; background: rgba(3,4,8,.0); pointer-events: none; transition: background .45s; }
+  body.open #shade { background: rgba(3,4,8,.72); pointer-events: auto; backdrop-filter: blur(2px); }
+  #dossier { position: absolute; left: 50%; top: 50%; z-index: 11; width: min(92vw, 640px); height: min(86vh, 520px); transform: translate(-50%, -50%); display: none; perspective: 1600px; }
+  body.open #dossier { display: block; }
+  .book { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,1,.3,1); }
+  .page { position: absolute; inset: 0; border-radius: 6px; padding: 26px 30px 22px; color: var(--ink); overflow: hidden;
+    background: linear-gradient(180deg, #f6eedb, #ecdfc2); box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 60px rgba(150,110,50,.18); }
+  .page::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(70,110,160,.13) 27px 28px); pointer-events: none; }
+  .page .top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(42,33,24,.25); padding-bottom: 10px; position: relative; }
+  .page .top b { font: 700 13px 'Special Elite', monospace; letter-spacing: .14em; direction: ltr; color: #6b4f28; }
+  .page .top span { font: 800 11px 'Orbitron', sans-serif; color: rgba(190,40,40,.85); letter-spacing: .2em; border: 1.5px solid rgba(190,40,40,.6); padding: 3px 8px; direction: ltr; }
+  .who { display: flex; gap: 18px; align-items: center; margin-top: 16px; position: relative; }
+  .who .pic { width: 104px; height: 104px; flex: none; background: #fff; padding: 6px 6px 16px; transform: rotate(-3deg); box-shadow: 2px 5px 10px rgba(0,0,0,.3); }
+  .who .pic span { display: grid; place-items: center; width: 100%; height: 100%; font-size: 46px;
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 55%, #fff), color-mix(in srgb, var(--accent) 70%, #1c2230)); }
+  .who h3 { font: 700 28px 'Reem Kufi', sans-serif; line-height: 1.1; }
+  .who p { color: #6b5a44; font-size: 14px; margin-top: 4px; }
+  .who .en { display: inline-block; margin-top: 6px; font: 700 10px 'Orbitron', sans-serif; letter-spacing: .14em; color: #fff; background: var(--ink); padding: 3px 8px; border-radius: 3px; direction: ltr; }
+  .field { margin-top: 14px; position: relative; }
+  .field small { display: block; font: 700 11px 'IBM Plex Sans Arabic', sans-serif; color: #8a6a3a; letter-spacing: .04em; }
+  .field div { font-size: 14.5px; line-height: 1.7; color: #2f261b; }
+  .field.tell div { font-weight: 700; color: #7a1f24; }
+  .actions { position: absolute; left: 30px; right: 30px; bottom: 22px; display: flex; gap: 12px; }
+  .btn { flex: 1; height: 50px; border: 0; border-radius: 12px; cursor: pointer; font: 700 15.5px 'IBM Plex Sans Arabic', sans-serif; transition: transform .15s, filter .2s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn.accuse { background: linear-gradient(180deg, #ef4b55, #b8212b); color: #fff; box-shadow: 0 10px 24px rgba(184,33,43,.45), inset 0 1px 0 rgba(255,255,255,.25); flex: 1.6; }
+  .btn.back { background: rgba(42,33,24,.1); color: var(--ink); border: 1.5px solid rgba(42,33,24,.35); }
+  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+  .warn { position: absolute; left: 30px; right: 30px; bottom: 80px; font-size: 12px; color: #8a6a3a; text-align: center; }
+  /* the front cover swings open (hinged on the right, like an Arabic file) */
+  .flap { position: absolute; inset: 0; border-radius: 6px; transform-origin: 100% 50%; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.6,0,.2,1) .15s; z-index: 3; pointer-events: none; }
+  .flap .f, .flap .b { position: absolute; inset: 0; border-radius: 6px; backface-visibility: hidden; }
+  .flap .f { background: linear-gradient(160deg, #e9cf96, #d9b877 55%, #c9a462); box-shadow: inset 0 0 0 1px rgba(90,60,20,.25); display: grid; place-items: center; }
+  .flap .f b { font: 700 30px 'Reem Kufi', sans-serif; color: rgba(42,33,24,.75); }
+  .flap .b { transform: rotateY(180deg); background: linear-gradient(200deg, #dcc08a, #c8a565); }
+  body.opened .flap { transform: rotateY(-172deg); opacity: 0; transition: transform .9s cubic-bezier(.6,0,.2,1) .15s, opacity .35s .75s; }
+  .page .body { opacity: 0; transition: opacity .4s .7s; }
+  body.opened .page .body { opacity: 1; }
+
+  /* ---------- the stamp ---------- */
+  #slam { position: absolute; left: 50%; top: 44%; z-index: 6; transform: translate(-50%, -50%) rotate(-12deg) scale(3); opacity: 0; pointer-events: none;
+    padding: 8px 26px 6px; border: 6px double var(--red); border-radius: 10px; color: var(--red); text-align: center; mix-blend-mode: multiply; }
+  #slam b { display: block; font: 800 58px 'Reem Kufi', sans-serif; line-height: 1.05; }
+  #slam small { display: block; font: 900 15px 'Orbitron', sans-serif; letter-spacing: .5em; direction: ltr; }
+  body.slam #slam { animation: slam .42s cubic-bezier(.5,0,.75,0) forwards; }
+  @keyframes slam { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-30deg) scale(3); } 70% { opacity: 1; } 100% { opacity: .92; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } }
+  body.slam .book { animation: thud .35s .36s; }
+  @keyframes thud { 30% { transform: translateY(6px) scale(.985); } 60% { transform: translate(-3px, -2px); } }
+  .splat { position: absolute; border-radius: 50%; background: var(--red); opacity: 0; mix-blend-mode: multiply; z-index: 5; }
+  body.slam .splat { animation: splat .3s .38s forwards; }
+  @keyframes splat { to { opacity: .55; } }
+  #verdict { position: absolute; left: 0; right: 0; bottom: 78px; text-align: center; z-index: 12; opacity: 0; transition: opacity .4s; }
+  #verdict.on { opacity: 1; }
+  #verdict span { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: rgba(7,9,15,.85); border: 1px solid rgba(61,219,196,.4);
+    color: var(--teal); font-size: 13.5px; }
+  #verdict i { width: 120px; height: 4px; border-radius: 2px; background: rgba(61,219,196,.2); overflow: hidden; position: relative; }
+  #verdict i::after { content: ''; position: absolute; inset: 0; width: 0; background: var(--teal); }
+  #verdict.on i::after { animation: load 1s ease-in-out forwards; }
+  @keyframes load { to { width: 100%; } }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 20; }
+  #flash.go { animation: fl .5s ease-out; }
+  @keyframes fl { 0% { opacity: .55; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="room">
+  <div id="desk">
+    <div class="prop sheet"><b>SIGNAL · RSSI / SNR</b><svg viewBox="0 0 160 70" preserveAspectRatio="none"><polyline fill="none" stroke="#1f8f84" stroke-width="2" points="0,30 12,28 24,31 36,27 48,30 60,29 72,33 80,58 86,12 92,48 98,31 110,30 122,32 134,29 146,31 160,30"/><polyline fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="3 3" points="0,50 160,50"/></svg></div>
+    <div class="prop badge"><!--MARK--></div>
+    <div class="prop ring"></div>
+    <div class="prop mug"></div>
+    <div class="prop pen"></div>
+  </div>
+  <div class="lamp"></div>
+  <canvas class="dust" id="dust"></canvas>
+  <div class="head">
+    <div><div class="k" id="kicker">INTERROGATION ROOM</div><h2 id="title">غرفة الاتهام</h2></div>
+    <div class="hint" id="hint"></div>
+    <div class="hearts" id="hearts"></div>
+  </div>
+  <div id="files"></div>
+  <div id="shade"></div>
+  <div id="dossier">
+    <div class="book" id="book">
+      <div class="page">
+        <div class="top"><b id="dcode"></b><span>CONFIDENTIAL · سري</span></div>
+        <div class="body">
+          <div class="who"><div class="pic"><span id="dpic"></span></div><div><h3 id="dname"></h3><p id="drole"></p><span class="en" id="den"></span></div></div>
+          <div class="field"><small>طريقة التخريب</small><div id="dmethod"></div></div>
+          <div class="field"><small>كيف بيشتغل</small><div id="dmodus"></div></div>
+          <div class="field tell"><small>بصمته في البيانات 🔍</small><div id="dtell"></div></div>
+        </div>
+        <div class="warn" id="dwarn"></div>
+        <div class="actions"><button class="btn accuse" id="accuse"></button><button class="btn back" id="close">↩ رجّع الملف</button></div>
+        <div class="splat" style="left:58%;top:30%;width:9px;height:9px"></div><div class="splat" style="left:34%;top:52%;width:6px;height:6px"></div><div class="splat" style="left:63%;top:58%;width:5px;height:5px"></div>
+        <div id="slam"><b>مُتَّهَم</b><small>ACCUSED</small></div>
+      </div>
+      <div class="flap"><div class="f"><b id="flapname"></b></div><div class="b"></div></div>
+    </div>
+    <div id="verdict"><span>📡 جاري مطابقة البصمة مع الأدلة <i></i></span></div>
+  </div>
+  <div id="flash"></div>
+</div>
+<script>
+/*__DESK__*/
+(() => {
+  'use strict';
+  const D = window.DESK;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.body.classList.toggle('narrow', innerWidth < 760);
+  addEventListener('resize', () => document.body.classList.toggle('narrow', innerWidth < 760));
+
+  /* ---- sound (only after the player's own click, so it is always allowed) ---- */
+  let A = null;
+  const on = () => localStorage.getItem('tayf_sound') !== 'off';
+  function ac() { if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (A && A.state !== 'running') A.resume(); return A; }
+  function noise(dur, gain, type, f1, f2, delay = 0) {
+    const a = ac(); if (!a || !on()) return;
+    const t = a.currentTime + delay, len = Math.ceil(a.sampleRate * dur), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = a.createBufferSource(); s.buffer = b;
+    const f = a.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f1, t); if (f2) f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const g = a.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(a.destination); s.start(t);
+  }
+  function tone(f, dur, gain, f2, type = 'sine', delay = 0) {
+    const a = ac(); if (!a || !on()) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const SFX = {
+    paper: () => noise(0.28, 0.18, 'bandpass', 1800, 4200),
+    open: () => { noise(0.5, 0.16, 'bandpass', 900, 3000, 0.15); tone(140, 0.25, 0.08, 90, 'sine', 0.2); },
+    close: () => { noise(0.3, 0.16, 'bandpass', 2600, 900); tone(110, 0.2, 0.12, 60); },
+    slam: () => { tone(95, 0.5, 0.9, 38, 'sine', 0.36); noise(0.35, 0.5, 'lowpass', 1400, 120, 0.36); tone(520, 0.08, 0.05, 300, 'square', 0.36); },
+    tense: () => { tone(55, 1.6, 0.25, 50, 'sine'); tone(110, 1.6, 0.04, 104, 'sawtooth'); },
+    scan: () => { for (let i = 0; i < 6; i++) tone(900 + i * 160, 0.06, 0.04, null, 'square', 0.9 + i * 0.13); },
+  };
+
+  /* ---- build the desk ---- */
+  const hearts = '❤️'.repeat(D.hearts) + '🖤'.repeat(Math.max(0, D.maxHearts - D.hearts));
+  $('#hearts').textContent = D.mode === 'investigating' ? hearts : '';
+  $('#kicker').textContent = D.mode === 'investigating' ? 'INTERROGATION ROOM · CASE ' + String(D.case.id).padStart(2, '0') : 'CASE ' + String(D.case.id).padStart(2, '0') + ' · CLOSED';
+  $('#title').textContent = D.mode === 'investigating' ? 'غرفة الاتهام · ' + D.case.title : (D.mode === 'solved' ? 'القضية انحلّت ✅' : 'القضية سُجّلت ضد مجهول 💀');
+  $('#hint').textContent = D.mode === 'investigating' ? 'اختر ملف المشتبه، اقرأه، وختّم عليه لما تكون متأكد.' : 'افتح أي ملف لتراجع بصمة صاحبه.';
+  const rots = [-5, 3.5, -2.5, 6];
+  const files = $('#files');
+  D.suspects.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'folder' + (s.state === 'cleared' ? ' cleared' : '') + (s.state === 'guilty' ? ' guilty' : '');
+    el.style.setProperty('--rot', rots[i % 4] + 'deg'); el.style.setProperty('--accent', s.color); el.style.setProperty('--i', i);
+    el.dataset.k = s.key;
+    const stamp = s.state === 'cleared' ? '<div class="stamp gray">بريء<small>CLEARED</small></div>'
+      : s.state === 'guilty' ? '<div class="stamp red">مُدان<small>GUILTY</small></div>' : '';
+    el.innerHTML = `<div class="tab">ملف · ${esc(s.name)}</div><div class="cover"><div class="clip"></div><div class="photo"><span>${s.avatar}</span></div>
+      <div class="code">TAYF-${String(D.case.id).padStart(2, '0')}-${i + 1}</div>
+      <div class="label"><b>${esc(s.name)}</b><small>${esc(s.role)}</small></div><div class="conf">CONFIDENTIAL</div>${stamp}</div>`;
+    el.addEventListener('mouseenter', () => { if (s.state !== 'cleared') SFX.paper(); });
+    el.addEventListener('click', () => { if (s.state === 'cleared' && D.mode === 'investigating') { tone(180, 0.15, 0.1, 120); return; } openFile(s, i, el); });
+    files.appendChild(el);
+  });
+  if (D.mode !== 'investigating') document.body.classList.add('done');
+
+  /* ---- open / close a file ---- */
+  let current = null, busy = false;
+  function openFile(s, i, el) {
+    if (busy) return;
+    current = s;
+    SFX.open();
+    $('#dcode').textContent = `TAYF-${String(D.case.id).padStart(2, '0')}-${i + 1}`;
+    $('#dpic').textContent = s.avatar; $('#dname').textContent = s.name; $('#drole').textContent = s.role;
+    $('#den').textContent = s.english.toUpperCase(); $('#dmethod').textContent = s.method; $('#dmodus').textContent = s.modus; $('#dtell').textContent = s.tell;
+    $('#flapname').textContent = s.name;
+    $('#dossier').style.setProperty('--accent', s.color);
+    const canAccuse = D.mode === 'investigating' && s.state === 'open';
+    const acc = $('#accuse');
+    acc.style.display = D.mode === 'investigating' ? '' : 'none';
+    acc.disabled = !canAccuse;
+    acc.textContent = canAccuse ? `🔨 ختّم: ${s.name} هو المخرّب` : 'تمت تبرئته';
+    $('#dwarn').textContent = canAccuse ? `الاتهام الغلط بكلّفك قلب و100 نقطة · باقي معك ${D.hearts} ${D.hearts === 1 ? 'قلب' : 'قلوب'}` : '';
+    // fly the dossier out of the folder's spot on the desk
+    const r = el.getBoundingClientRect(), box = $('#dossier');
+    document.body.classList.add('open'); document.body.classList.remove('opened', 'slam');
+    const br = box.getBoundingClientRect();
+    const book = $('#book');
+    book.style.transition = 'none';
+    book.style.transform = `translate(${r.left + r.width / 2 - (br.left + br.width / 2)}px, ${r.top + r.height / 2 - (br.top + br.height / 2)}px) scale(${r.width / br.width}) rotate(${rots[i % 4]}deg)`;
+    void book.offsetWidth;
+    book.style.transition = ''; book.style.transform = '';
+    setTimeout(() => document.body.classList.add('opened'), 260);
+  }
+  function closeFile() {
+    if (busy) return;
+    SFX.close();
+    document.body.classList.remove('opened');
+    setTimeout(() => document.body.classList.remove('open'), 380);
+    current = null;
+  }
+  $('#close').addEventListener('click', closeFile);
+  $('#shade').addEventListener('click', closeFile);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFile(); });
+
+  /* ---- the accusation ---- */
+  $('#accuse').addEventListener('click', () => {
+    if (!current || busy || current.state !== 'open' || D.mode !== 'investigating') return;
+    busy = true;
+    $('#accuse').disabled = true; $('#close').disabled = true;
+    SFX.tense(); SFX.slam(); SFX.scan();
+    document.body.classList.add('slam');
+    setTimeout(() => { $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go'); }, 380);
+    setTimeout(() => $('#verdict').classList.add('on'), 800);
+    setTimeout(() => {
+      let ok = false;
+      try {
+        const b = window.parent.document.querySelector(`.st-key-btn_accuse_${current.key} button`);
+        if (b) { b.click(); ok = true; }
+      } catch (e) { /* not inside the app */ }
+      if (!ok) { busy = false; $('#verdict').classList.remove('on'); }
+    }, 1900);
+  });
+
+  /* ---- floating dust in the lamp light ---- */
+  const cv = $('#dust'), g = cv.getContext('2d');
+  const motes = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.01, s: 0.5 + Math.random() * 1.4, p: Math.random() * 6 }));
+  function size() { cv.width = innerWidth; cv.height = innerHeight; }
+  addEventListener('resize', size); size();
+  (function loop(t) {
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (const m of motes) {
+      m.y -= m.v / 60; m.x += Math.sin(t / 1400 + m.p) * 0.0003; if (m.y < 0) { m.y = 1; m.x = Math.random(); }
+      const dx = m.x - 0.5, light = Math.max(0, 1 - Math.abs(dx) * 2.4) * Math.max(0, 1 - m.y * 0.9);
+      g.fillStyle = `rgba(255,228,170,${0.5 * light})`; g.fillRect(m.x * cv.width, m.y * cv.height, m.s, m.s);
+    }
+    requestAnimationFrame(loop);
+  })(0);
+})();
+</script>
+</body>
+</html>

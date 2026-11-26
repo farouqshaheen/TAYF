@@ -1,0 +1,29 @@
+<svg class="tayf-mark" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TAYF">
+<defs>
+  <linearGradient id="m-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe6a8"/><stop offset=".45" stop-color="#f2c46d"/><stop offset="1" stop-color="#a9792a"/></linearGradient>
+  <linearGradient id="m-hdl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2c46d"/><stop offset="1" stop-color="#6e4a14"/></linearGradient>
+  <radialGradient id="m-glass" cx=".36" cy=".32" r=".85"><stop offset="0" stop-color="#173552"/><stop offset=".7" stop-color="#0a1626"/><stop offset="1" stop-color="#050a14"/></radialGradient>
+  <filter id="m-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <clipPath id="m-lens"><circle cx="57" cy="61" r="34"/></clipPath>
+</defs>
+<g class="lg-arcs" fill="none" stroke="#3ddbc4" stroke-linecap="round" filter="url(#m-glow)">
+  <path d="M95 22 a16 16 0 0 1 12 12" stroke-width="3.4" opacity=".95"/>
+  <path d="M97 9 a29 29 0 0 1 24 24" stroke-width="3" opacity=".55"/>
+</g>
+<path class="lg-handle" pathLength="1" d="M84 88 L109 113" stroke="url(#m-hdl)" stroke-width="13" stroke-linecap="round"/>
+<path class="lg-collar" d="M84 88 L90 94" stroke="#ffe6a8" stroke-width="15" stroke-linecap="butt" opacity=".9"/>
+<circle class="lg-glass" cx="57" cy="61" r="38" fill="url(#m-glass)"/>
+<g clip-path="url(#m-lens)">
+  <g class="lg-ticks" stroke="#3ddbc4" stroke-opacity=".32" stroke-width="1.2" fill="none">
+    <circle cx="57" cy="61" r="24" stroke-dasharray="2.5 4.5"/>
+    <path d="M57 27v8M57 87v8M23 61h8M83 61h8"/>
+    <path d="M23 76h68M23 46h68" stroke-opacity=".12"/>
+  </g>
+  <path class="lg-wave" pathLength="1" d="M22 66 H36 l3-5 3 5 H50" fill="none" stroke="#3ddbc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#m-glow)"/>
+  <path class="lg-spike" pathLength="1" d="M50 66 L55 30 L60 92 L64 50 L67 66" fill="none" stroke="#ff5a6a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#m-glow)"/>
+  <path class="lg-wave lg-tail" pathLength="1" d="M67 66 H76 l3-4 3 4 H92" fill="none" stroke="#3ddbc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#m-glow)"/>
+  <path class="lg-shine" d="M30 44 A30 30 0 0 1 46 30" stroke="#fff" stroke-opacity=".32" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<circle class="lg-rim" pathLength="1" cx="57" cy="61" r="38" fill="none" stroke="url(#m-rim)" stroke-width="7"/>
+<circle cx="57" cy="61" r="42.2" fill="none" stroke="#f2c46d" stroke-opacity=".25" stroke-width="1"/>
+</svg>
