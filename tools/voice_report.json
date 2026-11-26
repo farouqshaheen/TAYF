@@ -1,0 +1,154 @@
+{
+ "clue_rssi": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 0.94,
+  "heard": "هات نبض الاشاره يعني القدره اللي واصله للمستقبل شوف اذا نزل وكيف نزل فجاه ولا شوي شوي",
+  "attempt": 1
+ },
+ "clue_snr": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 1.0,
+  "heard": "الـ SNR هو الفرق بين الإشارة والضوضاء. إذا نزل والإشارة ثابتة، في حدا عم بيزعق على القناة.",
+  "attempt": 1
+ },
+ "clue_noise": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 0.92,
+  "heard": "هي أرضية الضوضاء إذا ارتفعت معناها في مصدر تشويش غريب دخل على الخط.",
+  "attempt": 1
+ },
+ "clue_fluct": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 1.0,
+  "heard": "هون شلت الاتجاه العام، وضل التذبذب الصافي. إذا صارت الإشارة ترجف بعنف، فكر بالانعكاسات.",
+  "attempt": 1
+ },
+ "clue_slope": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 0.82,
+  "heard": "الإيميل بيحكي لك القصة كاملة، انحدار تدريجي ثابت غير عن قفزة واحدة.",
+  "attempt": 1
+ },
+ "clue_packets": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 1.0,
+  "heard": "الحزم المفقودة هي اللي حسيت فيها أنا، بس انتبه كل المشتبهين ممكن يسببوها.",
+  "attempt": 1
+ },
+ "clue_qpsk": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 0.86,
+  "heard": "هي كوكبة QPSK، كل ما تفرطت النقاط عن أماكنها كل ما زادت أخطاء البتات.",
+  "attempt": 1
+ },
+ "hint_ghost": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "score": 0.7,
+  "heard": "قارن بين RSSI و SNR، واحد فيهم بيكدب عليك.",
+  "attempt": 2
+ },
+ "brief_l2": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "يا محقق، بمختبر الشبكات الطلاب بالصفوف الأخيرة صاروا يشتكوا: النت ضعف مرة وحدة وضل ضعيف. في حدا لعب بالمختبر، وبدي أعرف مين.",
+  "score": 0.95,
+  "heard": "يا محقق، بمختبر الشبكات الطلاب بالصفوف الأخيرة صاروا يشتكوا. النت ضعف مرة واحدة، وضل ضعيف. في حدا لعب بالمختبر، وبدي أعرف مين.",
+  "attempt": 1,
+  "seconds": 11.14
+ },
+ "wrong_ghost": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "الشبح؟ لا يا محقق! لو كان الشبح، كانت الضوضاء ارتفعت والـ RSSI ضل ثابت. ارجع للأدلة.",
+  "score": 0.86,
+  "heard": "الشبح لا يا محقق لو كان الشبح كانت الضوضاء ارتفعت والار اس اس اي ظل ثابت ارجع للادله",
+  "attempt": 1,
+  "seconds": 9.65
+ },
+ "reveal_l3": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "صح عليك! المرتجف هو الجاني. المروحة المعدنية الكبيرة بالمكتب كانت تلف، وكل لفة تعكس الإشارة بزاوية جديدة. تلاشي سريع بامتياز! وأخيراً مسكته لهالحيوان!",
+  "score": 1.0,
+  "heard": "صح عليك، المرتجف هو الجاني. المروحة المعدنية الكبيرة بالمكتب كانت تلف وكل لفة تعكس الإشارة بزاوية جديدة. تلاشي سريع بامتياز، وأخيراً مسكت لهالحيوان.",
+  "attempt": 1,
+  "seconds": 16.28
+ },
+ "game_welcome": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "أهلاً فيك يا محقق! أنا الدكتور محمد رسمي، وفي حدا عم يخرّب على شبكتي. قدامك ثمان قضايا، كل وحدة أصعب من اللي قبلها. يلا نبلّش!",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 10.26
+ },
+ "game_over": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "خلصت المحاولات بهالقضية يا محقق. الجاني هرب هالمرة، بس ولا يهمك: ارجع للأدلة وجرّب كمان مرة!",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 7.59
+ },
+ "campaign_won": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "ما شاء الله عليك! حلّيت الثمان قضايا وأنقذت شبكتي. من اليوم إنت كبير محققي طيف!",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 7.4
+ },
+ "brief_l1": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "كنت بنص المحاضرة والبث المباشر شغّال، وفجأة الإشارة انهارت قدام الطلاب كلهم! في حدا مخرّب علي. بدي إياك تكتشف مين.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 9.53
+ },
+ "brief_l3": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "اجتماع القسم الطارئ انقطع ثلاث مرات! العميد كان يحكي وأنا ما بسمع غير تقطيع. هالمرة بدي الجاني بالاسم.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 7.39
+ },
+ "brief_l4": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "الساعة حداشر بالليل وأنا برصد العلامات، والنت بلّش يتعب شوي شوي لحد ما وقف. إذا ما انرصدت العلامات بكرا، المسؤولية عليك يا محقق!",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 11.1
+ }
+}
