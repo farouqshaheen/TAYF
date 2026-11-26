@@ -299,7 +299,17 @@ const VIEWS = {
   cut_wide: { position: new THREE.Vector3(0, 1.12, 5.8), target: new THREE.Vector3(0, 1.0, 0) },
   cut_medium: { position: new THREE.Vector3(0.45, 1.32, 4.1), target: new THREE.Vector3(0, 1.15, 0) },
   cut_talk: { position: new THREE.Vector3(0.3, 1.45, 3.15), target: new THREE.Vector3(0, 1.33, 0) },
+  // film shots: each pair is the start/end of a slow camera move
+  office_a: { position: new THREE.Vector3(1.55, 1.5, 3.6), target: new THREE.Vector3(0.05, 1.22, 0) },
+  office_b: { position: new THREE.Vector3(0.75, 1.42, 3.05), target: new THREE.Vector3(0, 1.28, 0) },
+  est_a: { position: new THREE.Vector3(-0.6, 1.75, 7.2), target: new THREE.Vector3(0, 1.05, 0) },
+  est_b: { position: new THREE.Vector3(0.35, 1.25, 5.4), target: new THREE.Vector3(0, 1.0, 0) },
+  inc_a: { position: new THREE.Vector3(0.25, 1.35, 4.4), target: new THREE.Vector3(0, 1.15, 0) },
+  inc_b: { position: new THREE.Vector3(0.05, 1.42, 3.7), target: new THREE.Vector3(0, 1.22, 0) },
+  talk_a: { position: new THREE.Vector3(1.05, 1.5, 3.45), target: new THREE.Vector3(0, 1.37, 0) },
+  talk_b: { position: new THREE.Vector3(0.18, 1.45, 2.75), target: new THREE.Vector3(0, 1.38, 0) },
 };
+const easeSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2; // gentle "dolly" ease for slow moves
 camera.position.set(0.9, 2.2, 7.5);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(VIEWS.full.target);
@@ -317,7 +327,7 @@ controls.enableZoom = false;
 let cameraTransition = null;
 let activeView = 'full';
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-function goToView(name, duration = 1.2) {
+function goToView(name, duration = 1.2, ease = 'cubic') {
   const view = VIEWS[name];
   if (!view) return;
   activeView = name;
@@ -328,7 +338,7 @@ function goToView(name, duration = 1.2) {
     cameraTransition = null;
     return;
   }
-  cameraTransition = { from: { position: camera.position.clone(), target: controls.target.clone() }, to: view, start: clock.elapsedTime, duration };
+  cameraTransition = { from: { position: camera.position.clone(), target: controls.target.clone() }, to: view, start: clock.elapsedTime, duration, ease };
 }
 controls.addEventListener('start', () => { cameraTransition = null; });
 cameraButtons.forEach((b) => b.addEventListener('click', () => goToView(b.dataset.view)));
@@ -388,6 +398,8 @@ const P = {
 const ONE_SHOT = { wave: 2.8, think: 3.6, shake: 2.2, celebrate: 2.8, present: 3.4, nod: 1.3 };
 const gestureStart = {};
 let explainLevel = 0;
+let gazeOverride = null; // null = normal, 'camera' = into the lens, Vector2 = a direction in the scene
+let gazeSpeed = 3;
 let claspLevel = 1;
 let forcedExplain = false;
 
@@ -488,9 +500,11 @@ function applyBodyLanguage(time, delta) {
   // 2) gaze
   const pointerActive = time - lastPointerTime < 3.5;
   const glance = new THREE.Vector2(0.18 * Math.sin(time * 0.37) * Math.sin(time * 0.11), 0.06 * Math.sin(time * 0.53));
-  const goal = pointerActive ? gazeTarget.clone().multiplyScalar(0.85) : cameraGaze().add(glance);
+  let goal = pointerActive ? gazeTarget.clone().multiplyScalar(0.85) : cameraGaze().add(glance);
+  if (gazeOverride === 'camera') goal = cameraGaze();
+  else if (gazeOverride) goal = gazeOverride.clone();
   if (W.think > 0) goal.lerp(new THREE.Vector2(0.35, 0.45), W.think); // look up-aside while thinking
-  gaze.lerp(goal, Math.min(1, delta * (pointerActive ? 5 : 2.2)));
+  gaze.lerp(goal, Math.min(1, delta * (gazeOverride ? gazeSpeed : pointerActive ? 5 : 2.2)));
   const yaw = gaze.x * 30;
   const pitch = gaze.y * 12;
   rot(bones.Neck, AXIS.up, yaw * 0.4);
@@ -725,11 +739,18 @@ function waitForSpeechEnd(alive) {
 
 const cutscenePlayer = createCutscenePlayer(stage, {
   view: (name, duration) => goToView(name, duration),
+  shot: (from, to, seconds) => { goToView(from, 0); goToView(to, seconds, 'sine'); },
+  shake: (amount, seconds) => { shake.amount = amount; shake.until = clock.elapsedTime + seconds; },
+  look: (target, speed = 3) => {
+    gazeSpeed = speed;
+    gazeOverride = target === 'camera' || target === null ? target : new THREE.Vector2(target[0], target[1]);
+  },
   gesture: (name) => triggerGesture(name),
   explain: (on) => { forcedExplain = Boolean(on); },
   silence: () => stopSpeech(),
   setChrome: (visible) => {
     controls.enabled = visible; // a cutscene is a video: no dragging the camera mid-scene
+    if (visible) gazeOverride = null;
     chromeEls.forEach((el) => { if (el) el.style.visibility = visible ? '' : 'hidden'; });
     ambient().forEach((obj) => { obj.visible = visible; });
     assistant.classList.toggle('cut-running', !visible);
@@ -806,6 +827,7 @@ if (query.has('text') || query.has('mode')) {
 
 /* ---------------- loop ---------------- */
 let needsCentering = true;
+const shake = { amount: 0, until: 0 };
 let lastFrameAt = 0;
 let healthyFrames = 0;
 function renderFrame() {
@@ -827,14 +849,21 @@ function renderFrame() {
   animateEnvironment(time);
   if (cameraTransition) {
     const t = Math.min(1, (time - cameraTransition.start) / Math.max(cameraTransition.duration, 0.001));
-    const k = easeInOut(t);
+    const k = cameraTransition.ease === 'sine' ? easeSine(t) : easeInOut(t);
     camera.position.lerpVectors(cameraTransition.from.position, cameraTransition.to.position, k);
     controls.target.lerpVectors(cameraTransition.from.target, cameraTransition.to.target, k);
     if (t >= 1) cameraTransition = null;
   }
   controls.update();
   if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z)) goToView(activeView, 0);
+  let shakeOffset = null;
+  if (shake.until > time) {
+    const k = shake.amount * Math.min(1, (shake.until - time) / 0.6);
+    shakeOffset = new THREE.Vector3(Math.sin(time * 37) * k, Math.sin(time * 29 + 1.3) * k * 0.7, 0);
+    camera.position.add(shakeOffset);
+  }
   renderer.render(scene, camera);
+  if (shakeOffset) camera.position.sub(shakeOffset);
   if (++healthyFrames === 300) sessionStorage.removeItem('tayfDoctorRecover'); // ~5 s of good frames
 }
 

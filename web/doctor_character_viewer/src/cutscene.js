@@ -1,7 +1,7 @@
 /* =====================================================================
  * TAYF · per-level cutscenes for the 3D doctor viewer.
  *
- * Beats: title card → the doctor in his office → the case location →
+ * Directed like a short film: cold open → the doctor in his office → the case location →
  * the incident (visual symptom matches the physics) → the doctor briefs
  * the detective (his voiced line) → "case file opened" stamp → done.
  *
@@ -227,59 +227,124 @@ function buildScene(data, which) {
   }
 }
 
-/* ---------------- sound design (WebAudio, no files) ---------------- */
+/* ---------------- sound design: score + effects (WebAudio, no files) ---------------- */
 function makeSfx() {
   let ctx = null;
+  let master = null;
+  let bed = null;
   const ac = () => {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      master.connect(ctx.destination);
+    }
     ctx.resume?.();
     return ctx;
   };
-  const tone = (freq, dur, type = 'sine', gain = 0.05, slideTo = null) => {
+  const tone = (freq, dur, type = 'sine', gain = 0.05, slideTo = null, delay = 0) => {
     try {
       const a = ac();
+      const t0 = a.currentTime + delay;
       const o = a.createOscillator();
       const g = a.createGain();
       o.type = type;
-      o.frequency.setValueAtTime(freq, a.currentTime);
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, a.currentTime + dur);
-      g.gain.setValueAtTime(gain, a.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
-      o.connect(g).connect(a.destination);
-      o.start();
-      o.stop(a.currentTime + dur);
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(master);
+      o.start(t0);
+      o.stop(t0 + dur + 0.05);
     } catch (error) { /* audio not allowed yet */ }
   };
-  const noise = (dur, gain = 0.06) => {
+  const noise = (dur, gain = 0.06, type = 'bandpass', freq = 2200, sweepTo = null) => {
     try {
       const a = ac();
-      const buffer = a.createBuffer(1, a.sampleRate * dur, a.sampleRate);
+      const buffer = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
       const ch = buffer.getChannelData(0);
-      for (let i = 0; i < ch.length; i += 1) ch[i] = (Math.random() * 2 - 1) * (Math.random() < 0.35 ? 1 : 0.2);
+      for (let i = 0; i < ch.length; i += 1) ch[i] = Math.random() * 2 - 1;
       const src = a.createBufferSource();
       const g = a.createGain();
       const f = a.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.value = 2200;
+      f.type = type;
+      f.frequency.setValueAtTime(freq, a.currentTime);
+      if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, a.currentTime + dur);
       g.gain.setValueAtTime(gain, a.currentTime);
       g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
       src.buffer = buffer;
-      src.connect(f).connect(g).connect(a.destination);
+      src.connect(f).connect(g).connect(master);
       src.start();
     } catch (error) { /* ignore */ }
   };
   return {
-    whoosh: () => { noise(0.45, 0.03); tone(220, 0.4, 'sine', 0.02, 90); },
-    tick: () => tone(1800, 0.03, 'square', 0.012),
-    boom: () => { tone(70, 0.9, 'sine', 0.12, 38); noise(0.3, 0.02); },
+    // low cinematic drone that breathes; can swell (tension) or duck under speech
+    bedStart() {
+      try {
+        const a = ac();
+        if (bed) return;
+        const out = a.createGain();
+        out.gain.setValueAtTime(0.0001, a.currentTime);
+        out.gain.exponentialRampToValueAtTime(0.03, a.currentTime + 2.5);
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 520;
+        const lfo = a.createOscillator();
+        const lfoGain = a.createGain();
+        lfo.frequency.value = 0.08;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain).connect(lp.frequency);
+        const oscs = [55, 82.41, 110.2].map((f, i) => {
+          const o = a.createOscillator();
+          o.type = i === 2 ? 'triangle' : 'sawtooth';
+          o.frequency.value = f;
+          o.detune.value = (i - 1) * 7;
+          o.connect(lp);
+          o.start();
+          return o;
+        });
+        lp.connect(out).connect(master);
+        lfo.start();
+        bed = { out, oscs, lfo, lp };
+      } catch (error) { /* ignore */ }
+    },
+    bedLevel(level, seconds = 1.2) {
+      if (!bed || !ctx) return;
+      const g = bed.out.gain;
+      g.cancelScheduledValues(ctx.currentTime);
+      g.setValueAtTime(Math.max(g.value, 0.0001), ctx.currentTime);
+      g.exponentialRampToValueAtTime(Math.max(level, 0.0001), ctx.currentTime + seconds);
+      bed.lp.frequency.setTargetAtTime(level > 0.035 ? 900 : 520, ctx.currentTime, 0.6);
+    },
+    bedStop(seconds = 1.6) {
+      if (!bed || !ctx) return;
+      const { out, oscs, lfo } = bed;
+      bed = null;
+      out.gain.cancelScheduledValues(ctx.currentTime);
+      out.gain.setValueAtTime(Math.max(out.gain.value, 0.0001), ctx.currentTime);
+      out.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
+      setTimeout(() => { oscs.forEach((o) => o.stop()); lfo.stop(); }, seconds * 1000 + 100);
+    },
+    heartbeat(count = 4, gap = 0.82) {
+      for (let i = 0; i < count; i += 1) {
+        tone(62, 0.22, 'sine', 0.13, 40, i * gap);
+        tone(58, 0.2, 'sine', 0.08, 38, i * gap + 0.2);
+      }
+    },
+    riser: (dur = 1.6) => { noise(dur, 0.045, 'highpass', 300, 6000); tone(180, dur, 'sawtooth', 0.018, 720); },
+    impact: () => { tone(48, 1.4, 'sine', 0.22, 30); noise(0.6, 0.09, 'lowpass', 900, 120); tone(160, 0.5, 'square', 0.03, 50); },
+    whoosh: () => { noise(0.55, 0.05, 'bandpass', 600, 3200); },
+    tick: () => tone(2100, 0.025, 'square', 0.008),
+    swell: () => { noise(2.2, 0.03, 'lowpass', 200, 2400); tone(110, 2.4, 'triangle', 0.04, 220); },
     glitch: () => { noise(0.7, 0.07); tone(880, 0.5, 'sawtooth', 0.03, 120); },
-    lost: () => { tone(660, 0.18, 'square', 0.03); setTimeout(() => tone(440, 0.35, 'square', 0.03), 200); },
+    lost: () => { tone(660, 0.18, 'square', 0.03); tone(440, 0.35, 'square', 0.03, null, 0.2); },
     fadeDown: () => tone(520, 2.8, 'sine', 0.03, 90),
-    stamp: () => { tone(110, 0.25, 'square', 0.06, 60); noise(0.15, 0.05); },
+    stamp: () => { tone(90, 0.4, 'square', 0.07, 50); noise(0.2, 0.06, 'lowpass', 1200, 200); },
   };
 }
 
-/* ---------------- the player ---------------- */
+/* ---------------- the director ---------------- */
 export function createCutscenePlayer(stage, hooks) {
   const sfx = makeSfx();
   const layer = document.createElement('div');
@@ -292,12 +357,20 @@ export function createCutscenePlayer(stage, hooks) {
   ui.id = 'cut-ui';
   ui.hidden = true;
   ui.innerHTML = `
+    <div id="cut-grade"></div>
+    <canvas id="cut-grain" width="200" height="120"></canvas>
     <div id="cut-progress"><div class="cp-chapter"><b>▶</b><span></span></div>
       <div class="cp-track">${['العنوان', 'مكتب الدكتور', 'المكان', 'الحادثة', 'البلاغ'].map((t) => `<i title="${t}"><span></span></i>`).join('')}</div></div>
-    <div id="cut-title"><span class="ct-kicker"></span><b class="ct-name"></b><span class="ct-meta"></span><i class="ct-line"></i></div>
+    <div id="cut-title">
+      <span class="ct-presents">طيف · TAYF يقدّم</span>
+      <span class="ct-kicker"></span><b class="ct-name"></b><span class="ct-meta"></span><i class="ct-line"></i>
+    </div>
+    <div id="cut-loc"><i></i><div><b></b><span></span></div></div>
     <div id="cut-signal"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="lbl"><b>الإشارة</b><span>متصل</span></div><div class="q"><span></span></div></div>
-    <div id="cut-caption"><span class="cc-time"></span><p></p></div>
+    <div id="cut-sub"></div>
     <canvas id="cut-static" width="160" height="100"></canvas>
+    <div id="cut-flash"></div>
+    <div id="cut-fade"></div>
     <div id="cut-stamp">📁 ملف القضية مفتوح</div>
     <button id="cut-skip" type="button">تخطّي المشهد ⏭</button>`;
   stage.prepend(layer);
@@ -307,8 +380,11 @@ export function createCutscenePlayer(stage, hooks) {
   const bars = [...ui.querySelectorAll('#cut-signal .bars i')];
   const staticCanvas = $('#cut-static');
   const staticCtx = staticCanvas.getContext('2d');
+  const grainCanvas = $('#cut-grain');
+  const grainCtx = grainCanvas.getContext('2d');
   let token = 0;
   let staticTimer = null;
+  let grainTimer = null;
   let jitterTimer = null;
   let running = false;
 
@@ -316,22 +392,100 @@ export function createCutscenePlayer(stage, hooks) {
     setTimeout(() => (my === token ? resolve() : reject(new Error('cancelled'))), ms);
   });
 
+  /* ---------- progress (YouTube-like chapters) ---------- */
   const CHAPTERS = ['العنوان', 'مكتب الدكتور', 'المكان', 'الحادثة', 'البلاغ'];
   function chapter(index, seconds) {
     const segments = [...ui.querySelectorAll('#cut-progress .cp-track i span')];
-    segments.forEach((seg, i) => {
-      seg.style.transition = 'none';
-      seg.style.width = i < index ? '100%' : '0%';
-    });
+    segments.forEach((seg, i) => { seg.style.transition = 'none'; seg.style.width = i < index ? '100%' : '0%'; });
     const current = segments[index];
     if (current) {
       void current.offsetWidth;
       current.style.transition = `width ${seconds}s linear`;
       current.style.width = '100%';
     }
-    ui.querySelector('#cut-progress .cp-chapter span').textContent = `${index + 1}/5 · ${CHAPTERS[index]}`;
+    $('#cut-progress .cp-chapter span').textContent = `${index + 1}/5 · ${CHAPTERS[index]}`;
   }
 
+  /* ---------- look: grade, grain, depth, parallax ---------- */
+  function grade(name) { $('#cut-grade').className = name ? `g-${name}` : ''; layer.dataset.grade = name || ''; }
+  function grain(on) {
+    clearInterval(grainTimer);
+    grainCanvas.style.opacity = on ? '1' : '0';
+    if (!on) return;
+    grainTimer = setInterval(() => {
+      const img = grainCtx.createImageData(200, 120);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = 128 + (Math.random() - 0.5) * 255;
+        img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 11;
+      }
+      grainCtx.putImageData(img, 0, 0);
+    }, 70);
+  }
+  /** Slow Ken-Burns move; the foreground travels further than the backdrop → parallax depth. */
+  function drift(seconds, { scale = 1.06, x = -1.2, y = 0 } = {}) {
+    [[layer, 1], [front, 1.9]].forEach(([el, k]) => {
+      el.style.transition = 'none';
+      el.style.transform = 'none';
+      void el.offsetWidth;
+      el.style.transition = `transform ${seconds}s cubic-bezier(.45,.05,.55,.95), filter .9s ease`;
+      el.style.transform = `scale(${1 + (scale - 1) * k}) translate(${x * k}%, ${y * k}%)`;
+    });
+  }
+  function depth(on) { layer.classList.toggle('dof', on); front.classList.toggle('dof', on); }
+
+  /* ---------- transitions ---------- */
+  async function dip(my, ms = 450) {
+    $('#cut-fade').style.transition = `opacity ${ms}ms ease`;
+    $('#cut-fade').style.opacity = '1';
+    await wait(ms, my);
+  }
+  function undip(ms = 650) {
+    $('#cut-fade').style.transition = `opacity ${ms}ms ease`;
+    $('#cut-fade').style.opacity = '0';
+  }
+  function flash() {
+    const el = $('#cut-flash');
+    el.classList.remove('go');
+    void el.offsetWidth;
+    el.classList.add('go');
+  }
+  async function whip(my) {
+    sfx.whoosh();
+    stage.classList.remove('whip');
+    void stage.offsetWidth;
+    stage.classList.add('whip');
+    await wait(260, my);
+  }
+
+  /* ---------- typography: film subtitles + crime-show location card ---------- */
+  async function subtitle(text, my, { hold = 0 } = {}) {
+    const el = $('#cut-sub');
+    el.innerHTML = '';
+    el.classList.add('show');
+    const words = text.split(' ');
+    words.forEach((w, i) => {
+      const span = document.createElement('span');
+      span.textContent = w;
+      span.style.animationDelay = `${i * 0.11}s`;
+      el.append(span, ' ');
+    });
+    await wait(words.length * 110 + 300 + hold, my);
+  }
+  function clearSubtitle() { $('#cut-sub').classList.remove('show'); }
+  async function locationCard(place, when, my) {
+    const card = $('#cut-loc');
+    card.classList.remove('show');
+    const b = card.querySelector('b');
+    const span = card.querySelector('span');
+    b.textContent = '';
+    span.textContent = when;
+    void card.offsetWidth;
+    card.classList.add('show');
+    for (const ch of `📍 ${place}`) { b.textContent += ch; if (ch !== ' ') sfx.tick(); await wait(38, my); }
+  }
+  function hideLocationCard() { $('#cut-loc').classList.remove('show'); }
+
+  /* ---------- HUD + interference effects ---------- */
   function setBars(n, quality = n / 4) {
     bars.forEach((bar, i) => bar.classList.toggle('on', i < n));
     const q = $('#cut-signal .q span');
@@ -340,7 +494,6 @@ export function createCutscenePlayer(stage, hooks) {
     $('#cut-signal .lbl span').textContent = n === 0 ? 'منقطع' : quality < 0.35 ? 'جودة سيئة' : 'متصل';
     $('#cut-signal').classList.toggle('bad', quality < 0.35);
   }
-
   function staticOn(level) {
     clearInterval(staticTimer);
     if (!level) { staticCanvas.style.opacity = '0'; return; }
@@ -355,25 +508,10 @@ export function createCutscenePlayer(stage, hooks) {
     }, 60);
   }
 
-  async function caption(time, message, my) {
-    $('#cut-caption').classList.add('show');
-    $('#cut-caption .cc-time').textContent = time || '';
-    const p = $('#cut-caption p');
-    p.textContent = '';
-    for (const word of message.split(' ')) {
-      p.textContent += (p.textContent ? ' ' : '') + word;
-      sfx.tick();
-      await wait(70, my);
-    }
-  }
-
   function showScene(data, which) {
     const scene = buildScene(data, which);
     layer.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.bg}</svg>`;
     front.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.fg}</svg>`;
-    layer.classList.remove('in');
-    void layer.offsetWidth;
-    layer.classList.add('in');
   }
 
   function incidentProps(data, phase) {
@@ -395,16 +533,14 @@ export function createCutscenePlayer(stage, hooks) {
     const screenAlert = layer.querySelector('#cs-screen-alert');
     const screenContent = layer.querySelector('#cs-screen-content');
     incidentProps(data, true);
-    hooks.gesture('shake');
     if (data.incident === 'noise') {          // interference: bars stay FULL, quality collapses, static
       sfx.glitch();
       staticOn(0.16);
       setBars(4, 0.2);
       if (screenContent) screenContent.style.filter = 'blur(2px) contrast(1.6)';
-      await wait(1400, my);
+      await wait(1300, my);
       if (screenAlert) screenAlert.setAttribute('opacity', '1');
     } else if (data.incident === 'drop') {     // path loss: one sudden drop that stays low
-      sfx.boom();
       setBars(1, 0.18);
       if (screenContent) screenContent.style.opacity = '.25';
       await wait(500, my);
@@ -417,16 +553,15 @@ export function createCutscenePlayer(stage, hooks) {
         const n = 1 + Math.floor(Math.random() * 4);
         setBars(n, n / 4);
         if (screenContent) screenContent.style.opacity = String(0.3 + Math.random() * 0.7);
-        layer.style.transform = `translate(${(Math.random() - 0.5) * 6}px, ${(Math.random() - 0.5) * 4}px)`;
       }, 110);
-      await wait(2200, my);
+      await wait(2000, my);
       if (screenAlert) screenAlert.setAttribute('opacity', '.8');
     } else {                                   // fade: slow, steady decline
       sfx.fadeDown();
       for (let n = 3; n >= 0; n -= 1) {
         setBars(n, n / 4);
         if (screenContent) screenContent.style.opacity = String(0.2 + n * 0.2);
-        await wait(800, my);
+        await wait(750, my);
       }
       if (screenAlert) screenAlert.setAttribute('opacity', '1');
     }
@@ -435,15 +570,24 @@ export function createCutscenePlayer(stage, hooks) {
   function reset() {
     clearInterval(jitterTimer);
     staticOn(0);
-    layer.style.transform = '';
-    ui.classList.remove('title-on');
-    $('#cut-caption').classList.remove('show');
+    grain(false);
+    grade('');
+    depth(false);
+    [layer, front].forEach((el) => { el.style.transition = 'none'; el.style.transform = 'none'; });
+    stage.classList.remove('whip');
+    ui.classList.remove('title-on', 'presents-on');
+    clearSubtitle();
+    hideLocationCard();
     $('#cut-stamp').classList.remove('show');
     $('#cut-signal').classList.remove('show');
+    $('#cut-fade').style.transition = 'none';
+    $('#cut-fade').style.opacity = '0';
   }
 
   function close() {
     reset();
+    sfx.bedStop(1.2);
+    hooks.look(null);
     running = false;
     layer.hidden = true;
     front.hidden = true;
@@ -452,6 +596,7 @@ export function createCutscenePlayer(stage, hooks) {
     hooks.setChrome(true);
   }
 
+  /* ---------- the film ---------- */
   async function play(data, onDone) {
     token += 1;
     const my = token;
@@ -462,62 +607,102 @@ export function createCutscenePlayer(stage, hooks) {
     layer.hidden = false;
     front.hidden = true;
     ui.hidden = false;
+    grain(true);
     $('#cut-skip').onclick = () => { stop(); onDone?.('skipped'); };
     try {
-      // 1) title card
-      $('#cut-title .ct-kicker').textContent = `المستوى ${data.level} ${data.icon}`;
+      // ── 1. Cold open: "TAYF presents" → case title with a light sweep ──
+      sfx.bedStart();
+      layer.innerHTML = '';
+      chapter(0, 4.6);
+      $('#cut-title .ct-kicker').textContent = `القضية رقم ${data.level} ${data.icon}`;
       $('#cut-title .ct-name').textContent = data.title;
       $('#cut-title .ct-meta').textContent = `📍 ${data.place} · 🕒 ${data.time}`;
-      layer.innerHTML = '';
+      ui.classList.add('presents-on');
+      sfx.swell();
+      await wait(1500, my);
+      ui.classList.remove('presents-on');
       ui.classList.add('title-on');
-      chapter(0, 3.4);
-      sfx.boom();
-      hooks.view('cut_medium', 0);
-      await wait(3400, my);
+      sfx.impact();
+      await wait(3100, my);
+
+      // ── 2. The office: slow 3/4 dolly-in, warm grade, he studies his slides ──
+      await dip(my, 380);
       ui.classList.remove('title-on');
-      sfx.whoosh();
-
-      // 2) office
       showScene(data, 'office');
-      chapter(1, 6);
       front.hidden = false;
-      hooks.view('cut_medium', 0);
+      grade('warm');
+      hooks.shot('office_a', 'office_b', 7);
+      drift(7, { scale: 1.07, x: 1.4 });
+      hooks.look([-0.55, -0.55], 2);       // eyes down on the monitor
+      chapter(1, 7);
+      undip();
+      await locationCard('مكتب الدكتور محمد رسمي', `🕒 ${data.office_time}`, my);
+      await subtitle(data.office_caption, my, { hold: 900 });
       hooks.gesture('think');
-      await caption(`🕒 ${data.office_time} · مكتب الدكتور`, data.office_caption, my);
-      await wait(2200, my);
+      hooks.look([0.45, 0.25], 1.5);       // looks up, toward the window, thinking
+      await wait(1400, my);
+      clearSubtitle();
+      hideLocationCard();
 
-      // 3) location — everything is fine
-      sfx.whoosh();
+      // ── 3. The location: whip-pan, wide establishing crane-down, cool grade ──
+      await whip(my);
       showScene(data, 'scene');
-      chapter(2, 5.5);
-      hooks.view('cut_wide', 0);
+      grade('cool');
+      hooks.shot('est_a', 'est_b', 7);
+      drift(7, { scale: 1.08, x: -1.6, y: 0.6 });
+      chapter(2, 7);
       $('#cut-signal').classList.add('show');
       setBars(4, 1);
+      hooks.look([-0.65, 0.2], 2);         // looks at the screen / the room
       hooks.explain(true);
-      await caption(`🕒 ${data.scene_time} · ${data.door}`, data.scene_caption, my);
-      await wait(1600, my);
+      await locationCard(data.place, `🕒 ${data.scene_time}`, my);
+      await subtitle(data.scene_caption, my, { hold: 700 });
 
-      // 4) the incident
+      // ── 4. The incident: tension riser → hit → red alert grade + camera shake ──
+      sfx.riser(1.5);
+      sfx.bedLevel(0.06, 1.4);
+      await wait(1500, my);
       hooks.explain(false);
-      chapter(3, 6);
-      await caption(`🕒 ${data.scene_time} · ⚠`, data.incident_caption, my);
-      await incident(data, my);
-      await wait(1600, my);
+      clearSubtitle();
+      hideLocationCard();
+      flash();
+      sfx.impact();
+      chapter(3, 6.5);
+      hooks.shot('inc_a', 'inc_b', 5.5);
+      hooks.shake(0.05, 1.1);
+      hooks.look([-0.9, 0.3], 7);          // snaps toward the failing screen
+      grade('alert');
+      hooks.gesture('shake');
+      sfx.heartbeat(5);
+      const effect = incident(data, my);
+      await subtitle(data.incident_caption, my, { hold: 600 });
+      await effect;
+      await wait(900, my);
 
-      // 5) the doctor briefs the detective (voiced)
+      // ── 5. He turns to the detective: dip, shallow depth of field, slow push-in ──
       clearInterval(jitterTimer);
-      layer.style.transform = '';
-      staticOn(0.08);
-      $('#cut-caption').classList.remove('show');
+      staticOn(data.incident === 'noise' ? 0.06 : 0);
+      clearSubtitle();
+      await dip(my, 420);
+      $('#cut-signal').classList.remove('show');
+      grade('talk');
+      depth(true);
       chapter(4, 12);
-      hooks.view('cut_talk', 1.8);
+      hooks.shot('talk_a', 'talk_b', 14);
+      hooks.look('camera', 2.5);           // straight into the lens
+      sfx.bedLevel(0.012, 0.8);            // duck the score under his voice
+      undip(700);
+      await wait(500, my);
       await hooks.speak(my, () => my === token);
-      await wait(700, my);
+      sfx.bedLevel(0.03, 0.8);
+      await wait(600, my);
 
-      // 6) stamp → done
+      // ── 6. Case file stamp → out ──
+      flash();
       $('#cut-stamp').classList.add('show');
       sfx.stamp();
-      await wait(1500, my);
+      await wait(1300, my);
+      await dip(my, 500);
       close();
       onDone?.('finished');
     } catch (error) {
@@ -532,16 +717,22 @@ export function createCutscenePlayer(stage, hooks) {
     close();
   }
 
-  /** Debug: freeze one shot ('office' | 'scene' | 'incident') for visual review. */
+  /** Debug: freeze one shot ('office' | 'scene' | 'incident' | 'talk') for visual review. */
   function preview(data, which = 'scene') {
     token += 1;
     reset();
     stage.classList.add('cutscene');
     hooks.setChrome(false);
     layer.hidden = false; front.hidden = false; ui.hidden = false;
+    grain(true);
     showScene(data, which === 'office' ? 'office' : 'scene');
-    layer.classList.remove('in');
-    if (which !== 'office') { $('#cut-signal').classList.add('show'); setBars(4, 1); }
+    const shots = { office: ['office_b', 'warm', 'مكتب الدكتور محمد رسمي', data.office_caption],
+      scene: ['est_b', 'cool', data.place, data.scene_caption], incident: ['inc_b', 'alert', data.place, data.incident_caption],
+      talk: ['talk_b', 'talk', '', ''] }[which];
+    hooks.view(shots[0], 0);
+    grade(shots[1]);
+    depth(which === 'talk');
+    if (which === 'scene' || which === 'incident') { $('#cut-signal').classList.add('show'); setBars(4, 1); }
     if (which === 'incident') {
       incidentProps(data, true);
       const bad = { noise: [4, 0.2], drop: [1, 0.18], flicker: [2, 0.5], fade: [0, 0] }[data.incident] || [4, 1];
@@ -549,9 +740,13 @@ export function createCutscenePlayer(stage, hooks) {
       layer.querySelector('#cs-screen-alert')?.setAttribute('opacity', '1');
       if (data.incident === 'noise') staticOn(0.16);
     }
-    $('#cut-caption').classList.add('show');
-    $('#cut-caption .cc-time').textContent = which === 'office' ? `🕒 ${data.office_time} · مكتب الدكتور` : `🕒 ${data.scene_time} · ${data.door}`;
-    $('#cut-caption p').textContent = which === 'office' ? data.office_caption : which === 'incident' ? data.incident_caption : data.scene_caption;
+    if (shots[2]) {
+      $('#cut-loc b').textContent = `📍 ${shots[2]}`;
+      $('#cut-loc span').textContent = `🕒 ${which === 'office' ? data.office_time : data.scene_time}`;
+      $('#cut-loc').classList.add('show');
+      $('#cut-sub').innerHTML = shots[3].split(' ').map((w) => `<span style="opacity:1;transform:none">${w}</span>`).join(' ');
+      $('#cut-sub').classList.add('show');
+    }
   }
 
   return { play, stop, preview, close, get running() { return running; } };
