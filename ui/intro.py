@@ -1,15 +1,21 @@
-"""طيف — المقدمة السينمائية: TAYF · BY FAROUQ SHAHEEN.
+"""طيف — the title screen: a pixel-art intro film, then a game menu
+(START · OPTIONS · EXIT, with CREDITS inside OPTIONS).
 
-A self-contained HTML/Canvas/WebAudio film (``ui/intro.html``) shown full-screen
-over the app on the first visit of a session. It starts on a "press to start"
-gate (browsers only allow sound after a click), and hides itself when it ends.
+``ui/intro.html`` is a self-contained HTML/Canvas/WebAudio page shown
+full-screen over the app. The film starts on its own (with a SKIP button) and
+ends on the menu. START hides the overlay and clicks a hidden Streamlit
+button, so the app remembers the player is in the game; until then the overlay
+is rendered on every run, so a rerun never cuts the menu off.
 """
 from __future__ import annotations
 
+import json
 import pathlib
 
 import streamlit as st
 import streamlit.components.v1 as components
+
+from ui.brand import brand_json
 
 INTRO_HTML = pathlib.Path(__file__).with_name("intro.html")
 
@@ -17,8 +23,9 @@ _FULLSCREEN_CSS = """
 <style>
 .st-key-tayf_intro { position: fixed !important; inset: 0 !important; z-index: 1000001 !important; margin: 0 !important; }
 .st-key-tayf_intro iframe { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
-  border: 0 !important; background: #000; z-index: 1000001 !important; }
-/* the main column is its own stacking context: lift it above the sidebar and header while the intro plays */
+  border: 0 !important; background: #05070f; z-index: 1000001 !important; }
+.st-key-tayf_menu_start { display: none !important; }
+/* the main column is its own stacking context: lift it above the sidebar and header while the title screen is up */
 [data-testid="stAppViewContainer"]:has(.st-key-tayf_intro:not(.tayf-done)),
 [data-testid="stMain"]:has(.st-key-tayf_intro:not(.tayf-done)),
 .block-container:has(.st-key-tayf_intro:not(.tayf-done)) { position: relative; z-index: 1000001 !important; }
@@ -31,17 +38,31 @@ _FULLSCREEN_CSS = """
 
 
 def intro_pending() -> bool:
-    """True on the run that should show the intro (first visit, or after "watch the intro")."""
-    return not st.session_state.get("intro_seen", False)
+    """True while the title screen should cover the app (until the player presses START)."""
+    return not st.session_state.get("title_done", False)
+
+
+def _start_game() -> None:
+    st.session_state["title_done"] = True
 
 
 def render_intro() -> None:
-    """Overlay the cinematic intro; it is shown once until replay_intro() is called."""
-    st.session_state["intro_seen"] = True
+    """Overlay the intro film / game menu."""
+    start_at = st.session_state.get("title_start_at", "intro")
+    page = INTRO_HTML.read_text(encoding="utf-8").replace(
+        "/*__BRAND__*/", f"window.TAYF_BRAND={brand_json()};window.TAYF_START={json.dumps(start_at)};", 1)
     st.markdown(_FULLSCREEN_CSS, unsafe_allow_html=True)
     with st.container(key="tayf_intro"):
-        components.html(INTRO_HTML.read_text(encoding="utf-8"), height=10, scrolling=False)
+        components.html(page, height=10, scrolling=False)
+        st.button("start", key="tayf_menu_start", on_click=_start_game)
+
+
+def open_menu() -> None:
+    """Back to the title screen's main menu (skips the film)."""
+    st.session_state["title_done"] = False
+    st.session_state["title_start_at"] = "menu"
 
 
 def replay_intro() -> None:
-    st.session_state["intro_seen"] = False
+    st.session_state["title_done"] = False
+    st.session_state["title_start_at"] = "intro"
