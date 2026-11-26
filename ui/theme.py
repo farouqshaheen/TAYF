@@ -215,8 +215,56 @@ div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:1
 """
 
 
+
+# The pixel version's skin: same layout as main, drawn as a retro game UI
+# (square corners, stepped pixel borders, hard drop shadows, chunky buttons).
+PIXEL_CSS = r"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+:root{ --r:0px; --px:#2c3470; --pxg:#f2c46d; --pxt:#3ddbc4; --pxr:#ff5a6a; }
+.stApp{ background:
+  radial-gradient(1px 1px at 12% 18%, #c9d2ff 99%, transparent), radial-gradient(1px 1px at 72% 8%, #c9d2ff 99%, transparent),
+  radial-gradient(1px 1px at 38% 64%, #8f9ad8 99%, transparent), radial-gradient(1px 1px at 88% 42%, #8f9ad8 99%, transparent),
+  linear-gradient(180deg,#0b1030 0%,#0a0d24 100%) !important; }
+.stApp::before{ background-image:linear-gradient(rgba(255,255,255,.028) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.028) 2px,transparent 2px)!important;
+  background-size:24px 24px!important; }
+[data-testid="stHeader"]{ background:#0b1030; backdrop-filter:none; box-shadow:0 3px 0 var(--px); }
+.panel,.casefile,.reveal,.hud,.level,.dossier,.clue,.metric,.verdict-box,.tip,.map-stats div,.stat,.dossier .rows div,.howto div,.diff,
+div[data-testid="stPlotlyChart"],[data-testid="stExpander"] details{
+  border-radius:0!important; border:0!important; backdrop-filter:none!important; background:#121836!important;
+  box-shadow:0 -3px 0 0 var(--px),0 3px 0 0 var(--px),-3px 0 0 0 var(--px),3px 0 0 0 var(--px),6px 8px 0 0 rgba(0,0,0,.45)!important; }
+.stat,.dossier .rows div,.map-stats div{ background:#0d1230!important; box-shadow:0 0 0 2px var(--px)!important; }
+.casefile,.reveal,.level.open,.verdict-box,.tip{ box-shadow:0 -3px 0 0 var(--pxg),0 3px 0 0 var(--pxg),-3px 0 0 0 var(--pxg),3px 0 0 0 var(--pxg),6px 8px 0 0 rgba(0,0,0,.45)!important; }
+.level.done,.clue.open{ box-shadow:0 -3px 0 0 var(--pxt),0 3px 0 0 var(--pxt),-3px 0 0 0 var(--pxt),3px 0 0 0 var(--pxt),6px 8px 0 0 rgba(0,0,0,.45)!important; }
+.level:hover{ transform:translateY(-4px); transition:transform .1s steps(2); }
+.kicker,.lv-num,.lv-top,.stat small,.map-stats small,.metric-label,.section-title .kicker{ font-family:'Press Start 2P','IBM Plex Sans Arabic',monospace!important; font-size:.6rem!important; letter-spacing:1px!important; }
+.title-xl,.casefile h2,.reveal h2,.section-title h3,.level b{ text-shadow:3px 3px 0 #05070f; }
+.title-xl .gold{ text-shadow:3px 3px 0 #8a3f12; }
+.chip{ border-radius:0!important; border:0!important; background:#0d1230!important; box-shadow:0 0 0 2px var(--px); }
+.casefile::after,.stamp,.reveal .catch,.badge{ border-radius:0!important; }
+.hud-steps i{ border-radius:0; height:8px; box-shadow:none!important; }
+.section-title .bar{ height:4px; background:repeating-linear-gradient(270deg,var(--px) 0 8px,transparent 8px 12px); }
+.confetti i{ border-radius:0; }
+.stButton>button,[data-testid="stDownloadButton"] button{ border-radius:0!important; border:0!important; background:#2a3470!important; color:#fff!important;
+  box-shadow:0 5px 0 #141a40,0 0 0 3px #0b0f24!important; transition:transform .06s steps(2)!important; }
+.stButton>button:hover{ transform:translateY(-2px); background:#36428a!important; }
+.stButton>button:active{ transform:translateY(4px); box-shadow:0 1px 0 #141a40,0 0 0 3px #0b0f24!important; }
+.stButton>button[kind="primary"]{ background:#f2a326!important; box-shadow:0 6px 0 #b26a10,0 0 0 3px #0b0f24!important; }
+.stButton>button[kind="primary"] *{ color:#1b1305!important; }
+.stButton>button:disabled{ background:#1a2048!important; box-shadow:0 0 0 3px #0b0f24!important; }
+[data-testid="stSidebar"]{ background:#0d1230!important; }
+[data-testid="stSidebarContent"]{ border-left:4px solid var(--px)!important; }
+.brand .logo{ border-radius:0!important; box-shadow:0 0 0 3px var(--pxg)!important; border:0!important; }
+[data-testid="stToast"]{ border-radius:0!important; box-shadow:0 0 0 3px var(--pxg)!important; }
+[data-testid="stTabs"] button[role="tab"]{ font-family:'Press Start 2P','IBM Plex Sans Arabic',monospace; font-size:.62rem; }
+iframe{ border-radius:0!important; }
+</style>
+"""
+
+
 def inject_theme() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(PIXEL_CSS, unsafe_allow_html=True)
 
 
 def section(title: str, kicker: str = "") -> None:

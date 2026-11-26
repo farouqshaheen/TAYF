@@ -16,7 +16,7 @@ import streamlit.components.v1 as components
 
 from game import engine
 from game.script import SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS
-from ui.brand import logo_mark_svg
+from ui.brand import icon_data_uri
 
 DESK_HTML = pathlib.Path(__file__).with_name("desk.html")
 DESK_HEIGHT = 560
@@ -43,7 +43,8 @@ def desk_data(run: engine.LevelRun) -> dict:
 
 def render_desk(run: engine.LevelRun, on_accuse: Callable[[str], None]) -> None:
     page = DESK_HTML.read_text(encoding="utf-8")
-    page = page.replace("<!--MARK-->", logo_mark_svg(uid="desk"), 1)
+    page = page.replace("<!--MARK-->", f'<img src="{icon_data_uri(4)}" alt="" style="width:100%;image-rendering:pixelated">', 1)
+    page = page.replace("/*__KIT__*/", pathlib.Path(__file__).with_name("pixel_kit.js").read_text(encoding="utf-8"), 1)
     page = page.replace("/*__DESK__*/", "window.DESK=" + json.dumps(desk_data(run), ensure_ascii=False) + ";", 1)
     components.html(page, height=DESK_HEIGHT, scrolling=False)
     if run.status == "investigating":

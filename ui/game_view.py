@@ -5,11 +5,11 @@ from html import escape
 
 import streamlit as st
 
-from components.doctor import doctor_stage
 from game import engine
 from game.cutscenes import cutscene_payload
 from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.desk import render_desk
+from ui.pixel_stage import pixel_stage
 from ui.theme import confetti_html, section
 from visualization.clue_charts import CHARTS
 
@@ -70,9 +70,12 @@ def stars_html(n: int, total: int = 3) -> str:
 
 # ---------------------------------------------------------------- pieces
 def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None):
-    # Stay silent while the opening film is on screen; he greets normally afterwards.
-    return doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT,
-                        key="doctor_game", cutscene=cutscene, autoplay=not st.session_state.get("intro_active", False))
+    # Pixel version: no voice — the doctor talks through an RPG dialogue box in a pixel scene.
+    run = _run()
+    time = run.level["time"] if run else ""
+    height = 620 if cutscene else DOCTOR_HEIGHT
+    pixel_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=height, cutscene=cutscene, time=time,
+                on_cut_done=_skip_cutscene if cutscene else None)
 
 
 def _hud(run: engine.LevelRun) -> None:
@@ -279,7 +282,7 @@ def _cutscene_side(run: engine.LevelRun, payload: dict) -> None:
     )
     st.write("")
     st.button("⏭ تخطّي المشهد وافتح ملف القضية", key="skip_cut", on_click=_skip_cutscene, type="primary", width="stretch")
-    st.caption("💡 بنهاية المشهد بيفتح ملف القضية تلقائياً.")
+    st.caption("💡 بنهاية المشهد الدكتور بيحكيلك القضية: اضغط على صندوق الكلام لتكمل، وبآخر صفحة بيفتح ملف القضية.")
 
 
 # ---------------------------------------------------------------- entry
@@ -299,12 +302,9 @@ def render_game() -> None:
         payload = cutscene_payload(run.level["id"], f"{run.run_id}-{st.session_state.get('cut_round', 0)}")
         left, right = st.columns([2.6, 1], gap="medium")
         with left:
-            value = _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload)
+            _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload)
         with right:
             _cutscene_side(run, payload)
-        if isinstance(value, dict) and value.get("cutscene_done") == payload["id"] and run.status == "cutscene":
-            engine.finish_cutscene(run)
-            st.rerun()
         return
 
     left, right = st.columns([1, 1.35], gap="large")

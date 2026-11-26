@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Reem+Kufi:wght@600;700&display=swap" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0d20; color: #fff; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #frame { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 4px #0b0f24, inset 0 0 0 7px #f2c46d, inset 0 0 0 10px #0b0f24; z-index: 9; }
+  #scan { position: absolute; inset: 0; pointer-events: none; z-index: 8; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
+  .px { box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff, 0 7px 0 0 rgba(0,0,0,.45); }
+
+  /* ---------- the dialogue box ---------- */
+  #dlg { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 6; display: none; gap: 12px; align-items: stretch; padding: 12px 14px;
+    background: #121836; min-height: 27%; }
+  body.talk #dlg { display: flex; animation: up .3s steps(4); }
+  @keyframes up { from { transform: translateY(30px); opacity: 0; } }
+  .por { width: clamp(58px, 15vw, 86px); flex: none; align-self: flex-start; background: #1d2a5a; padding: 4px; box-shadow: 0 0 0 3px #f2c46d, 0 0 0 6px #0b0f24; }
+  .por canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+  .bd { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nm { align-self: flex-start; font: 700 clamp(12px, 2.6vw, 15px) 'Reem Kufi', sans-serif; color: #1b1305; background: #f2c46d; padding: 2px 10px; margin-bottom: 6px;
+    box-shadow: 3px 3px 0 #0b0f24; }
+  .tx { font: 600 clamp(13px, 2.9vw, 16.5px) 'IBM Plex Sans Arabic', sans-serif; line-height: 1.75; color: #fff; text-shadow: 2px 2px 0 #0b0f24; min-height: 3.4em; }
+  .tx b { color: #ffe08a; }
+  .nx { position: absolute; left: 18px; bottom: 10px; font: 10px 'Press Start 2P', monospace; color: #ffe08a; animation: bob .5s steps(2) infinite; display: none; }
+  body.wait .nx { display: block; }
+  @keyframes bob { 50% { transform: translateY(4px); } }
+  .pg { position: absolute; right: 18px; top: -12px; font: 8px 'Press Start 2P', monospace; color: #0b0f24; background: #3ddbc4; padding: 4px 6px; box-shadow: 2px 2px 0 #0b0f24; }
+
+  /* ---------- narrator caption + cards ---------- */
+  #nar { position: absolute; left: 16px; right: 16px; top: 16px; z-index: 6; padding: 10px 14px; background: rgba(11,15,36,.9); display: none;
+    font: 600 clamp(12.5px, 2.8vw, 15.5px) 'IBM Plex Sans Arabic', sans-serif; line-height: 1.7; color: #fff; text-shadow: 2px 2px 0 #000; }
+  #nar.on { display: block; animation: up .25s steps(3); }
+  #nar.bad { color: #ff9ae9; box-shadow: 0 -3px 0 0 #ff4fd8, 0 3px 0 0 #ff4fd8, -3px 0 0 0 #ff4fd8, 3px 0 0 0 #ff4fd8; }
+  #nar .cur { display: inline-block; width: .5em; height: 1em; background: currentColor; margin-inline-start: 4px; vertical-align: -2px; animation: blink .5s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #card { position: absolute; z-index: 7; display: none; text-align: center; }
+  #card.title { inset: 0; display: grid; place-items: center; align-content: center; }
+  #card.loc { display: block; right: 18px; bottom: 18px; padding: 8px 12px; background: #f2c46d; color: #1b1305; box-shadow: 4px 4px 0 #0b0f24; text-align: right; animation: up .3s steps(3); }
+  #card .lv { font: clamp(11px, 2.4vw, 14px) 'Press Start 2P', monospace; color: #3ddbc4; letter-spacing: 2px; text-shadow: 3px 3px 0 #000; }
+  #card .t { font: 700 clamp(26px, 6.4vw, 46px) 'Reem Kufi', sans-serif; color: #ffe08a; text-shadow: 0 4px 0 #8a3f12, 0 0 24px rgba(255,200,90,.35); margin-top: 14px; }
+  #card .m { font: 600 clamp(12px, 2.6vw, 15px) 'IBM Plex Sans Arabic', sans-serif; color: #c9d2ff; margin-top: 10px; text-shadow: 2px 2px 0 #000; }
+  #card.loc b { display: block; font: 700 clamp(13px, 2.8vw, 16px) 'Reem Kufi', sans-serif; }
+  #card.loc small { font: 9px 'Press Start 2P', monospace; }
+
+  #banner { position: absolute; left: 50%; top: 9%; z-index: 7; transform: translateX(-50%) rotate(-3deg); white-space: nowrap; display: none; padding: 10px 18px;
+    font: 700 clamp(16px, 4.2vw, 26px) 'Reem Kufi', sans-serif; color: #1b1305; background: #ffe08a;
+    box-shadow: 0 -4px 0 0 #0b0f24, 0 4px 0 0 #0b0f24, -4px 0 0 0 #0b0f24, 4px 0 0 0 #0b0f24, 0 10px 0 0 rgba(0,0,0,.5); }
+  #banner.on { display: block; animation: slam .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes slam { from { transform: translateX(-50%) rotate(-12deg) scale(2.4); opacity: 0; } }
+  #skip { position: absolute; left: 18px; top: 18px; z-index: 10; display: none; font: 8px 'Press Start 2P', monospace; color: #fff; background: #151b3d; border: 0; padding: 8px 10px;
+    cursor: pointer; box-shadow: 0 -3px 0 0 #fff, 0 3px 0 0 #fff, -3px 0 0 0 #fff, 3px 0 0 0 #fff; }
+  body.cut #skip { display: block; }
+  body.cut #nar { top: 56px; }
+  #prog { position: absolute; left: 10px; right: 10px; top: 10px; height: 4px; z-index: 9; display: none; gap: 4px; }
+  body.cut #prog { display: flex; }
+  #prog i { flex: 1; background: rgba(255,255,255,.15); }
+  #prog i.on { background: #f2c46d; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="scan"></div>
+<div id="prog"><i></i><i></i><i></i><i></i><i></i></div>
+<div id="nar"></div>
+<div id="card"></div>
+<div id="banner"></div>
+<div id="dlg" class="px">
+  <div class="pg" id="pg"></div>
+  <div class="por"><canvas id="pc" width="24" height="24"></canvas></div>
+  <div class="bd"><div class="nm" id="nm">د. محمد رسمي</div><div class="tx" id="tx"></div></div>
+  <div class="nx">▼</div>
+</div>
+<button id="skip">SKIP ▶▶</button>
+<div id="frame"></div>
+<script>/*__KIT__*/</script>
+<script>
+/*__STAGE__*/
+(() => {
+  'use strict';
+  const S = window.STAGE, K = window.PK;
+  const $ = (s) => document.querySelector(s);
+  const cv = $('#cv'), g = cv.getContext('2d');
+  let W = 200, H = 150, PS = 3;
+  function resize() {
+    const iw = innerWidth, ih = innerHeight;
+    PS = Math.max(2, Math.round(Math.min(iw, ih) / 150));
+    W = Math.ceil(iw / PS); H = Math.ceil(ih / PS);
+    cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+  }
+  addEventListener('resize', resize); resize();
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+  /* ---------------- sound: beeps, never a voice ---------------- */
+  let A = null;
+  const soundOn = () => localStorage.getItem('tayf_sound') !== 'off';
+  function ac() { if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return A; }
+  const live = () => A && A.state === 'running' && soundOn();
+  function beep(f, dur, vol = 0.05, type = 'square', delay = 0, f2) {
+    if (!live()) return;
+    const t = A.currentTime + delay, o = A.createOscillator(), gn = A.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn).connect(A.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hiss(dur, vol = 0.08, delay = 0) {
+    if (!live()) return;
+    const t = A.currentTime + delay, len = Math.ceil(A.sampleRate * dur), b = A.createBuffer(1, len, A.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = A.createBufferSource(); s.buffer = b; const gn = A.createGain(); gn.gain.value = vol; s.connect(gn).connect(A.destination); s.start(t);
+  }
+  const VOICE = { doctor: [150, 210], narrator: [320, 380] };
+  const SFX = {
+    blip: (who = 'doctor') => { const [a, b] = VOICE[who] || VOICE.doctor; beep(a + Math.random() * (b - a), 0.035, 0.035); },
+    page: () => { beep(660, 0.05, 0.05); beep(990, 0.07, 0.04, 'square', 0.05); },
+    chime: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, 0.05, 'triangle', i * 0.09)),
+    alarm: () => { for (let i = 0; i < 6; i++) beep(i % 2 ? 660 : 880, 0.16, 0.04, 'square', i * 0.2); },
+    glitch: () => { hiss(0.2, 0.12); for (let i = 0; i < 4; i++) beep(200 + Math.random() * 1600, 0.03, 0.04, 'square', i * 0.04); },
+    poof: () => { hiss(0.4, 0.18); beep(300, 0.3, 0.08, 'square', 0, 80); },
+    fanfare: () => { [67, 72, 76, 79, 84].forEach((m, i) => beep(440 * Math.pow(2, (m - 69) / 12), i === 4 ? 0.6 : 0.12, 0.06, 'square', i * 0.11)); },
+    buzz: () => { beep(140, 0.35, 0.08, 'sawtooth'); beep(110, 0.35, 0.06, 'sawtooth', 0.12); },
+    whoosh: () => hiss(0.35, 0.08),
+  };
+  function unlock() { ac(); if (A && A.state !== 'running') A.resume().catch(() => {}); }
+  unlock();
+  ['pointerdown', 'keydown'].forEach((e) => addEventListener(e, unlock, { capture: true }));
+
+  /* ---------------- typewriter ---------------- */
+  let typing = null;
+  function type(el, text, who, perChar = 0.03, onDone) {
+    if (typing) clearInterval(typing.id);
+    el.innerHTML = '<span></span>' + (who === 'narrator' ? '<i class="cur"></i>' : '');
+    const span = el.querySelector('span'); let i = 0;
+    const st = { el, text, done: false, finish() { clearInterval(this.id); span.textContent = text; this.done = true; onDone && onDone(); } };
+    st.id = setInterval(() => {
+      if (i >= text.length) { st.finish(); return; }
+      span.textContent += text[i];
+      if (!/[\s.،,!؟?:]/.test(text[i]) && i % 2 === 0) SFX.blip(who);
+      i++;
+    }, perChar * 1000);
+    typing = st;
+    return st;
+  }
+
+  /* ---------------- dialogue pages ---------------- */
+  function pages(text, max) {
+    const parts = String(text).match(/[^.!؟?]+[.!؟?]*\s*/g) || [text];
+    const out = []; let cur = '';
+    for (const p of parts) { if ((cur + p).length > max && cur) { out.push(cur.trim()); cur = p; } else cur += p; }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  let dlg = null;
+  function say(text, opt = {}) {
+    document.body.classList.add('talk');
+    $('#nm').textContent = opt.name || 'د. محمد رسمي';
+    dlg = { pages: pages(text, innerWidth < 520 ? 90 : 135), i: 0, onEnd: opt.onEnd, who: opt.who || 'doctor', portrait: opt.portrait || 'doctor' };
+    showPage();
+  }
+  function showPage() {
+    document.body.classList.remove('wait');
+    const n = dlg.pages.length;
+    $('#pg').textContent = n > 1 ? `${dlg.i + 1}/${n}` : '';
+    $('#pg').style.display = n > 1 ? '' : 'none';
+    type($('#tx'), dlg.pages[dlg.i], dlg.who, 0.03, () => {
+      document.body.classList.add('wait');
+      if (dlg.i === n - 1 && dlg.onLast) dlg.onLast();
+      if (dlg.i === n - 1 && !dlg.lastShown) { dlg.lastShown = true; onLastPage(); }
+    });
+  }
+  function advance() {
+    if (!dlg) return;
+    if (typing && !typing.done) { typing.finish(); return; }
+    if (dlg.i < dlg.pages.length - 1) { dlg.i++; SFX.page(); showPage(); return; }
+    if (dlg.onEnd) { const f = dlg.onEnd; dlg.onEnd = null; SFX.page(); f(); }
+  }
+  addEventListener('click', (e) => { if (e.target.id === 'skip') return; advance(); });
+  addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); advance(); } });
+
+  /* ---------------- what is on stage ---------------- */
+  const ctx = S.ctx || {};
+  const fam = S.key === 'game_over' ? 'over' : S.key === 'campaign_won' ? 'campaign' : (S.key || '').split('_')[0];
+  const poseFor = { wave: 'wave', think: 'think', explain: 'explain', shake: 'facepalm', celebrate: 'celebrate', present: 'present' };
+  let talkPose = poseFor[S.gesture] || 'explain';
+  let t0 = performance.now() / 1000, beatStart = 0, beat = 'talk';
+  let bannerShown = false;
+  function onLastPage() {
+    if (fam === 'reveal' || fam === 'campaign') {
+      const b = $('#banner'); b.textContent = S.catchphrase || 'وأخيراً مسكته لهالحيوان!'; b.classList.add('on'); SFX.fanfare(); bannerShown = true;
+    }
+    if (S.mode === 'cutscene') { $('#tx').insertAdjacentHTML('beforeend', ' <b>▶ اضغط لتفتح ملف القضية</b>'); }
+  }
+
+  // confetti for the happy endings
+  const conf = Array.from({ length: 60 }, (_, i) => ({ x: Math.random(), y: -Math.random(), v: 0.15 + Math.random() * 0.3, c: ['#f2c46d', '#3ddbc4', '#ff4fd8', '#7aa2ff', '#ffffff'][i % 5] }));
+  function confetti(dt) {
+    for (const p of conf) { p.y += p.v * dt; if (p.y > 1) { p.y = -0.05; p.x = Math.random(); } K.rect(g, p.x * W + Math.sin(p.y * 20) * 3, p.y * H, 2, 2, p.c); }
+  }
+  function spotlight(cx) {
+    K.rect(g, 0, 0, W, H, '#07080f');
+    g.save(); g.globalAlpha = 0.16;
+    for (let y = 0; y < H * 0.75; y += 2) { const half = 6 + y * 0.42; for (let x = -half; x < half; x += 2) K.rect(g, cx + x + ((y / 2) % 2), y, 1, 1, '#ffe08a'); }
+    g.restore();
+    K.rect(g, 0, Math.round(H * 0.72), W, H, '#120f22');
+    g.save(); g.globalAlpha = 0.35; for (let x = cx - 30; x < cx + 30; x += 2) K.rect(g, x, Math.round(H * 0.72), 1, 2, '#ffe08a'); g.restore();
+  }
+  function bars(n, x, y, label) {
+    K.text(g, label, x, y, '#ffffff');
+    for (let i = 0; i < 4; i++) { const h = 2 + i * 2; K.rect(g, x + 22 + i * 3, y + 5 - h, 2, h, i < n ? (n <= 1 ? '#ff5a6a' : '#3ddbc4') : 'rgba(255,255,255,.2)'); }
+  }
+  function slices(n, amp) {
+    for (let i = 0; i < n; i++) { const y = (Math.random() * H) | 0, h = 2 + ((Math.random() * 8) | 0), dx = Math.round((Math.random() - 0.5) * amp); g.drawImage(cv, 0, y, W, h, dx, y, W, h); }
+  }
+  const charScale = () => Math.max(1, Math.floor((H * 0.36) / 24));
+
+  /* ---------------- the talk scene (every doctor line) ---------------- */
+  function drawTalk(t) {
+    const s = charScale();
+    if (fam === 'reveal' || fam === 'campaign') {
+      const cx = Math.round(W * 0.42);
+      spotlight(cx);
+      const fy = Math.round(H * 0.72);
+      if (fam === 'reveal') {
+        const k = ctx.suspect || 'ghost';
+        if (t < 1.4) { K.character(g, 'hood', cx, fy, s, { t, shake: t > 0.8 }); }
+        else K.character(g, k, cx, fy, s, { t, cuffed: true });
+        if (t >= 1.3 && t < 1.9) { const r = (t - 1.3) * 40; for (let i = 0; i < 14; i++) { const a = i * 0.45; K.rect(g, cx + Math.cos(a) * r, fy - 12 * s + Math.sin(a) * r * 0.7, 3, 3, i % 2 ? '#e8e6e0' : '#c9ccd6'); } }
+        if (t > 1.4) K.text(g, 'GOTCHA!', cx - K.textW('GOTCHA!', 1) / 2, fy - 26 * s, Math.sin(t * 8) > 0 ? '#ffe08a' : '#ff4fd8');
+      } else {
+        ['ghost', 'absent', 'shaky', 'shadow'].forEach((k, i) => K.character(g, k, Math.round(W * (0.14 + i * 0.16)), fy, Math.max(1, s - 1), { t, cuffed: true }));
+        for (let x = Math.round(W * 0.05); x < W * 0.72; x += 6) K.rect(g, x, fy - 24 * Math.max(1, s - 1) - 4, 2, 24 * Math.max(1, s - 1) + 4, '#8a93a6');
+      }
+      K.doctor(g, Math.round(W * 0.8), fy, s, { pose: 'celebrate', t, talk: typing && !typing.done });
+      if (t > 1.4) confetti(1 / 60);
+      return;
+    }
+    const sceneOpts = { time: S.time || '', show: 'bars', clock: S.clock || '' };
+    if (fam === 'clue') sceneOpts.show = ({ rssi: 'rssi', snr: 'snr', noise: 'noise', fluct: 'fluct', slope: 'slope', packets: 'packets', qpsk: 'qpsk' })[ctx.clue] || 'bars';
+    const info = K.SCENES.office(g, W, H, t, sceneOpts);
+    const fy = info.floor + 4;
+    let dx = Math.round(W * 0.34);
+    if (fam === 'wrong' || (fam === 'lab' && ctx.suspect)) {
+      const k = ctx.suspect; const sx = Math.round(W * 0.14);
+      K.character(g, k, sx, fy, s, { t, shake: fam === 'wrong' && t < 0.6 });
+      if (fam === 'wrong' && t > 0.7) { const r = 8 * s; K.line(g, sx - r, fy - 20 * s, sx + r, fy - 4 * s, '#ff3b3b', s + 1); K.line(g, sx + r, fy - 20 * s, sx - r, fy - 4 * s, '#ff3b3b', s + 1); }
+      dx = Math.round(W * 0.56);
+    }
+    if (fam === 'over') { // game over: the hooded jammer gets away
+      const hx = Math.round(W * 0.12 + t * 22);
+      if (hx < W + 20) { K.character(g, 'hood', hx, fy, s, { t }); if (Math.sin(t * 8) > 0) K.text(g, 'HA HA', hx - 9, fy - 26 * s, '#ff4fd8'); }
+    }
+    const pose = fam === 'over' ? 'facepalm' : (typing && !typing.done ? talkPose : (talkPose === 'wave' ? 'idle' : talkPose));
+    K.doctor(g, dx, fy, s, { pose, t, talk: typing && !typing.done, shake: fam === 'wrong' && t > 0.6 && t < 1.6 });
+    if (fam === 'hint' || (fam === 'brief' && t < 2)) { // lightbulb / thinking dots
+      const bx = dx + 6 * s, by = fy - 30 * s;
+      if (fam === 'hint') { K.disc(g, bx, by, 3, Math.sin(t * 6) > 0 ? '#ffe08a' : '#fff6d0'); K.rect(g, bx - 1, by + 3, 3, 2, '#8a93a6'); }
+      else for (let i = 0; i < 3; i++) if ((t * 3 | 0) % 4 > i) K.rect(g, bx + i * 3, by + 4, 2, 2, '#ffffff');
+    }
+  }
+
+  /* ---------------- the cutscene (levels): title → office → place → incident → briefing ---------------- */
+  const CS = S.cutscene;
+  const BEATS = [['title', 2.8], ['office', 6], ['scene', 6], ['incident', 6.6], ['talk', 1e9]];
+  let bi = 0;
+  function startBeat(i) {
+    bi = i; beat = BEATS[i][0]; beatStart = performance.now() / 1000;
+    [...document.querySelectorAll('#prog i')].forEach((el, k) => el.classList.toggle('on', k <= i));
+    const nar = $('#nar'), card = $('#card');
+    nar.className = ''; card.className = ''; card.innerHTML = '';
+    if (beat === 'title') {
+      card.className = 'title';
+      card.innerHTML = `<div><div class="lv">LEVEL ${CS.level}</div><div class="t">${esc(CS.title)}</div><div class="m">📍 ${esc(CS.place)} · ${esc(CS.time)}</div></div>`;
+      SFX.chime();
+    } else if (beat === 'office') {
+      nar.className = 'on'; type(nar, CS.office_caption, 'narrator', 0.035);
+      card.className = 'loc'; card.innerHTML = `<b>مكتب الدكتور</b><small>${esc(digits(CS.office_time))}</small>`;
+      SFX.whoosh();
+    } else if (beat === 'scene') {
+      nar.className = 'on'; type(nar, CS.scene_caption, 'narrator', 0.035);
+      card.className = 'loc'; card.innerHTML = `<b>${esc(CS.door)}</b><small>${esc(digits(CS.scene_time))}</small>`;
+      SFX.whoosh();
+    } else if (beat === 'incident') {
+      nar.className = 'on bad'; type(nar, CS.incident_caption, 'narrator', 0.035);
+      SFX.alarm(); setTimeout(SFX.glitch, 500);
+    } else {
+      document.body.classList.remove('cut');
+      $('#prog').style.display = 'none';
+      talkPose = 'explain';
+      say(S.text, { onEnd: finishCut });
+    }
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const digits = (s) => (String(s).match(/[\d:]+/) || [''])[0] + (/(ص)/.test(s) ? ' AM' : /(م)/.test(s) ? ' PM' : '');
+  let finished = false;
+  function finishCut() {
+    if (finished) return; finished = true;
+    try { const b = window.parent.document.querySelector('.st-key-pixel_cut_done button'); if (b) b.click(); } catch (e) {}
+  }
+  $('#skip').addEventListener('click', (e) => { e.stopPropagation(); if (beat !== 'talk') { SFX.page(); startBeat(4); } });
+
+  function drawCut(t) {
+    const u = t - beatStart;
+    if (beat === 'title') {
+      K.rect(g, 0, 0, W, H, '#05070f');
+      for (let i = 0; i < 40; i++) K.rect(g, (i * 53) % W, (i * 31 + t * 8 * (1 + i % 3)) % H, 1, 1, i % 4 ? '#3a4280' : '#c9d2ff');
+      return;
+    }
+    if (beat === 'office') {
+      const info = K.SCENES.office(g, W, H, t, { time: CS.office_time, clock: digits(CS.office_time).replace(/ .*/, ''), show: 'bars' });
+      K.doctor(g, Math.round(W * 0.7), info.floor + 5, charScale(), { back: true, t });
+      return;
+    }
+    const inc = beat === 'incident' ? clamp(u / 5) : 0;
+    const k = CS.incident;
+    const o = { time: CS.scene_time, p: k === 'fade' || CS.prop === 'truck' || CS.prop === 'shelves' ? inc : 0, phones: beat === 'incident' && CS.prop === 'phones',
+      buses: beat === 'incident' && CS.prop === 'buses', fan: beat === 'incident' && CS.prop === 'fan' ? 14 : 4, dead: beat === 'incident' && k === 'drop' && inc > 0.15 };
+    const painter = K.SCENES[CS.scene] || K.SCENES.office;
+    const info = painter(g, W, H, t, o);
+    let n = 4, snr = 4;
+    if (beat === 'incident') {
+      const sc = info.screen;
+      if (k === 'noise') {
+        n = 4; snr = inc > 0.15 ? 1 : 4;
+        for (let i = 0; i < 90 * inc; i++) K.rect(g, sc.x + Math.random() * sc.w, sc.y + Math.random() * sc.h, 1, 1, Math.random() < 0.5 ? '#ffffff' : '#ff4fd8');
+        for (let i = 0; i < 26; i++) { const a = i * 2.4 + t, r = (t * 40 + i * 9) % (W * 0.6); K.rect(g, info.hide.x + Math.cos(a) * r, info.hide.y - 14 + Math.sin(a) * r * 0.5, 1, 1, '#ff4fd8'); }
+      } else if (k === 'drop') {
+        n = inc > 0.15 ? 1 : 4; snr = n;
+        if (inc > 0.15) { g.save(); g.globalAlpha = 0.78; K.rect(g, sc.x, sc.y, sc.w, sc.h, '#05070f'); g.restore(); if (sc.h > 8) K.text(g, 'NO SIGNAL', sc.x + 2, sc.y + 2, Math.sin(t * 6) > 0 ? '#ff5a6a' : '#5b1010'); }
+      } else if (k === 'flicker') {
+        n = 1 + ((t * 14) | 0) % 4; snr = 1 + ((t * 11) | 0) % 4;
+        slices(6, 10);
+        if (Math.sin(t * 40) > 0.3) { g.save(); g.globalAlpha = 0.35; K.rect(g, sc.x, sc.y, sc.w, sc.h, '#ffffff'); g.restore(); }
+      } else if (k === 'fade') {
+        n = Math.max(0, Math.round(4 - inc * 4)); snr = n;
+        g.save(); g.globalAlpha = inc * 0.45; K.rect(g, 0, 0, W, H, '#05070f'); g.restore();
+        g.save(); g.globalAlpha = inc * 0.8; K.rect(g, sc.x, sc.y, sc.w, sc.h, '#05070f'); g.restore();
+      }
+      // the culprit is only ever a hooded silhouette with pink eyes
+      const s = Math.max(1, charScale() - 1);
+      K.character(g, 'hood', info.hide.x, info.hide.y, s, { t, silhouette: true, alpha: clamp(u / 1.2) * 0.95 });
+      for (let i = 0; i < Math.min(5, info.crowd.length); i++) {
+        const h = info.crowd[(i * 7 + 3) % info.crowd.length];
+        if (u > 0.6 + i * 0.25) K.text(g, '!', h[0] - 1, h[1] - 8 - ((t * 6 + i) % 2 > 1 ? 1 : 0), i % 2 ? '#ff5a6a' : '#ffffff');
+      }
+    }
+    // signal HUD
+    K.rect(g, 4, H - 18, 40, 14, 'rgba(11,15,36,.82)');
+    bars(n, 6, H - 16, 'RSSI'); bars(snr, 6, H - 9, 'SNR ');
+  }
+
+  /* ---------------- main loop ---------------- */
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const t = now / 1000 - t0;
+    g.clearRect(0, 0, W, H);
+    if (S.mode === 'cutscene' && beat !== 'talk') {
+      drawCut(now / 1000);
+      if (now / 1000 - beatStart > BEATS[bi][1] && bi < 4) startBeat(bi + 1);
+    } else drawTalk(t);
+    const pc = $('#pc').getContext('2d');
+    K.portrait(pc, dlg ? dlg.portrait : 'doctor', 24, 24, t, typing && !typing.done);
+    last = now;
+  }
+  if (S.mode === 'cutscene' && CS) {
+    document.body.classList.add('cut');
+    $('#prog').style.display = '';
+    beatStart = performance.now() / 1000; t0 = beatStart;
+    startBeat(0);
+  } else {
+    say(S.text, {});
+  }
+  requestAnimationFrame(frame);
+  window.__pixelStage = { get beat() { return beat; }, advance, startBeat };
+})();
+</script>
+</body>
+</html>

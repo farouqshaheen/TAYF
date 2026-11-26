@@ -9,7 +9,7 @@ import streamlit as st
 from analysis.diagnosis import rank_suspects
 from analysis.mentor import mentor_guidance
 from analysis.metrics import compare_phases
-from components.doctor import doctor_stage
+from ui.pixel_stage import pixel_stage
 from game.script import LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS, person
 from reporting.report_generator import export_dataframe_csv, generate_case_summary_text
 from simulation.data_generator import run_simulation
@@ -89,9 +89,9 @@ def render_lab() -> None:
 
     with left:
         line_key = st.session_state.get("lab_line", "lab_welcome")
-        doctor_stage(text=LINES[line_key], line_key=line_key,
-                     gesture="present" if line_key.startswith("lab_verdict") else "wave",
-                     serial=f"lab-{st.session_state.get('lab_serial', 0)}", height=560, key="doctor_lab")
+        pixel_stage(text=LINES[line_key], line_key=line_key,
+                    gesture="present" if line_key.startswith("lab_verdict") else "wave",
+                    serial=f"lab-{st.session_state.get('lab_serial', 0)}", height=560)
 
     section("القياسات اللحظية", "LIVE")
     step = st.slider("لحظة القياس", 0, len(df) - 1, 25, 1)

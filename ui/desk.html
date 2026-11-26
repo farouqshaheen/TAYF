@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Special+Elite&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Special+Elite&family=Press+Start+2P&display=swap" />
 <style>
   :root { --gold: #f2c46d; --teal: #3ddbc4; --red: #e0353f; --text: #e8eef7; --muted: #8fa3b8; --paper: #efe3c8; --ink: #2a2118; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -144,10 +144,52 @@
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 20; }
   #flash.go { animation: fl .5s ease-out; }
   @keyframes fl { 0% { opacity: .55; } 100% { opacity: 0; } }
+
+  /* ================= pixel skin ================= */
+  #bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #desk, .lamp { display: none; }
+  #room { border-radius: 0; box-shadow: inset 0 0 0 4px #0b0f24, inset 0 0 0 7px #f2c46d, inset 0 0 0 10px #0b0f24; }
+  .head { background: #121836; border-bottom: 0; box-shadow: 0 3px 0 #0b0f24, 0 6px 0 #f2c46d33; left: 10px; right: 10px; top: 10px; height: 56px; }
+  .head .k { font: 8px 'Press Start 2P', monospace; letter-spacing: 1px; }
+  #files { top: 70px; }
+  .folder { filter: drop-shadow(6px 7px 0 rgba(0,0,0,.55)); transition: transform .15s steps(3), filter .15s; }
+  .folder:hover, .folder.sel { --y: -10px; filter: drop-shadow(8px 14px 0 rgba(0,0,0,.5)); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-40px); } }
+  .folder .tab { border-radius: 0; background: #e5c98e; box-shadow: 0 -3px 0 #0b0f24, -3px 0 0 #0b0f24, 3px 0 0 #0b0f24; }
+  .folder .cover { border-radius: 0; background: #d9b877; box-shadow: 0 0 0 3px #0b0f24, inset 0 -10px 0 #c9a462, inset 6px 0 0 #e5c98e; }
+  .folder .cover::before { display: none; }
+  .photo { transform: none; padding: 4px 4px 12px; box-shadow: 0 0 0 3px #0b0f24; }
+  .photo img { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: color-mix(in srgb, var(--accent) 55%, #1c2230); }
+  .clip { border-radius: 0; box-shadow: none; }
+  .label { border-radius: 0; box-shadow: 0 0 0 2px #0b0f24; }
+  .code { font: 7px 'Press Start 2P', monospace; }
+  .conf { font: 7px 'Press Start 2P', monospace; transform: none; border-width: 2px; }
+  .stamp { border-radius: 0; border: 4px solid; mix-blend-mode: normal; background: rgba(255,255,255,.08); }
+  .stamp small { font: 7px 'Press Start 2P', monospace; letter-spacing: 1px; }
+  .folder.guilty { filter: drop-shadow(0 0 0 #e0353f) drop-shadow(6px 7px 0 rgba(0,0,0,.55)); }
+  .folder.guilty .cover { box-shadow: 0 0 0 3px #e0353f, inset 0 -10px 0 #c9a462; animation: blinkred .8s steps(2) infinite; }
+  @keyframes blinkred { 50% { box-shadow: 0 0 0 3px #ffe08a, inset 0 -10px 0 #c9a462; } }
+  .page { border-radius: 0; background: #f3e7c9; box-shadow: 0 0 0 4px #0b0f24, 10px 12px 0 rgba(0,0,0,.5); }
+  .page .top b { font: 8px 'Press Start 2P', monospace; }
+  .page .top span { font: 7px 'Press Start 2P', monospace; letter-spacing: 1px; }
+  .who .pic { transform: none; padding: 4px; box-shadow: 0 0 0 3px #0b0f24; }
+  .who .pic img { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: color-mix(in srgb, var(--accent) 55%, #1c2230); }
+  .who .en { font: 7px 'Press Start 2P', monospace; letter-spacing: 1px; border-radius: 0; }
+  .btn { border-radius: 0; transition: transform .08s steps(2); }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  .btn:active { transform: translateY(4px); }
+  .btn.accuse { background: #e0353f; box-shadow: 0 6px 0 #8e1a22, 0 0 0 3px #0b0f24; }
+  .btn.back { background: #e5d6b3; border: 0; box-shadow: 0 6px 0 #a8905e, 0 0 0 3px #0b0f24; }
+  .flap .f, .flap .b, .flap { border-radius: 0; }
+  #slam { border-radius: 0; border: 6px solid var(--red); mix-blend-mode: normal; background: rgba(224,53,63,.06); }
+  #slam small { font: 10px 'Press Start 2P', monospace; letter-spacing: 3px; }
+  body.slam #slam { animation: slam .35s steps(5) forwards; }
+  #verdict span { border-radius: 0; font-size: 12.5px; box-shadow: 0 0 0 3px #3ddbc4; border: 0; }
 </style>
 </head>
 <body>
 <div id="room">
+  <canvas id="bg"></canvas>
   <div id="desk">
     <div class="prop sheet"><b>SIGNAL · RSSI / SNR</b><svg viewBox="0 0 160 70" preserveAspectRatio="none"><polyline fill="none" stroke="#1f8f84" stroke-width="2" points="0,30 12,28 24,31 36,27 48,30 60,29 72,33 80,58 86,12 92,48 98,31 110,30 122,32 134,29 146,31 160,30"/><polyline fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="3 3" points="0,50 160,50"/></svg></div>
     <div class="prop badge"><!--MARK--></div>
@@ -169,7 +211,7 @@
       <div class="page">
         <div class="top"><b id="dcode"></b><span>CONFIDENTIAL · سري</span></div>
         <div class="body">
-          <div class="who"><div class="pic"><span id="dpic"></span></div><div><h3 id="dname"></h3><p id="drole"></p><span class="en" id="den"></span></div></div>
+          <div class="who"><div class="pic"><img id="dpic" alt=""></div><div><h3 id="dname"></h3><p id="drole"></p><span class="en" id="den"></span></div></div>
           <div class="field"><small>طريقة التخريب</small><div id="dmethod"></div></div>
           <div class="field"><small>كيف بيشتغل</small><div id="dmodus"></div></div>
           <div class="field tell"><small>بصمته في البيانات 🔍</small><div id="dtell"></div></div>
@@ -185,6 +227,7 @@
   </div>
   <div id="flash"></div>
 </div>
+<script>/*__KIT__*/</script>
 <script>
 /*__DESK__*/
 (() => {
@@ -230,7 +273,7 @@
   $('#kicker').textContent = D.mode === 'investigating' ? 'INTERROGATION ROOM · CASE ' + String(D.case.id).padStart(2, '0') : 'CASE ' + String(D.case.id).padStart(2, '0') + ' · CLOSED';
   $('#title').textContent = D.mode === 'investigating' ? 'غرفة الاتهام · ' + D.case.title : (D.mode === 'solved' ? 'القضية انحلّت ✅' : 'القضية سُجّلت ضد مجهول 💀');
   $('#hint').textContent = D.mode === 'investigating' ? 'اختر ملف المشتبه، اقرأه، وختّم عليه لما تكون متأكد.' : 'افتح أي ملف لتراجع بصمة صاحبه.';
-  const rots = [-5, 3.5, -2.5, 6];
+  const rots = [0, 0, 0, 0]; // pixel art stays upright
   const files = $('#files');
   D.suspects.forEach((s, i) => {
     const el = document.createElement('div');
@@ -239,7 +282,7 @@
     el.dataset.k = s.key;
     const stamp = s.state === 'cleared' ? '<div class="stamp gray">بريء<small>CLEARED</small></div>'
       : s.state === 'guilty' ? '<div class="stamp red">مُدان<small>GUILTY</small></div>' : '';
-    el.innerHTML = `<div class="tab">ملف · ${esc(s.name)}</div><div class="cover"><div class="clip"></div><div class="photo"><span>${s.avatar}</span></div>
+    el.innerHTML = `<div class="tab">ملف · ${esc(s.name)}</div><div class="cover"><div class="clip"></div><div class="photo"><img src="${PK.spriteURL(s.key, 3)}" alt=""></div>
       <div class="code">TAYF-${String(D.case.id).padStart(2, '0')}-${i + 1}</div>
       <div class="label"><b>${esc(s.name)}</b><small>${esc(s.role)}</small></div><div class="conf">CONFIDENTIAL</div>${stamp}</div>`;
     el.addEventListener('mouseenter', () => { if (s.state !== 'cleared') SFX.paper(); });
@@ -255,7 +298,7 @@
     current = s;
     SFX.open();
     $('#dcode').textContent = `TAYF-${String(D.case.id).padStart(2, '0')}-${i + 1}`;
-    $('#dpic').textContent = s.avatar; $('#dname').textContent = s.name; $('#drole').textContent = s.role;
+    $('#dpic').src = PK.spriteURL(s.key, 4); $('#dname').textContent = s.name; $('#drole').textContent = s.role;
     $('#den').textContent = s.english.toUpperCase(); $('#dmethod').textContent = s.method; $('#dmodus').textContent = s.modus; $('#dtell').textContent = s.tell;
     $('#flapname').textContent = s.name;
     $('#dossier').style.setProperty('--accent', s.color);
@@ -305,6 +348,36 @@
       if (!ok) { busy = false; $('#verdict').classList.remove('on'); }
     }, 1900);
   });
+
+  /* ---- the pixel desk ---- */
+  function paintDesk() {
+    const K = PK, c = $('#bg'), ps = 3, w = Math.ceil(innerWidth / ps), h = Math.ceil(innerHeight / ps);
+    c.width = w; c.height = h;
+    const g = c.getContext('2d'), R = K.rng(7);
+    for (let y = 0, i = 0; y < h; y += 9, i++) {
+      K.rect(g, 0, y, w, 8, i % 2 ? '#4a2d18' : '#432814'); K.rect(g, 0, y + 8, w, 1, '#2a170b');
+      for (let k = 0; k < w / 14; k++) K.rect(g, R() * w, y + 1 + ((R() * 6) | 0), 4 + R() * 10, 1, i % 2 ? '#55341c' : '#3b2311');
+      for (let x = (i * 37) % 60; x < w; x += 60) K.rect(g, x, y, 1, 8, '#2a170b');
+    }
+    // lamp light from above
+    g.save(); g.globalAlpha = 0.13;
+    for (let y = 0; y < h; y++) for (let x = (y % 2); x < w; x += 2) { const d = Math.hypot((x - w / 2) / (w * 0.55), (y - h * 0.05) / (h * 0.9)); if (d < 1 && R() > d * 0.9) K.rect(g, x, y, 1, 1, '#ffe2a8'); }
+    g.restore();
+    // a printout with the signal trace
+    const px = Math.round(w * 0.03), py = Math.round(h * 0.2);
+    K.rect(g, px + 3, py + 3, 56, 38, 'rgba(0,0,0,.35)'); K.rect(g, px, py, 56, 38, '#e9eef2'); K.text(g, 'RSSI SNR', px + 3, py + 3, '#24303f');
+    let lx = px + 3, ly = py + 22;
+    for (let x = 0; x < 50; x += 3) { const y = py + 22 + (x > 24 && x < 31 ? (x % 6 ? -12 : 10) : Math.sin(x) * 1.5); K.line(g, lx, ly, px + 3 + x, y, x > 24 && x < 31 ? '#d23b3b' : '#1f8f84'); lx = px + 3 + x; ly = y; }
+    // a mug, a coffee ring and a pen
+    const mx = Math.round(w * 0.9), my = Math.round(h * 0.84);
+    K.ring(g, mx - 12, my - 16, 8, '#3a1d0c'); K.disc(g, mx, my, 10, '#e9e2d4', '#b8afa0'); K.disc(g, mx, my, 7, '#2a1408');
+    K.line(g, Math.round(w * 0.06), Math.round(h * 0.88), Math.round(w * 0.18), Math.round(h * 0.8), '#1c1c22', 2); K.rect(g, Math.round(w * 0.18) - 1, Math.round(h * 0.8) - 1, 3, 2, '#f2c46d');
+    // the detective's magnifier
+    const gx = Math.round(w * 0.93), gy = Math.round(h * 0.26);
+    K.ring(g, gx, gy, 9, '#f2c46d'); K.ring(g, gx, gy, 8, '#b97a22'); K.disc(g, gx, gy, 7, '#123150');
+    K.line(g, gx + 6, gy + 6, gx + 14, gy + 14, '#8b4dff', 3); K.rect(g, gx - 4, gy - 4, 2, 2, '#ffffff');
+  }
+  paintDesk(); addEventListener('resize', paintDesk);
 
   /* ---- floating dust in the lamp light ---- */
   const cv = $('#dust'), g = cv.getContext('2d');
