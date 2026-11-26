@@ -292,7 +292,8 @@ export function createCutscenePlayer(stage, hooks) {
   ui.id = 'cut-ui';
   ui.hidden = true;
   ui.innerHTML = `
-    <div class="cut-bar top"></div><div class="cut-bar bottom"></div>
+    <div id="cut-progress"><div class="cp-chapter"><b>▶</b><span></span></div>
+      <div class="cp-track">${['العنوان', 'مكتب الدكتور', 'المكان', 'الحادثة', 'البلاغ'].map((t) => `<i title="${t}"><span></span></i>`).join('')}</div></div>
     <div id="cut-title"><span class="ct-kicker"></span><b class="ct-name"></b><span class="ct-meta"></span><i class="ct-line"></i></div>
     <div id="cut-signal"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="lbl"><b>الإشارة</b><span>متصل</span></div><div class="q"><span></span></div></div>
     <div id="cut-caption"><span class="cc-time"></span><p></p></div>
@@ -314,6 +315,22 @@ export function createCutscenePlayer(stage, hooks) {
   const wait = (ms, my) => new Promise((resolve, reject) => {
     setTimeout(() => (my === token ? resolve() : reject(new Error('cancelled'))), ms);
   });
+
+  const CHAPTERS = ['العنوان', 'مكتب الدكتور', 'المكان', 'الحادثة', 'البلاغ'];
+  function chapter(index, seconds) {
+    const segments = [...ui.querySelectorAll('#cut-progress .cp-track i span')];
+    segments.forEach((seg, i) => {
+      seg.style.transition = 'none';
+      seg.style.width = i < index ? '100%' : '0%';
+    });
+    const current = segments[index];
+    if (current) {
+      void current.offsetWidth;
+      current.style.transition = `width ${seconds}s linear`;
+      current.style.width = '100%';
+    }
+    ui.querySelector('#cut-progress .cp-chapter span').textContent = `${index + 1}/5 · ${CHAPTERS[index]}`;
+  }
 
   function setBars(n, quality = n / 4) {
     bars.forEach((bar, i) => bar.classList.toggle('on', i < n));
@@ -453,16 +470,18 @@ export function createCutscenePlayer(stage, hooks) {
       $('#cut-title .ct-meta').textContent = `📍 ${data.place} · 🕒 ${data.time}`;
       layer.innerHTML = '';
       ui.classList.add('title-on');
+      chapter(0, 3.4);
       sfx.boom();
-      hooks.view('half', 0);
+      hooks.view('cut_medium', 0);
       await wait(3400, my);
       ui.classList.remove('title-on');
       sfx.whoosh();
 
       // 2) office
       showScene(data, 'office');
+      chapter(1, 6);
       front.hidden = false;
-      hooks.view('half', 0);
+      hooks.view('cut_medium', 0);
       hooks.gesture('think');
       await caption(`🕒 ${data.office_time} · مكتب الدكتور`, data.office_caption, my);
       await wait(2200, my);
@@ -470,7 +489,8 @@ export function createCutscenePlayer(stage, hooks) {
       // 3) location — everything is fine
       sfx.whoosh();
       showScene(data, 'scene');
-      hooks.view('full', 0);
+      chapter(2, 5.5);
+      hooks.view('cut_wide', 0);
       $('#cut-signal').classList.add('show');
       setBars(4, 1);
       hooks.explain(true);
@@ -479,6 +499,7 @@ export function createCutscenePlayer(stage, hooks) {
 
       // 4) the incident
       hooks.explain(false);
+      chapter(3, 6);
       await caption(`🕒 ${data.scene_time} · ⚠`, data.incident_caption, my);
       await incident(data, my);
       await wait(1600, my);
@@ -488,7 +509,8 @@ export function createCutscenePlayer(stage, hooks) {
       layer.style.transform = '';
       staticOn(0.08);
       $('#cut-caption').classList.remove('show');
-      hooks.view('half', 1.4);
+      chapter(4, 12);
+      hooks.view('cut_talk', 1.8);
       await hooks.speak(my, () => my === token);
       await wait(700, my);
 

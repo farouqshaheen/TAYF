@@ -295,6 +295,10 @@ const VIEWS = {
   full: { position: new THREE.Vector3(0, 1.0, 4.1), target: new THREE.Vector3(0, 0.98, 0) },
   half: { position: new THREE.Vector3(0.22, 1.42, 2.35), target: new THREE.Vector3(0, 1.33, 0) },
   face: { position: new THREE.Vector3(0.1, 1.6, 1.45), target: new THREE.Vector3(0, 1.58, 0) },
+  // cinematic shots for cutscenes, framed for a 16:9 "video" — pulled back so the place reads clearly
+  cut_wide: { position: new THREE.Vector3(0, 1.12, 5.8), target: new THREE.Vector3(0, 1.0, 0) },
+  cut_medium: { position: new THREE.Vector3(0.45, 1.32, 4.1), target: new THREE.Vector3(0, 1.15, 0) },
+  cut_talk: { position: new THREE.Vector3(0.3, 1.45, 3.15), target: new THREE.Vector3(0, 1.33, 0) },
 };
 camera.position.set(0.9, 2.2, 7.5);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -307,6 +311,8 @@ controls.maxDistance = 6;
 controls.minPolarAngle = 0.6;
 controls.maxPolarAngle = 1.62;
 controls.rotateSpeed = 0.7;
+// The mouse wheel must scroll the page, not zoom the camera (zoom hijacked scrolling and broke cutscenes).
+controls.enableZoom = false;
 
 let cameraTransition = null;
 let activeView = 'full';
@@ -626,7 +632,7 @@ renderer.domElement.addEventListener('dblclick', () => goToView(activeView === '
 renderer.domElement.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerGesture('wave'); }
 });
-waveButton.addEventListener('click', () => triggerGesture('wave'));
+waveButton?.addEventListener('click', () => triggerGesture('wave'));
 
 /* ---------------- load ---------------- */
 let modelReady = false;
@@ -674,7 +680,7 @@ loader.load(
       mixer.clipAction(clip).setLoop(THREE.LoopRepeat, Infinity).play();
     }
     characterRoot = character;
-    idleStatus = 'انقر على الدكتور ليحيّيك · انقر مرتين للتقريب · اسحب للتدوير';
+    idleStatus = 'انقر على الدكتور ليحيّيك · انقر مرتين للتقريب';
     status.textContent = idleStatus;
     loading.hidden = true;
     goToView('full', reducedMotion ? 0 : 2.0);
@@ -723,6 +729,7 @@ const cutscenePlayer = createCutscenePlayer(stage, {
   explain: (on) => { forcedExplain = Boolean(on); },
   silence: () => stopSpeech(),
   setChrome: (visible) => {
+    controls.enabled = visible; // a cutscene is a video: no dragging the camera mid-scene
     chromeEls.forEach((el) => { if (el) el.style.visibility = visible ? '' : 'hidden'; });
     ambient().forEach((obj) => { obj.visible = visible; });
     assistant.classList.toggle('cut-running', !visible);

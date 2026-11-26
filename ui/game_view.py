@@ -316,7 +316,7 @@ def render_game() -> None:
     ev = run.event
     if run.status == "cutscene":
         payload = cutscene_payload(run.level["id"], f"{run.run_id}-{st.session_state.get('cut_round', 0)}")
-        left, right = st.columns([1.9, 1], gap="large")
+        left, right = st.columns([2.6, 1], gap="medium")
         with left:
             value = _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload)
         with right:
