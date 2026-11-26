@@ -10,7 +10,7 @@ from analysis.diagnosis import rank_suspects
 from analysis.mentor import mentor_guidance
 from analysis.metrics import compare_phases
 from components.doctor import doctor_stage
-from game.script import LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS
+from game.script import LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS, person
 from reporting.report_generator import export_dataframe_csv, generate_case_summary_text
 from simulation.data_generator import run_simulation
 from simulation.scenarios import LinkParams
@@ -67,10 +67,10 @@ def render_lab() -> None:
         st.write("")
         suspect = st.segmented_control(
             "المشتبه", SUSPECTS, default=SUSPECTS[0], key="lab_suspect",
-            format_func=lambda n: f"{SUSPECT_PROFILES[n]['emoji']} {n}", label_visibility="collapsed",
+            format_func=lambda n: f"{SUSPECT_PROFILES[n]['avatar']} {person(n)}", label_visibility="collapsed",
         ) or SUSPECTS[0]
         p = SUSPECT_PROFILES[suspect]
-        st.markdown(f'<div class="panel" style="padding:12px 16px"><b style="color:{p["color"]}">{p["emoji"]} {suspect} · {p["english"]}</b>'
+        st.markdown(f'<div class="panel" style="padding:12px 16px"><b style="color:{p["color"]}">{p["avatar"]} {p["name"]} · {escape(p["role"])} — {escape(p["method"])} ({p["english"]})</b>'
                     f'<p class="lead" style="font-size:.88rem">{escape(p["modus"])} <b>البصمة:</b> {escape(p["tell"])}</p></div>',
                     unsafe_allow_html=True)
 
@@ -82,7 +82,7 @@ def render_lab() -> None:
 
     with right:
         st.write("")
-        st.markdown(f'<div class="verdict-box"><div class="kicker">حكم المحرك</div><h2>{escape(verdict["verdict"])}</h2>'
+        st.markdown(f'<div class="verdict-box"><div class="kicker">حكم المحرك</div><h2>{escape(person(verdict["verdict"]) if verdict["verdict"] in SUSPECT_PROFILES else "الرابط سليم")}</h2>'
                     f'<p class="lead">درجة مطابقة الأدلة: <b>{verdict["confidence"]}%</b></p></div>', unsafe_allow_html=True)
         st.write("")
         st.button("🔊 خلّي الدكتور يعلن الحكم", key="lab_announce", type="primary", on_click=_announce, args=(verdict["verdict"],), width="stretch")

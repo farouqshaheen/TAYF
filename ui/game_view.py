@@ -1,4 +1,4 @@
-"""طيف — شاشة اللعبة: «مين مخرّب على الدكتور محمد رسمي؟»"""
+"""طيف — شاشة اللعبة: «مين مخرّب على الدكتور محمد رسمي؟» بنظام المستويات."""
 from __future__ import annotations
 
 from html import escape
@@ -7,7 +7,8 @@ import streamlit as st
 
 from components.doctor import doctor_stage
 from game import engine
-from game.script import CATCHPHRASE, LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS
+from game.cutscenes import cutscene_payload
+from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS, person
 from ui.theme import confetti_html, section
 from visualization.clue_charts import CHARTS
 
@@ -16,60 +17,76 @@ PLOT_CONFIG = {"displayModeBar": False, "displaylogo": False}
 
 
 # ---------------------------------------------------------------- state
-def _game() -> engine.Game | None:
-    return st.session_state.get("game")
+def progress() -> engine.Progress:
+    if "progress" not in st.session_state:
+        st.session_state["progress"] = engine.Progress()
+    return st.session_state["progress"]
 
 
-def _start_game() -> None:
-    st.session_state["game"] = engine.new_game(st.session_state.get("difficulty") or "سهل")
+def _run() -> engine.LevelRun | None:
+    return st.session_state.get("run")
 
 
-def _quit_game() -> None:
-    st.session_state["game"] = None
+def _play(level_id: int) -> None:
+    st.session_state["run"] = engine.start_level(progress(), level_id)
+
+
+def _to_map() -> None:
+    st.session_state["run"] = None
 
 
 def _begin() -> None:
-    engine.start_investigation(_game())
+    engine.start_investigation(_run())
+
+
+def _skip_cutscene() -> None:
+    engine.finish_cutscene(_run())
+
+
+def _replay_cutscene() -> None:
+    run = _run()
+    run.status = "cutscene"
+    st.session_state["cut_round"] = st.session_state.get("cut_round", 0) + 1
 
 
 def _unlock(clue: str) -> None:
-    engine.unlock_clue(_game(), clue)
+    engine.unlock_clue(_run(), clue)
 
 
 def _hint() -> None:
-    engine.use_hint(_game())
+    engine.use_hint(_run())
 
 
 def _accuse(suspect: str) -> None:
-    result = engine.accuse(_game(), suspect)
-    st.session_state["flash"] = {"wrong": "❌ بريء! خسرت قلباً ❤️", "lost": "💀 انتهت المحاولات", "correct": "🎯 أمسكت بالجاني!"}.get(result)
+    result = engine.accuse(_run(), suspect, progress())
+    st.session_state["flash"] = {"wrong": f"❌ {person(suspect)} بريء! خسرت قلباً ❤️", "lost": "💀 خلصت المحاولات بهالقضية",
+                                 "correct": f"🎯 أمسكت بـ{person(suspect)}!"}.get(result)
 
 
-def _next() -> None:
-    engine.next_case(_game())
+def stars_html(n: int, total: int = 3) -> str:
+    return "".join('<span class="st on">★</span>' if i < n else '<span class="st">★</span>' for i in range(total))
 
 
 # ---------------------------------------------------------------- pieces
-def _doctor(text: str, key: str, gesture: str, serial: str) -> None:
-    doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT, key="doctor_game")
+def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None):
+    return doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT,
+                        key="doctor_game", cutscene=cutscene)
 
 
-def _hud(game: engine.Game) -> None:
-    case = game.current.case
-    steps = "".join(
-        f'<i class="{"done" if run.solved else ("now" if i == game.index else "")}"></i>' for i, run in enumerate(game.cases)
-    )
-    hearts = "❤️" * game.hearts + "🖤" * (engine.START_HEARTS - game.hearts)
-    title, icon = engine.rank_for(game.score)
+def _hud(run: engine.LevelRun) -> None:
+    lv = run.level
+    diff, dot = engine.difficulty_label(lv["severity"])
+    hearts = "❤️" * run.hearts + "🖤" * (engine.START_HEARTS - run.hearts)
+    steps = "".join(f'<i class="{"done" if level["id"] < lv["id"] else ("now" if level["id"] == lv["id"] else "")}"></i>' for level in LEVELS)
     st.markdown(
         f'''<div class="hud">
-          <div class="hud-case"><div class="num">{case["icon"]}</div><div><b>القضية {case["id"]} · {escape(case["title"])}</b><span>{escape(case["place"])} · {escape(case["time"])} · صعوبة {game.difficulty}</span></div></div>
-          <div class="hud-steps" title="تقدّم الحملة">{steps}</div>
+          <div class="hud-case"><div class="num">{lv["icon"]}</div><div><b>المستوى {lv["id"]} · {escape(lv["title"])}</b>
+          <span>{escape(lv["place"])} · {escape(lv["time"])} · {dot} {diff}</span></div></div>
+          <div class="hud-steps" title="تقدّمك بالمستويات">{steps}</div>
           <div class="hud-stats">
             <div class="stat"><small>المحاولات</small><b class="hearts">{hearts}</b></div>
-            <div class="stat gold"><small>النقاط</small><b>{game.score}</b></div>
-            <div class="stat"><small>الأدلة</small><b>{len(game.current.unlocked)}/{len(engine.CLUES)}</b></div>
-            <div class="stat"><small>الرتبة</small><b>{icon}</b></div>
+            <div class="stat gold"><small>نقاط القضية</small><b>{run.live_points if run.status != "solved" else run.points}</b></div>
+            <div class="stat"><small>الأدلة</small><b>{len(run.unlocked)}/{len(engine.CLUES)}</b></div>
           </div>
         </div>''',
         unsafe_allow_html=True,
@@ -81,35 +98,35 @@ def _suspect_card(name: str, stamp: str = "") -> str:
     stamp_html = {"guilty": '<div class="stamp red">مُدان</div>', "cleared": '<div class="stamp gray">بريء</div>'}.get(stamp, "")
     cls = "suspect cleared" if stamp == "cleared" else "suspect"
     return (
-        f'<div class="{cls}" style="--accent:{p["color"]}"><div class="face">{p["emoji"]}</div>'
-        f'<b>{escape(name)}</b><div class="en">{p["english"].upper()}</div><div class="alias">{escape(p["alias"])}</div>'
+        f'<div class="{cls}" style="--accent:{p["color"]}"><div class="face">{p["avatar"]}</div>'
+        f'<b>{escape(p["name"])}</b><div class="alias">{escape(p["role"])}</div>'
+        f'<div class="en">{escape(p["method"])} · {p["english"]}</div>'
         f'<div class="tell">{escape(p["modus"])}</div>{stamp_html}</div>'
     )
 
 
-def _lineup(game: engine.Game) -> None:
-    run = game.current
+def _lineup(run: engine.LevelRun) -> None:
     section("طابور المشتبهين", "LINE-UP")
-    if game.status == "investigating":
+    if run.status == "investigating":
         st.caption("لما تصير متأكد، اتّهم واحد. الاتهام الغلط بكلّفك قلب و100 نقطة.")
     cols = st.columns(4, gap="small")
     for col, name in zip(cols, SUSPECTS):
         with col:
-            stamp = ""
-            if name in run.wrong:
-                stamp = "cleared"
-            if game.status in ("solved", "lost", "won") and name == run.culprit:
+            stamp = "cleared" if name in run.wrong else ""
+            if run.status in ("solved", "lost") and name == run.culprit:
                 stamp = "guilty"
             st.markdown(_suspect_card(name, stamp), unsafe_allow_html=True)
-            if game.status == "investigating":
+            if run.status == "investigating":
                 with st.container(key=f"accuse_{SUSPECT_KEYS[name]}"):
-                    st.button("🚨 اتّهمه", key=f"btn_accuse_{SUSPECT_KEYS[name]}", on_click=_accuse, args=(name,),
+                    st.button(f"🚨 اتّهم {person(name)}", key=f"btn_accuse_{SUSPECT_KEYS[name]}", on_click=_accuse, args=(name,),
                               disabled=name in run.wrong, width="stretch")
 
 
-def _notebook(game: engine.Game, df) -> None:
-    run = game.current
+def _notebook(run: engine.LevelRun, df) -> None:
     st.markdown('<div class="kicker">دفتر المحقق</div><h3 style="margin:.2rem 0 .6rem">افتح الأدلة وقارن 🔍</h3>', unsafe_allow_html=True)
+    if run.level.get("tutorial"):
+        st.markdown('<div class="tip">💡 <b>أول قضية؟</b> افتح <b>SNR</b> و<b>الضوضاء</b> وقارنهم مع RSSI، '
+                    'بعدين شوف بصمة كل مشتبه تحت واتّهم.</div>', unsafe_allow_html=True)
     keys = list(engine.CLUES)
     for row in range(0, len(keys), 2):
         cols = st.columns(2, gap="small")
@@ -127,137 +144,161 @@ def _notebook(game: engine.Game, df) -> None:
                 if not opened:
                     st.button(f"افتح {icon}", key=f"unlock_{clue}", on_click=_unlock, args=(clue,), width="stretch")
     st.write("")
-    st.button(
-        "💡 اطلب تلميح من الدكتور (−60)" if not run.hint_used else "💡 استخدمت التلميح",
-        key="hint", on_click=_hint, disabled=run.hint_used, width="stretch",
-    )
+    st.button("💡 اطلب تلميح من الدكتور (−60)" if not run.hint_used else "💡 استخدمت التلميح",
+              key="hint", on_click=_hint, disabled=run.hint_used, width="stretch")
 
 
-def _evidence_charts(game: engine.Game, df) -> None:
-    run = game.current
+def _evidence_charts(run: engine.LevelRun, df) -> None:
     section("لوحة الأدلة", "EVIDENCE")
     opened = [c for c in engine.CLUES if c in run.unlocked]
     for row in range(0, len(opened), 2):
         cols = st.columns(2, gap="medium")
         for col, clue in zip(cols, opened[row:row + 2]):
             with col:
-                st.plotly_chart(CHARTS[clue](df), config=PLOT_CONFIG, width="stretch", key=f"chart_{run.case['id']}_{clue}")
+                st.plotly_chart(CHARTS[clue](df), config=PLOT_CONFIG, width="stretch", key=f"chart_{run.level['key']}_{clue}")
 
 
 # ---------------------------------------------------------------- screens
-def _intro() -> None:
+def _level_map() -> None:
+    prog = progress()
+    title, icon = engine.rank_for(prog.total_stars)
+    if prog.all_solved and not prog.finale_seen:
+        line_key, serial = "campaign_won", "finale"
+    else:
+        line_key, serial = "game_welcome", "welcome"
     left, right = st.columns([1, 1.35], gap="large")
     with left:
-        _doctor(LINES["game_welcome"], "game_welcome", "wave", "welcome")
+        _doctor(LINES[line_key], line_key, "celebrate" if line_key == "campaign_won" else "wave", serial)
     with right:
+        banner = confetti_html(50) if prog.all_solved else ""
         st.markdown(
-            '''<div class="panel intro">
+            f'''<div class="panel intro">{banner}
               <div class="kicker">TAYF · WIRELESS FORENSICS GAME</div>
               <div class="title-xl">مين <span class="gold">مخرّب</span> على شبكة<br>الدكتور محمد رسمي؟</div>
-              <p class="lead">ثلاث قضايا، أربع مشتبهين، وأدلة فيزيائية ما بتكذب. افتح الأدلة، قارن RSSI وSNR والضوضاء،
-              واتّهم الجاني الصح قبل ما تخلص قلوبك.</p>
-              <div class="howto">
-                <div><b>١</b>اسمع إفادة الدكتور واقرأ ملف القضية</div>
-                <div><b>٢</b>افتح الأدلة — كل دليل إله ثمن</div>
-                <div><b>٣</b>اتّهم واحد من المشتبهين الأربعة</div>
-                <div><b>٤</b>اجمع النقاط واطلع برتبة شيرلوك 🕵️</div>
+              <p class="lead">ثمان قضايا، كل وحدة إلها قصة ومكان وجاني مختلف، وكل مستوى أصعب من اللي قبله.
+              افتح الأدلة، قارن، واتّهم الجاني الصح لتفتح المستوى اللي بعده.</p>
+              <div class="map-stats">
+                <div><small>النجوم</small><b>⭐ {prog.total_stars}/{engine.MAX_STARS}</b></div>
+                <div><small>القضايا المحلولة</small><b>{prog.solved}/{len(LEVELS)}</b></div>
+                <div><small>رتبتك</small><b>{icon} {title}</b></div>
               </div>
             </div>''',
             unsafe_allow_html=True,
         )
         st.write("")
-        st.markdown('<div class="kicker">اختر مستوى الصعوبة</div>', unsafe_allow_html=True)
-        st.segmented_control(
-            "الصعوبة", list(engine.DIFFICULTIES), default="سهل", key="difficulty",
-            format_func=lambda d: f"{engine.DIFFICULTIES[d][1]} {d}", label_visibility="collapsed",
-        )
-        chosen = st.session_state.get("difficulty") or "سهل"
-        cols = st.columns(3, gap="small")
-        for col, (name, (_, icon, desc)) in zip(cols, engine.DIFFICULTIES.items()):
-            col.markdown(f'<div class="diff {"on" if name == chosen else ""}"><b>{icon} {name}</b><span>{desc}</span></div>', unsafe_allow_html=True)
-        st.write("")
-        st.button("🎮 ابدأ التحقيق", key="start_game", type="primary", on_click=_start_game, width="stretch")
-    section("المشتبهين الأربعة", "SUSPECTS")
-    cols = st.columns(4, gap="small")
-    for col, name in zip(cols, SUSPECTS):
-        col.markdown(_suspect_card(name), unsafe_allow_html=True)
+        nxt = prog.next_level
+        if nxt:
+            lv = next(level for level in LEVELS if level["id"] == nxt)
+            label = "🎮 ابدأ من المستوى الأول" if nxt == 1 else f"▶ كمّل: المستوى {nxt} · {lv['title']}"
+            st.button(label, key="continue", type="primary", on_click=_play, args=(nxt,), width="stretch")
+        else:
+            st.markdown('<div class="tip">🏆 حلّيت كل القضايا! بتقدر تعيد أي مستوى لتجمع ⭐⭐⭐.</div>', unsafe_allow_html=True)
+            prog.finale_seen = True
+
+    section("خريطة القضايا", "LEVELS")
+    for row in range(0, len(LEVELS), 4):
+        cols = st.columns(4, gap="small")
+        for col, lv in zip(cols, LEVELS[row:row + 4]):
+            with col:
+                unlocked = prog.is_unlocked(lv["id"])
+                got = prog.stars.get(lv["id"], 0)
+                diff, dot = engine.difficulty_label(lv["severity"])
+                state = "done" if got else ("open" if unlocked else "locked")
+                story = escape(lv["story"]) if unlocked else "🔒 حلّ القضية اللي قبلها لتفتح هالملف."
+                st.markdown(
+                    f'''<div class="level {state}"><div class="lv-top"><span class="lv-num">المستوى {lv["id"]}</span>
+                    <span class="lv-diff">{dot} {diff}</span></div>
+                    <div class="lv-icon">{lv["icon"] if unlocked else "🔒"}</div>
+                    <b>{escape(lv["title"])}</b><div class="lv-place">📍 {escape(lv["place"])}</div>
+                    <p>{story}</p><div class="lv-stars">{stars_html(got)}</div></div>''',
+                    unsafe_allow_html=True,
+                )
+                label = "🔁 أعد اللعب" if got else ("▶ العب" if unlocked else "🔒 مقفل")
+                st.button(label, key=f"play_{lv['id']}", on_click=_play, args=(lv["id"],), disabled=not unlocked,
+                          type="primary" if (unlocked and not got) else "secondary", width="stretch")
 
 
-def _briefing(game: engine.Game) -> None:
-    case = game.current.case
+def _briefing(run: engine.LevelRun) -> None:
+    lv = run.level
     st.markdown(
         f'''<div class="casefile">
-          <div class="icon">{case["icon"]}</div>
-          <div class="kicker">ملف القضية {case["id"]}</div>
-          <h2>{escape(case["title"])}</h2>
-          <div class="meta"><span class="chip">📍 {escape(case["place"])}</span><span class="chip">🕒 {escape(case["time"])}</span>
-          <span class="chip">📡 {case["freq_mhz"]:,.0f} MHz</span><span class="chip">📏 {case["dist_km"] * 1000:.0f} m</span></div>
-          <p class="lead">{escape(case["story"])}</p>
+          <div class="icon">{lv["icon"]}</div>
+          <div class="kicker">ملف القضية · المستوى {lv["id"]}</div>
+          <h2>{escape(lv["title"])}</h2>
+          <div class="meta"><span class="chip">📍 {escape(lv["place"])}</span><span class="chip">🕒 {escape(lv["time"])}</span>
+          <span class="chip">📡 {lv["freq_mhz"]:,.0f} MHz</span><span class="chip">📏 {lv["dist_km"] * 1000:.0f} m</span></div>
+          <p class="lead">{escape(lv["story"])}</p>
           <div class="divider"></div>
-          <p class="lead" style="color:var(--text)">“{escape(LINES[f"brief_{case['id']}"])}”</p>
+          <p class="lead" style="color:var(--text)">“{escape(LINES[f"brief_{lv['key']}"])}”</p>
         </div>''',
         unsafe_allow_html=True,
     )
     st.write("")
     st.button("🔍 افتح مسرح الجريمة", key="begin", type="primary", on_click=_begin, width="stretch")
+    c1, c2 = st.columns(2)
+    c1.button("🎬 أعد المشهد", key="replay_cut", on_click=_replay_cutscene, width="stretch")
+    c2.button("🗺️ خريطة القضايا", key="back_brief", on_click=_to_map, width="stretch")
 
 
-def _solved(game: engine.Game) -> None:
-    run = game.current
+def _solved(run: engine.LevelRun) -> None:
     p = SUSPECT_PROFILES[run.culprit]
-    story = game.event.text.replace(CATCHPHRASE, "").strip() if game.event else ""
-    last = game.index + 1 >= len(game.cases)
+    story = run.event.text.replace(CATCHPHRASE, "").strip() if run.event else ""
+    has_next = run.level["id"] < len(LEVELS)
     st.markdown(
         f'''<div class="reveal">{confetti_html(30)}
-          <div class="kicker">تم القبض على الجاني</div>
-          <div class="big">{p["emoji"]}</div>
-          <h2>{escape(run.culprit)} · {p["english"]}</h2>
+          <div class="kicker">تم القبض على الجاني · المستوى {run.level["id"]}</div>
+          <div class="big">{p["avatar"]}</div>
+          <h2>{escape(p["name"])} · {escape(p["role"])}</h2>
+          <div class="chip" style="margin-top:4px">{escape(p["method"])} · {p["english"]}</div>
+          <div class="lv-stars big-stars">{stars_html(run.stars)}</div>
           <p class="quote">“{escape(story)}”</p>
           <div class="catch">🎙️ {CATCHPHRASE}</div>
-          <div class="points"><span class="chip">🏅 +{run.points} نقطة</span><span class="chip">🔍 {len(run.unlocked)} أدلة</span>
+          <div class="points"><span class="chip">🏅 {run.points} نقطة</span><span class="chip">🔍 {len(run.unlocked)} أدلة</span>
           <span class="chip">💡 تلميح: {"نعم" if run.hint_used else "لا"}</span><span class="chip">❌ اتهامات خاطئة: {len(run.wrong)}</span></div>
           <p class="lead" style="margin-top:12px;font-size:.86rem">البصمة: {escape(p["tell"])}</p>
         </div>''',
         unsafe_allow_html=True,
     )
     st.write("")
-    st.button("🏆 شوف النتيجة النهائية" if last else "القضية التالية ⟵", key="next", type="primary", on_click=_next, width="stretch")
+    if has_next:
+        st.button(f"▶ المستوى التالي: {LEVELS[run.level['id']]['title']}", key="next", type="primary",
+                  on_click=_play, args=(run.level["id"] + 1,), width="stretch")
+    st.button("🗺️ خريطة القضايا", key="map_after_win", on_click=_to_map,
+              type="secondary" if has_next else "primary", width="stretch")
 
 
-def _won(game: engine.Game) -> None:
-    title, icon = engine.rank_for(game.score)
-    rows = "".join(
-        f'<span class="chip">{r.case["icon"]} {escape(r.case["title"])}: {SUSPECT_PROFILES[r.culprit]["emoji"]} {escape(r.culprit)} · +{r.points}</span>'
-        for r in game.cases
-    )
-    st.markdown(
-        f'''<div class="reveal">{confetti_html(60)}
-          <div class="kicker">انتهت الحملة</div>
-          <h2>أنقذت شبكة الدكتور محمد رسمي!</h2>
-          <div style="margin:14px 0"><div class="badge"><span class="icon">{icon}</span><b>{title}</b><span class="chip">{game.score} نقطة · {game.difficulty}</span></div></div>
-          <div class="points">{rows}</div>
-        </div>''',
-        unsafe_allow_html=True,
-    )
-    st.write("")
-    st.button("🔁 العب حملة جديدة", key="again", type="primary", on_click=_quit_game, width="stretch")
-
-
-def _lost(game: engine.Game) -> None:
-    run = game.current
+def _lost(run: engine.LevelRun) -> None:
     p = SUSPECT_PROFILES[run.culprit]
     st.markdown(
         f'''<div class="reveal" style="border-color:rgba(255,90,106,.5);background:linear-gradient(150deg,rgba(255,90,106,.14),rgba(17,26,46,.9) 55%)">
-          <div class="kicker" style="color:var(--crimson)">انتهت المحاولات</div>
-          <div class="big">{p["emoji"]}</div>
-          <h2 style="color:var(--crimson)">الجاني كان: {escape(run.culprit)}</h2>
+          <div class="kicker" style="color:var(--crimson)">خلصت المحاولات</div>
+          <div class="big">{p["avatar"]}</div>
+          <h2 style="color:var(--crimson)">الجاني كان: {escape(p["name"])} ({escape(p["role"])})</h2>
           <p class="quote">بصمته: {escape(p["tell"])} — {escape(p["modus"])}</p>
-          <div class="points"><span class="chip">🏅 مجموعك: {game.score}</span></div>
         </div>''',
         unsafe_allow_html=True,
     )
     st.write("")
-    st.button("🔁 جرّب من جديد", key="retry", type="primary", on_click=_quit_game, width="stretch")
+    st.button("🔁 أعد المستوى", key="retry", type="primary", on_click=_play, args=(run.level["id"],), width="stretch")
+    st.button("🗺️ خريطة القضايا", key="map_after_loss", on_click=_to_map, width="stretch")
+
+
+def _cutscene_side(run: engine.LevelRun, payload: dict) -> None:
+    lv = run.level
+    st.markdown(
+        f'''<div class="casefile" style="min-height:0">
+          <div class="icon">🎬</div>
+          <div class="kicker">مشهد البداية · المستوى {lv["id"]}</div>
+          <h2>{escape(lv["title"])}</h2>
+          <div class="meta"><span class="chip">📍 {escape(lv["place"])}</span><span class="chip">🕒 {escape(lv["time"])}</span></div>
+          <p class="lead">تابع المشهد: الدكتور بمكتبه، بعدين {escape(payload["door"])}… وانتبه لشكل المشكلة لما تصير،
+          لأنها أول دليل عندك. 👀</p>
+        </div>''',
+        unsafe_allow_html=True,
+    )
+    st.write("")
+    st.button("⏭ تخطّي المشهد وافتح ملف القضية", key="skip_cut", on_click=_skip_cutscene, type="primary", width="stretch")
+    st.caption("💡 بنهاية المشهد بيفتح ملف القضية تلقائياً.")
 
 
 # ---------------------------------------------------------------- entry
@@ -265,21 +306,35 @@ def render_game() -> None:
     flash = st.session_state.pop("flash", None)
     if flash:
         st.toast(flash)
-    game = _game()
-    if game is None:
-        _intro()
+    run = _run()
+    if run is None:
+        _level_map()
         return
 
-    _hud(game)
-    df = engine.case_data(game)
+    _hud(run)
+    df = engine.level_data(run)
+    ev = run.event
+    if run.status == "cutscene":
+        payload = cutscene_payload(run.level["id"], f"{run.run_id}-{st.session_state.get('cut_round', 0)}")
+        left, right = st.columns([1.9, 1], gap="large")
+        with left:
+            value = _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload)
+        with right:
+            _cutscene_side(run, payload)
+        if isinstance(value, dict) and value.get("cutscene_done") == payload["id"] and run.status == "cutscene":
+            engine.finish_cutscene(run)
+            st.rerun()
+        return
+
     left, right = st.columns([1, 1.35], gap="large")
     with left:
-        ev = game.event
-        _doctor(ev.text, ev.key, ev.gesture, f"{game.seed}-{ev.serial}")
+        _doctor(ev.text, ev.key, ev.gesture, ev.serial)
     with right:
-        {"briefing": _briefing, "investigating": lambda g: _notebook(g, df), "solved": _solved,
-         "won": _won, "lost": _lost}[game.status](game)
+        {"briefing": _briefing, "investigating": lambda r: _notebook(r, df), "solved": _solved,
+         "lost": _lost}[run.status](run)
+        if run.status == "investigating":
+            st.button("🗺️ انسحب لخريطة القضايا", key="back_invest", on_click=_to_map, width="stretch")
 
-    if game.status in ("investigating", "solved", "lost"):
-        _lineup(game)
-        _evidence_charts(game, df)
+    if run.status in ("investigating", "solved", "lost"):
+        _lineup(run)
+        _evidence_charts(run, df)

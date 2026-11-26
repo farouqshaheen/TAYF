@@ -179,8 +179,32 @@ div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:1
 .caselist li.now{ color:var(--gold); }
 .side-note{ color:var(--muted); font-size:.72rem; line-height:1.6; }
 
+/* ---------- level map ---------- */
+.map-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+.map-stats div{ border:1px solid var(--line2); border-radius:12px; padding:9px 12px; background:rgba(0,0,0,.2); }
+.map-stats small{ display:block; color:var(--muted)!important; font-size:.7rem; }
+.map-stats b{ color:var(--gold); font-size:1.02rem; }
+.level{ position:relative; border-radius:18px; padding:14px 14px 12px; min-height:236px; border:1px solid var(--line2);
+  background:linear-gradient(170deg,rgba(17,26,46,.92),rgba(9,14,26,.95)); transition:transform .25s, box-shadow .25s, border-color .25s; }
+.level:hover{ transform:translateY(-3px); box-shadow:0 18px 40px rgba(0,0,0,.4); }
+.level.open{ border-color:rgba(242,196,109,.55); box-shadow:0 0 0 1px rgba(242,196,109,.15), 0 14px 34px rgba(242,196,109,.08); }
+.level.done{ border-color:rgba(61,219,196,.4); }
+.level.locked{ filter:grayscale(.85) brightness(.62); }
+.lv-top{ display:flex; justify-content:space-between; align-items:center; font-size:.7rem; color:var(--muted); }
+.lv-num{ color:var(--gold); font-weight:700; letter-spacing:.04em; }
+.lv-icon{ font-size:2.1rem; margin:8px 0 2px; }
+.level b{ display:block; font-family:'Reem Kufi'; font-size:1.12rem; color:var(--text); }
+.lv-place{ color:var(--muted); font-size:.74rem; margin-top:2px; }
+.level p{ font-size:.76rem; line-height:1.6; margin:8px 0 6px; min-height:3.6em; }
+.lv-stars .st{ font-size:1.1rem; color:rgba(255,255,255,.14); margin-inline-end:2px; }
+.lv-stars .st.on{ color:var(--gold); text-shadow:0 0 12px rgba(242,196,109,.6); }
+.big-stars .st{ font-size:2rem; }
+.tip{ border:1px solid rgba(242,196,109,.35); background:rgba(242,196,109,.08); border-radius:12px; padding:10px 14px; color:var(--soft); font-size:.86rem; margin-bottom:10px; }
+.intro{ position:relative; overflow:hidden; }
+
 @media (max-width:1100px){ .howto{ grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px){
+  .map-stats{ grid-template-columns:1fr; }
   .block-container{ padding:3.9rem .7rem 2rem; }
   .hud{ grid-template-columns:1fr; gap:10px; } .hud-stats{ justify-content:flex-start; } .hud-steps{ justify-content:flex-start; }
   .casefile::after{ font-size:.7rem; }

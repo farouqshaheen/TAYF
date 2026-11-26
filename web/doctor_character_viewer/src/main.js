@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
+import { createCutscenePlayer } from './cutscene.js';
 
 /* =====================================================================
  * TAYF · Dr. Mohammad Rasmi — interactive 3D mentor (v2)
@@ -679,6 +680,7 @@ loader.load(
     goToView('full', reducedMotion ? 0 : 2.0);
     modelReady = true;
     window.setTimeout(() => {
+      if (pendingCutscene) { const data = pendingCutscene; pendingCutscene = null; lastCutsceneId = null; startCutscene(data); return; }
       if (pendingEvent) { runEvent(pendingEvent); pendingEvent = null; } else triggerGesture(currentGesture);
     }, reducedMotion ? 0 : 1300);
   },
@@ -694,12 +696,64 @@ loader.load(
   },
 );
 
+/* ---------------- cutscenes ---------------- */
+const assistant = document.querySelector('#assistant');
+const chromeEls = ['#nameplate', '#camera-bar', '#status'].map((sel) => document.querySelector(sel));
+const ambient = () => [ringInner, ringOuter, ringFar, pulse, dial, waveLine, particles];
+let lastCutsceneId = null;
+let pendingCutscene = null;
+
+function waitForSpeechEnd(alive) {
+  return new Promise((resolve) => {
+    const started = performance.now();
+    const limit = Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration * 1000 + 1500 : 24000;
+    const tick = () => {
+      if (!alive()) { resolve(); return; }
+      const elapsed = performance.now() - started;
+      if ((!speechActive && elapsed > 1200) || elapsed > limit) { resolve(); return; }
+      window.setTimeout(tick, 200);
+    };
+    window.setTimeout(tick, 400);
+  });
+}
+
+const cutscenePlayer = createCutscenePlayer(stage, {
+  view: (name, duration) => goToView(name, duration),
+  gesture: (name) => triggerGesture(name),
+  explain: (on) => { forcedExplain = Boolean(on); },
+  silence: () => stopSpeech(),
+  setChrome: (visible) => {
+    chromeEls.forEach((el) => { if (el) el.style.visibility = visible ? '' : 'hidden'; });
+    ambient().forEach((obj) => { obj.visible = visible; });
+    assistant.classList.toggle('cut-running', !visible);
+  },
+  speak: async (my, alive) => {
+    assistant.classList.remove('cut-running'); // reveal the speech bubble for the doctor's line
+    triggerGesture('think');
+    if (!audioSrc) { await new Promise((r) => window.setTimeout(r, 5000)); return; }
+    await playDialogue();
+    if (!speechActive) { await new Promise((r) => window.setTimeout(r, 5500)); return; } // autoplay blocked: read it
+    await waitForSpeechEnd(alive);
+  },
+});
+
+function startCutscene(data) {
+  if (!data || data.id === lastCutsceneId) return;
+  lastCutsceneId = data.id;
+  if (!modelReady) { pendingCutscene = data; return; }
+  cutscenePlayer.play(data, (how) => {
+    goToView('full', 1.2);
+    toStreamlit('streamlit:setComponentValue', { value: { cutscene_done: data.id, how }, dataType: 'json' });
+  });
+}
+
 /* ---------------- events (from Streamlit or URL) ---------------- */
 function runEvent(evt) {
   stopSpeech();
   setDialogue(evt.text);
   setAudio(evt.audio);
   currentGesture = evt.gesture || 'explain';
+  if (evt.cutscene) { startCutscene(evt.cutscene); return; } // the cutscene speaks the line at its end
   triggerGesture(currentGesture);
   if (evt.autoplay !== false && autoplayWanted) playDialogue();
   else if (evt.audio) speakButton.classList.add('attention');
@@ -708,7 +762,10 @@ function receiveEvent(evt) {
   if (evt.serial !== undefined && evt.serial === lastSerial) return;
   lastSerial = evt.serial;
   if (modelReady) runEvent(evt);
-  else { setDialogue(evt.text); setAudio(evt.audio); currentGesture = evt.gesture || currentGesture; pendingEvent = evt; }
+  else {
+    setDialogue(evt.text); setAudio(evt.audio); currentGesture = evt.gesture || currentGesture;
+    if (evt.cutscene) pendingCutscene = evt.cutscene; else pendingEvent = evt;
+  }
 }
 
 // Streamlit component protocol (no npm lib needed).
@@ -720,7 +777,13 @@ window.addEventListener('message', (message) => {
   if (args.height) { document.documentElement.style.height = `${args.height}px`; toStreamlit('streamlit:setFrameHeight', { height: args.height }); }
   autoplayWanted = args.autoplay !== false;
   const audio = /^assets\/audio\/[\w-]+\.mp3$/.test(args.audio || '') ? args.audio : '';
-  receiveEvent({ text: args.text, audio, gesture: args.gesture, serial: args.serial, autoplay: args.autoplay });
+  if (!args.cutscene && cutscenePlayer.running) cutscenePlayer.stop(); // skipped from the Streamlit side
+  if (args.cutscene && String(args.serial) === String(lastSerial) && args.cutscene.id !== lastCutsceneId) {
+    startCutscene(args.cutscene); // "replay the scene": same line, new cutscene id
+    return;
+  }
+  receiveEvent({ text: args.text, audio, gesture: args.gesture, serial: args.serial, autoplay: args.autoplay,
+    cutscene: args.cutscene || null });
 });
 if (inStreamlit) toStreamlit('streamlit:componentReady', { apiVersion: 1 });
 
@@ -854,6 +917,11 @@ syncAnimationLoop();
 window.__tayfDoctor = {
   P, bones, triggerGesture, goToView, receiveEvent,
   setExplain(on) { forcedExplain = Boolean(on); },
+  playCutscene(data) { lastCutsceneId = null; startCutscene({ id: `dbg-${Date.now()}`, ...data }); },
+  stopCutscene() { cutscenePlayer.stop(); },
+  previewShot(data, which) { cutscenePlayer.preview(data, which); },
+  closeShot() { cutscenePlayer.close(); },
+  get cutsceneRunning() { return cutscenePlayer.running; },
   setPoseOverride(fn) { poseOverride = fn; },
   hold(name, at = 1.2) { heldGesture = name ? { name, at } : null; if (!name) Object.keys(gestureStart).forEach((k) => { gestureStart[k] = null; }); },
   get loaded() { return Boolean(characterRoot); },
