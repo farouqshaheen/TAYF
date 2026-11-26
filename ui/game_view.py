@@ -69,8 +69,9 @@ def stars_html(n: int, total: int = 3) -> str:
 
 # ---------------------------------------------------------------- pieces
 def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None):
+    # Stay silent while the opening film is on screen; he greets normally afterwards.
     return doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT,
-                        key="doctor_game", cutscene=cutscene)
+                        key="doctor_game", cutscene=cutscene, autoplay=not st.session_state.get("intro_active", False))
 
 
 def _hud(run: engine.LevelRun) -> None:

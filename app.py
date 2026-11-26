@@ -19,10 +19,16 @@ from game import engine  # noqa: E402
 from game.script import LEVELS  # noqa: E402
 from ui.game_view import progress, render_game  # noqa: E402
 from ui.lab_view import render_lab  # noqa: E402
+from ui.intro import intro_pending, render_intro, replay_intro  # noqa: E402
 from ui.theme import inject_theme  # noqa: E402
 
 st.set_page_config(page_title="طيف | مين مخرّب على الدكتور؟", page_icon="📡", layout="wide", initial_sidebar_state="auto")
 inject_theme()
+
+# Cinematic opening (TAYF · BY FAROUQ SHAHEEN) on the first visit of the session.
+st.session_state["intro_active"] = intro_pending()
+if st.session_state["intro_active"]:
+    render_intro()
 
 MODES = {"game": "🎮 القضية", "lab": "🔬 المختبر الحر"}
 
@@ -60,6 +66,7 @@ def sidebar() -> str:
             if run is not None and st.button("🗺️ خريطة القضايا", key="side_map", width="stretch"):
                 st.session_state["run"] = None
                 st.rerun()
+            st.button("🎬 شاهد المقدمة", key="replay_intro", on_click=replay_intro, width="stretch")
             st.markdown('<p class="side-note">💡 نصيحة: قارن دايماً بين RSSI و SNR قبل ما تتهم. '
                         'كل البيانات محاكاة تعليمية ولا يوجد اتصال بأي شبكة حقيقية.</p>', unsafe_allow_html=True)
     return mode
