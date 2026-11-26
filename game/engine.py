@@ -234,3 +234,62 @@ def clue_reading(clue: str, df: pd.DataFrame) -> str:
         during = ber_qpsk(10 ** (s["snr_db"]["incident_mean"] / 10))
         return f"معدل أخطاء البت BER: {before:.1e} ← {during:.1e}."
     raise KeyError(clue)
+
+# ---------------------------------------------------------------- the matching board
+# Four yes/no signs, each read from one clue, are enough to tell the suspects apart.
+SIGNS = {
+    "rssi": "هل قوة الإشارة (RSSI) نزلت؟",
+    "noise": "هل الضوضاء ارتفعت؟",
+    "fluct": "هل الإشارة صارت ترجف بعنف؟",
+    "slope": "هل النزول تدريجي مع الوقت؟",
+}
+# what each suspect's method does to those signs
+EXPECTED = {
+    "الشبح": {"rssi": False, "noise": True, "fluct": False, "slope": False},
+    "الغايب": {"rssi": True, "noise": False, "fluct": False, "slope": False},
+    "المرتجف": {"rssi": False, "noise": False, "fluct": True, "slope": False},
+    "الظل": {"rssi": True, "noise": False, "fluct": False, "slope": True},
+}
+
+
+def observed_signs(df: pd.DataFrame) -> dict[str, bool]:
+    """The answer the data gives to each sign (thresholds sit far from every level's values)."""
+    s = compare_phases(df)
+    return {
+        "rssi": s["rssi_dbm"]["delta"] < -3.0,
+        "noise": s["noise_power_dbm"]["delta"] > 3.0,
+        "fluct": s["fluct_ratio"] > 2.0,
+        "slope": s["rssi_slope"] < -0.2,
+    }
+
+
+def match_board(run: "LevelRun", df: pd.DataFrame) -> dict:
+    """For each suspect: how many opened signs agree / disagree with their method."""
+    seen = observed_signs(df)
+    opened = [k for k in SIGNS if k in run.unlocked]
+    rows = {}
+    for suspect, expect in EXPECTED.items():
+        agree = sum(expect[k] == seen[k] for k in opened)
+        rows[suspect] = {"agree": agree, "against": len(opened) - agree}
+    alive = [s for s, r in rows.items() if r["against"] == 0 and s not in run.wrong]
+    return {"seen": {k: seen[k] for k in opened}, "opened": opened, "rows": rows,
+            "alive": alive, "solved_by_board": len(alive) == 1}
+
+
+def clue_meaning(clue: str, df: pd.DataFrame) -> str:
+    """The plain-language meaning of a clue's reading (shown right under the number)."""
+    s = compare_phases(df)
+    seen = observed_signs(df)
+    if clue == "rssi":
+        return "الإشارة نزلت بوضوح 👇" if seen["rssi"] else "الإشارة ضلّت ثابتة تقريباً ➖"
+    if clue == "noise":
+        return "الضوضاء ارتفعت بقوة: في حدا عم يزعّق على القناة 📢" if seen["noise"] else "الضوضاء ما تغيّرت ➖"
+    if clue == "fluct":
+        return "الإشارة صارت ترجف بعنف حول متوسطها 〰️" if seen["fluct"] else "ما في رجفة غير طبيعية ➖"
+    if clue == "slope":
+        return "النزول تدريجي وثابت مع الوقت 📉" if seen["slope"] else "ما في نزول تدريجي (يا ثابتة يا قفزة وحدة) ➖"
+    if clue == "snr":
+        return "جودة الرابط انهارت" if s["snr_db"]["delta"] < -3 else "جودة الرابط ما تأثرت كثير"
+    if clue in ("packets", "qpsk"):
+        return "بيأكّد إنو في خلل، بس كل المشتبهين ممكن يسببوه"
+    raise KeyError(clue)

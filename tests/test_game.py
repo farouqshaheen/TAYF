@@ -137,3 +137,16 @@ def test_cutscene_can_be_skipped_straight_to_investigation():
     run = engine.start_level(engine.Progress(), 1)
     engine.start_investigation(run)  # skip button
     assert run.status == "investigating"
+
+
+def test_match_board_points_to_the_culprit_in_every_level():
+    progress = engine.Progress()
+    progress.stars = {lv["id"]: 3 for lv in LEVELS}
+    for lv in LEVELS:
+        run = engine.start_level(progress, lv["id"])
+        engine.finish_cutscene(run)
+        engine.start_investigation(run)
+        for clue in engine.SIGNS:
+            engine.unlock_clue(run, clue)
+        board = engine.match_board(run, engine.level_data(run))
+        assert board["alive"] == [run.culprit], (lv["id"], board)

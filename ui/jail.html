@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Special+Elite&display=swap" />
+<style>
+  :root { --gold: #f2c46d; --teal: #3ddbc4; --red: #e0353f; --text: #e8eef7; --muted: #8fa3b8; --ink: #2a2118; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070c; color: var(--text); font-family: 'IBM Plex Sans Arabic', sans-serif; user-select: none; }
+  #film { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: #05070c; }
+  .shot { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+  .shot.on { opacity: 1; }
+  .bars::before, .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 7%; background: #000; z-index: 20; }
+  .bars::before { top: 0; } .bars::after { bottom: 0; }
+  .grain { position: absolute; inset: 0; z-index: 19; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+    background: repeating-radial-gradient(circle at 30% 40%, rgba(255,255,255,.04) 0 1px, transparent 1px 3px); animation: grain .3s steps(3) infinite; }
+  @keyframes grain { 33% { background-position: 3px -2px; } 66% { background-position: -2px 3px; } }
+  .vig { position: absolute; inset: 0; z-index: 18; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.8) 100%); }
+
+  /* the culprit: a silhouette in their colour, with their avatar on the chest */
+  .who { position: absolute; bottom: 7%; width: clamp(120px, 26%, 190px); aspect-ratio: 120 / 200; }
+  .who svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 20px 30px rgba(0,0,0,.6)); }
+  .who .badge { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: clamp(24px, 4.6vw, 40px); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+
+  /* shot 1 — the mugshot */
+  #s1 { background: linear-gradient(180deg, #2d3442, #1c212c); }
+  .chart { position: absolute; inset: 7% 0; }
+  .chart i { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.22); }
+  .chart b { position: absolute; left: 4%; font: 700 11px 'Orbitron', sans-serif; color: rgba(255,255,255,.5); direction: ltr; }
+  #s1 .who { left: 50%; transform: translateX(-50%); }
+  .placard { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 3; background: #11151d; border: 3px solid #d9dde5; padding: 6px 14px;
+    text-align: center; min-width: 150px; box-shadow: 0 10px 20px rgba(0,0,0,.5); }
+  .placard b { display: block; font: 700 12px 'Special Elite', monospace; color: #d9dde5; letter-spacing: .14em; direction: ltr; }
+  .placard span { display: block; font: 700 18px 'Reem Kufi', sans-serif; color: #fff; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 17; pointer-events: none; }
+  #flash.go { animation: flash .45s ease-out; }
+  @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+  .rec { position: absolute; top: 10%; right: 4%; z-index: 4; font: 700 11px 'Orbitron', sans-serif; color: #ff5a6a; letter-spacing: .2em; direction: ltr; }
+  .rec::before { content: '●'; margin-right: 6px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* shot 2 — into the cell */
+  #s2 { background: radial-gradient(ellipse 50% 70% at 50% 10%, rgba(255,220,150,.22), transparent 70%), linear-gradient(180deg, #1a1d24, #0b0d12); }
+  .wall { position: absolute; inset: 7% 0 25% 0; background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 2px, transparent 2px 34px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 70px), linear-gradient(180deg, #3a3f4b, #2a2e37); }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 25%; background: linear-gradient(180deg, #1d2027, #0d0f13); }
+  .cot { position: absolute; right: 12%; bottom: 20%; width: 26%; height: 9%; background: #4b5262; border-top: 6px solid #8f97a8; box-shadow: 0 12px 20px rgba(0,0,0,.6); }
+  .sign { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); z-index: 6; padding: 4px 14px; background: #b8a172; color: #2a2118; font: 700 12px 'Special Elite', monospace;
+    letter-spacing: .2em; direction: ltr; box-shadow: 0 6px 12px rgba(0,0,0,.5); }
+  #s2 .who { left: -30%; transition: left 1.6s cubic-bezier(.4,0,.3,1); }
+  #s2.walk .who { left: 64%; }
+  .cellbars { position: absolute; top: 7%; bottom: 0; width: 100%; left: 100%; z-index: 5; transition: left .55s cubic-bezier(.7,0,.3,1);
+    background: repeating-linear-gradient(90deg, transparent 0 calc(9% - 10px), #6d7383 calc(9% - 10px) calc(9% - 4px), #aab1c0 calc(9% - 4px) calc(9% - 2px), #4a505c calc(9% - 2px) 9%); }
+  .cellbars::before, .cellbars::after { content: ''; position: absolute; left: 0; right: 0; height: 12px; background: linear-gradient(180deg, #aab1c0, #4a505c); }
+  .cellbars::before { top: 12%; } .cellbars::after { bottom: 16%; }
+  #s2.shut .cellbars { left: 0; }
+  #film.shake { animation: shake .35s; }
+  @keyframes shake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, 2px); } 80% { transform: translate(2px, -1px); } }
+
+  /* shot 3 — the record sheet */
+  #sheet { position: absolute; z-index: 8; left: 3%; top: 9%; bottom: 9%; width: min(54%, 470px); padding: 12px 18px; color: var(--ink);
+    background: linear-gradient(180deg, #f4ecda, #e8dcc0); border-radius: 4px; box-shadow: 0 30px 60px rgba(0,0,0,.6);
+    transform: translateY(120%) rotate(-3deg); transition: transform .8s cubic-bezier(.2,1,.3,1); overflow: hidden; }
+  #film.record #sheet { transform: translateY(0) rotate(-1.5deg); }
+  #sheet .top { display: flex; justify-content: space-between; border-bottom: 2px solid rgba(42,33,24,.3); padding-bottom: 6px; }
+  #sheet .top b { font: 700 12px 'Special Elite', monospace; letter-spacing: .14em; direction: ltr; color: #6b4f28; }
+  #sheet .top span { font: 700 11px 'Orbitron', sans-serif; color: rgba(190,40,40,.85); letter-spacing: .2em; direction: ltr; }
+  #sheet h3 { font: 700 clamp(18px, 3vw, 24px) 'Reem Kufi', sans-serif; margin-top: 8px; }
+  #sheet .role { font-size: 12.5px; color: #6b5a44; }
+  #sheet .f { margin-top: 6px; }
+  #sheet .f:not(.crime):not(.sent) div { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #sheet .f small { display: block; font-weight: 700; font-size: 11px; color: #8a6a3a; }
+  #sheet .f div { font-size: clamp(11.5px, 1.7vw, 13.5px); line-height: 1.6; }
+  #sheet .f.crime div { font-weight: 700; color: #7a1f24; }
+  #sheet .f.sent div { font-weight: 700; color: #1f4f7a; }
+  #stamp { position: absolute; left: 6%; top: 9%; transform: rotate(-12deg) scale(2.6); background: rgba(244,236,218,.5); opacity: 0; padding: 4px 18px; border: 5px double var(--red); border-radius: 8px;
+    color: var(--red); text-align: center; mix-blend-mode: multiply; }
+  #stamp b { display: block; font: 800 28px 'Reem Kufi', sans-serif; line-height: 1.05; }
+  #stamp small { display: block; font: 900 11px 'Orbitron', sans-serif; letter-spacing: .4em; direction: ltr; }
+  #film.stamp #stamp { animation: slam .4s cubic-bezier(.5,0,.75,0) forwards; }
+  @keyframes slam { 70% { opacity: 1; } 100% { opacity: .9; transform: rotate(-12deg) scale(1); } }
+  .cap { position: absolute; left: 0; right: 0; bottom: 9%; z-index: 9; text-align: center; font: 600 clamp(13px, 2.2vw, 16px) 'IBM Plex Sans Arabic', sans-serif;
+    color: #fff; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .4s; }
+  .cap.on { opacity: 1; }
+  #again { position: absolute; z-index: 30; right: 14px; bottom: calc(7% + 10px); border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.5); color: #cfd9e5; border-radius: 999px;
+    padding: 6px 13px; font: 600 12px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; display: none; }
+  #again:hover { color: var(--gold); border-color: var(--gold); }
+  #film.record #again { display: block; }
+</style>
+</head>
+<body>
+<div id="film">
+  <section class="shot" id="s1">
+    <div class="chart" id="chart"></div>
+    <div class="rec">BOOKING · TAYF PD</div>
+    <div class="who" id="who1"></div>
+    <div class="placard"><b id="pcode"></b><span id="pname"></span></div>
+  </section>
+  <section class="shot" id="s2">
+    <div class="wall"></div><div class="floor"></div><div class="cot"></div>
+    <div class="sign" id="cellno"></div>
+    <div class="who" id="who2"></div>
+    <div class="cellbars"></div>
+  </section>
+  <div id="sheet">
+    <div class="top"><b id="scode"></b><span>CASE CLOSED</span></div>
+    <h3 id="sname"></h3><div class="role" id="srole"></div>
+    <div class="f crime"><small>التهمة</small><div id="scrime"></div></div>
+    <div class="f"><small>شو عمل بالزبط</small><div id="sstory"></div></div>
+    <div class="f sent"><small>الحكم</small><div id="ssent"></div></div>
+    <div id="stamp"><b>مُدان</b><small>GUILTY</small></div>
+  </div>
+  <div class="cap" id="cap"></div>
+  <div id="flash"></div>
+  <div class="vig"></div><div class="grain"></div><div class="bars"></div>
+  <button id="again" type="button">↺ أعد المشهد</button>
+</div>
+<script>
+/*__JAIL__*/
+(() => {
+  'use strict';
+  const J = window.JAIL, $ = (s) => document.querySelector(s);
+  const code = 'TAYF-' + String(J.level).padStart(2, '0');
+  const silhouette = (id) => `<svg viewBox="0 0 120 200"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${J.color}"/><stop offset="1" stop-color="#11151d"/></linearGradient></defs>
+    <circle cx="60" cy="46" r="27" fill="url(#${id})"/><path d="M10 200 C10 122 28 90 60 90 C92 90 110 122 110 200Z" fill="url(#${id})"/></svg><div class="badge">${J.avatar}</div>`;
+  $('#who1').innerHTML = silhouette('g1'); $('#who2').innerHTML = silhouette('g2');
+  $('#pcode').textContent = code; $('#pname').textContent = J.name; $('#cellno').textContent = 'CELL ' + String(J.level).padStart(2, '0');
+  $('#scode').textContent = code; $('#sname').textContent = J.name; $('#srole').textContent = J.role;
+  $('#scrime').textContent = `${J.method} (${J.english})`; $('#sstory').textContent = J.story; $('#ssent').textContent = J.sentence;
+  const chart = $('#chart');
+  for (let i = 0; i <= 6; i++) chart.insertAdjacentHTML('beforeend', `<i style="top:${8 + i * 13}%"></i><b style="top:${6 + i * 13}%">${200 - i * 10}</b>`);
+
+  /* sound */
+  let A = null;
+  const on = () => localStorage.getItem('tayf_sound') !== 'off';
+  function ac() { if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (A && A.state !== 'running') A.resume().catch(() => {}); return A; }
+  const live = () => A && A.state === 'running' && on();
+  function tone(f, dur, vol, type = 'sine', delay = 0, f2) {
+    if (!live()) return; const t = A.currentTime + delay, o = A.createOscillator(), g = A.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(A.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol, type = 'highpass', f = 2000, delay = 0) {
+    if (!live()) return; const t = A.currentTime + delay, len = Math.ceil(A.sampleRate * dur), b = A.createBuffer(1, len, A.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const s = A.createBufferSource(); s.buffer = b; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = A.createGain(); g.gain.value = vol;
+    s.connect(fl).connect(g).connect(A.destination); s.start(t);
+  }
+  const SFX = {
+    shutter: () => { noise(0.08, 0.5, 'highpass', 3000); tone(2400, 0.05, 0.06, 'square'); noise(0.25, 0.15, 'bandpass', 900, 0.05); },
+    step: (d) => { tone(90, 0.12, 0.25, 'sine', d, 50); noise(0.06, 0.08, 'lowpass', 600, d); },
+    clang: () => { [523, 659, 1046, 1568, 2093].forEach((f, i) => tone(f * (1 + Math.random() * 0.01), 1.4 - i * 0.15, 0.06, i % 2 ? 'square' : 'triangle')); noise(0.4, 0.35, 'bandpass', 1800); tone(70, 0.5, 0.5, 'sine', 0, 35); },
+    slide: () => noise(0.55, 0.12, 'bandpass', 1400),
+    stamp: () => { tone(95, 0.45, 0.8, 'sine', 0, 38); noise(0.3, 0.4, 'lowpass', 1200); },
+    sting: () => [220, 207.7, 196].forEach((f, i) => tone(f, 0.7, 0.08, 'sawtooth', i * 0.22)),
+  };
+
+  /* the film */
+  const film = $('#film'), timers = [];
+  const at = (s, fn) => timers.push(setTimeout(fn, s * 1000));
+  function cap(text) { const c = $('#cap'); c.classList.remove('on'); if (!text) return; c.textContent = text; void c.offsetWidth; c.classList.add('on'); }
+  function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); SFX.shutter(); }
+  function play() {
+    timers.forEach(clearTimeout); timers.length = 0;
+    film.className = ''; $('#s1').className = 'shot on'; $('#s2').className = 'shot'; cap('');
+    at(0.6, () => { flash(); cap(`${J.name} · ${J.role}`); });
+    at(1.7, flash);
+    at(3.0, () => { $('#s1').classList.remove('on'); $('#s2').classList.add('on'); cap('على الزنزانة!'); SFX.sting(); });
+    at(3.3, () => { $('#s2').classList.add('walk'); [0, 0.38, 0.76, 1.14].forEach((d) => SFX.step(d)); });
+    at(5.0, () => { $('#s2').classList.add('shut'); SFX.slide(); });
+    at(5.5, () => { SFX.clang(); film.classList.add('shake'); cap(''); });
+    at(6.4, () => film.classList.add('record'));
+    at(7.4, () => { film.classList.add('stamp'); SFX.stamp(); at(0.4, () => { film.classList.remove('shake'); void film.offsetWidth; film.classList.add('shake'); }); });
+  }
+  $('#again').addEventListener('click', () => { ac(); play(); });
+  addEventListener('pointerdown', ac, { capture: true });
+  ac(); play();
+})();
+</script>
+</body>
+</html>

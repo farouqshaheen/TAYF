@@ -37,6 +37,14 @@ SUSPECT_PROFILES = {
 }
 SUSPECT_NAMES = {sid: profile["name"] for sid, profile in SUSPECT_PROFILES.items()}
 
+# What each culprit gets once caught (shown on the jail scene's record sheet).
+SENTENCES = {
+    "الشبح": "مصادرة كل السماعات والهوتسبوتات، ومحاضرة إجبارية عن القنوات اللاسلكية 📵",
+    "الغايب": "يرجّع كل راوتر لمكانه بإيده، ويحفظ معادلة الفضاء الحر عن ظهر قلب 📏",
+    "المرتجف": "ممنوع من المراوح والمسيرات والباصات لآخر الفصل 🚫",
+    "الظل": "يشيل كل الحواجز اللي ركّبها، ويتعلّم يحسب خط الرؤية قبل أي مشروع 🧱",
+}
+
 
 def person(suspect_id: str) -> str:
     """Player-facing name of a suspect (the internal id is the physics phenomenon)."""

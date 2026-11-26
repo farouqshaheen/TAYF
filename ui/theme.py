@@ -203,6 +203,43 @@ div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:1
 .tip{ border:1px solid rgba(242,196,109,.35); background:rgba(242,196,109,.08); border-radius:12px; padding:10px 14px; color:var(--soft); font-size:.86rem; margin-bottom:10px; }
 .intro{ position:relative; overflow:hidden; }
 
+
+
+/* ---------- top bar (replaces the sidebar in the game) ---------- */
+.st-key-topbar{ border:1px solid var(--line); border-radius:16px; padding:8px 14px; margin-bottom:14px;
+  background:linear-gradient(135deg,rgba(242,196,109,.07),rgba(17,26,46,.85) 40%); }
+.st-key-topbar .brand{ padding:0; }
+.st-key-topbar .brand .logo{ width:40px; height:40px; }
+.st-key-topbar .brand b{ font-size:1.15rem; }
+.st-key-topbar .brand span{ font-size:.66rem; }
+.tb-stats{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.tb-stats span{ padding:5px 12px; border-radius:99px; background:rgba(0,0,0,.22); border:1px solid var(--line2); color:var(--muted); font-size:.8rem; }
+.tb-stats b{ color:var(--gold); }
+.block-container{ padding-top:3.2rem!important; }
+/* ---------- matching board ---------- */
+.clue .mean{ display:block; margin-top:4px; color:var(--gold); font-weight:700; font-size:.8rem; }
+.board{ border:1px solid var(--line); border-radius:var(--r); padding:14px; background:var(--panel); overflow-x:auto; }
+.board .grid{ display:grid; grid-template-columns:minmax(170px,2.2fr) minmax(110px,1.2fr) repeat(4,minmax(86px,1fr)); gap:6px; min-width:720px; }
+.board .bq{ display:flex; align-items:center; font-weight:600; color:var(--text); font-size:.86rem; padding:8px 6px; }
+.board .ba{ display:grid; place-items:center; text-align:center; font-size:.8rem; color:var(--muted); border-radius:10px; padding:6px; }
+.board .ba.lock{ border:1px dashed rgba(255,255,255,.15); }
+.board .ba.on{ font-weight:800; font-size:1rem; }
+.board .ba.on.y{ color:#1a1206; background:var(--gold); }
+.board .ba.on.n{ color:var(--text); background:rgba(255,255,255,.08); }
+.board .bs{ display:flex; flex-direction:column; align-items:center; gap:2px; font-family:'Reem Kufi'; color:var(--text); font-size:.92rem; padding:6px 0;
+  border-bottom:2px solid var(--accent); }
+.board .bs span{ font-size:1.5rem; }
+.board .bc{ display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:10px; padding:6px 4px; background:rgba(0,0,0,.18); min-height:52px; }
+.board .bc small{ font-size:.68rem; color:var(--muted)!important; }
+.board .bc b{ font-size:1.2rem; line-height:1.2; }
+.board .bc.ok{ background:rgba(61,219,196,.14); } .board .bc.ok b{ color:var(--teal); }
+.board .bc.bad{ background:rgba(255,90,106,.14); } .board .bc.bad b{ color:var(--crimson); }
+.board .bf{ text-align:center; font-weight:700; font-size:.8rem; padding:8px 4px; border-radius:10px; color:var(--soft); background:rgba(255,255,255,.04); }
+.board .bf.out{ color:var(--crimson); text-decoration:line-through; background:rgba(255,90,106,.08); }
+.board .bf.win{ color:#1a1206; background:var(--gold); animation:pulseWin 1.4s ease-in-out infinite; }
+@keyframes pulseWin{ 50%{ box-shadow:0 0 22px rgba(242,196,109,.6); } }
+.board .bnote{ margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(242,196,109,.08); border:1px solid rgba(242,196,109,.3); color:var(--soft); font-size:.88rem; }
+.board .bnote b{ color:var(--gold); }
 @media (max-width:1100px){ .howto{ grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px){
   .map-stats{ grid-template-columns:1fr; }
