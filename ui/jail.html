@@ -122,6 +122,7 @@
       if (t < flashUntil) { g.globalAlpha = 0.85; K.rect(g, 0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
     } else { // the cell block
       const fy = Math.round(H * 0.78);
+      K.rect(g, 0, 0, W, H, '#2c313b'); // mortar: repaint every frame
       for (let y = 0, r = 0; y < fy; y += 6, r++) for (let x = (r % 2) * 7 - 7; x < W; x += 14) { K.rect(g, x, y, 13, 5, r % 3 ? '#4a505c' : '#454b57'); }
       K.rect(g, 0, fy, W, H - fy, '#22262e'); for (let x = 0; x < W; x += 12) K.rect(g, x, fy + 3, 6, 1, '#2c313b');
       const cx0 = Math.round(W * 0.52), cx1 = W - 6;
