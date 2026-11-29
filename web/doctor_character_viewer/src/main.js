@@ -4,6 +4,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 import { createCutscenePlayer } from './cutscene.js';
+import { buildDoctor } from './doctor_rig.js';
+import { act, CLIPS, POSES } from './doctor_anim.js';
+import { pose } from './doctor_pose.js';
+import { mountPoseLab } from './pose_lab.js';
 
 /* =====================================================================
  * TAYF · Dr. Mohammad Rasmi — interactive 3D mentor (v2)
@@ -13,9 +17,9 @@ import { createCutscenePlayer } from './cutscene.js';
  *     through postMessage and reacts WITHOUT reloading the model.
  *  2. Stand-alone page: reads ?text=&audio=&mode= from the URL.
  *
- * Animation stack, rebuilt every frame:
- *   bind pose → idle clip (spine/legs/head only) → natural arm rest pose
- *   → breathing & weight shift → gaze → one-shot gesture → speech gesture
+ * The body is a procedural, jointed figure (src/doctor_rig.js); only the
+ * head comes from the scanned model. Every frame: breathing & weight shift
+ * → gaze → speech gestures → one-shot gestures, with the arms placed by IK.
  * ===================================================================== */
 
 const $ = (selector) => document.querySelector(selector);
@@ -354,68 +358,26 @@ function resize() {
 new ResizeObserver(resize).observe(stage);
 resize();
 
-/* ---------------- skeleton helpers ---------------- */
-let mixer = null;
+/* ---------------- character ---------------- */
 let characterRoot = null;
-const bones = {};
-const restPose = new Map();
-const BONE_NAMES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
-  'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
-  'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
-  'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'];
-const ARM_BONES = ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand'];
+let rig = null;
 
-const AXIS = {
-  up: new THREE.Vector3(0, 1, 0),
-  fwd: new THREE.Vector3(0, 0, 1),    // character faces +Z
-  // pitch axis: a NEGATIVE angle about it tips a limb/head forward (verified on the rig)
-  right: new THREE.Vector3(1, 0, 0),
-};
-const _qDelta = new THREE.Quaternion();
-const _qParent = new THREE.Quaternion();
-const _qParentInv = new THREE.Quaternion();
-/** Rotate a bone about a WORLD axis around its own joint (degrees). */
-function rot(bone, axis, degrees) {
-  if (!bone || Math.abs(degrees) < 1e-3) return;
-  bone.parent.updateWorldMatrix(true, false);
-  bone.parent.getWorldQuaternion(_qParent);
-  _qParentInv.copy(_qParent).invert();
-  _qDelta.setFromAxisAngle(axis, deg(degrees));
-  bone.quaternion.premultiply(_qParentInv.multiply(_qDelta).multiply(_qParent));
-}
-/** Mirror helper: positive "out" lifts an arm sideways for either side. */
-function side(name) { return name.startsWith('Right') ? 1 : -1; }
-
-/* ---------------- tunable pose parameters (degrees) ---------------- */
-const P = {
-  // natural rest: from the T-pose bind, lower the arms and relax them
-  armDown: 80, armForward: 10, elbowBend: 14, handTwist: -45, shoulderDrop: 4,
-  headScale: 0.93, handScale: 0.86,
-};
-
-/* ---------------- gestures ---------------- */
-// one-shot gestures: name → duration (s)
-const ONE_SHOT = { wave: 2.8, think: 3.6, shake: 2.2, celebrate: 2.8, present: 3.4, nod: 1.3 };
-const gestureStart = {};
-let explainLevel = 0;
-let gazeOverride = null; // null = normal, 'camera' = into the lens, Vector2 = a direction in the scene
+/* ---------------- acting ----------------
+ * Same model as the Oni kit: an idle clip underneath, talking hands while he speaks,
+ * gesture clips on top (src/doctor_anim.js). The rig only receives the final pose. */
+let actions = [];          // [{ clip, at }]
+let talkLevel = 0;
+let gazeOverride = null;   // null = normal, 'camera' = into the lens, Vector2 = a direction in the scene
 let gazeSpeed = 3;
-let claspLevel = 1;
 let forcedExplain = false;
+let heldGesture = null;    // debug: freeze a clip at a given second for inspection
+let labPose = null;        // pose lab: a hand-set pose overrides the performance
 
 function triggerGesture(name) {
-  if (reducedMotion || !ONE_SHOT[name]) return;
-  gestureStart[name] = clock.elapsedTime;
-}
-let heldGesture = null; // debug: freeze a gesture at a given phase for inspection
-function envelope(name, time) {
-  if (heldGesture && heldGesture.name === name) gestureStart[name] = time - heldGesture.at;
-  const start = gestureStart[name];
-  if (start === undefined || start === null) return 0;
-  const t = time - start;
-  const length = ONE_SHOT[name];
-  if (t > length) { gestureStart[name] = null; return 0; }
-  return easeInOut(Math.max(0, Math.min(1, t / 0.5, (length - t) / 0.6)));
+  if (reducedMotion || !CLIPS[name] || name === 'idle' || name === 'talk') return;
+  // the same gesture again restarts it; a different one blends over whatever is playing
+  actions = actions.filter((a) => a.clip !== name);
+  actions.push({ clip: name, at: clock.elapsedTime });
 }
 
 const gazeTarget = new THREE.Vector2();
@@ -430,26 +392,13 @@ window.addEventListener('pointermove', (event) => {
   lastPointerTime = clock.elapsedTime;
 });
 function cameraGaze() {
-  const head = bones.Head;
+  const head = rig?.head;
   if (!head) return new THREE.Vector2();
   const dir = camera.position.clone().sub(head.getWorldPosition(new THREE.Vector3()));
   return new THREE.Vector2(
-    THREE.MathUtils.clamp(-Math.atan2(dir.x, dir.z) / 0.9, -1, 1),
+    THREE.MathUtils.clamp(Math.atan2(dir.x, dir.z) / 0.9, -1, 1),
     THREE.MathUtils.clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) / 0.5, -1, 1),
   );
-}
-
-let poseOverride = null; // debug hook
-
-function applyRestPose() {
-  for (const name of ['Right', 'Left']) {
-    const s = side(name);
-    rot(bones[`${name}Shoulder`], AXIS.fwd, s * P.shoulderDrop);
-    rot(bones[`${name}Arm`], AXIS.fwd, s * P.armDown);
-    rot(bones[`${name}Arm`], AXIS.right, -P.armForward);
-    rot(bones[`${name}ForeArm`], AXIS.right, -P.elbowBend);
-    rot(bones[`${name}Hand`], AXIS.up, -s * P.handTwist);
-  }
 }
 
 function applyBodyLanguage(time, delta) {
@@ -460,136 +409,24 @@ function applyBodyLanguage(time, delta) {
     meterBars.forEach((bar, i) => { bar.style.height = `${4 + speechEnergy * 13 * (0.55 + 0.45 * Math.sin(time * 19 + i * 1.7))}px`; });
     if (audioSrc && audioPlayer.duration) revealWords(audioPlayer.currentTime / audioPlayer.duration);
   }
-  if (!characterRoot) return;
-  applyRestPose();
-  if (reducedMotion) return;
+  if (!rig) return;
+  // talking hands follow the voice (or a forced "explain"), eased so they rise and settle softly
+  const talkGoal = (speechActive || forcedExplain) && !reducedMotion ? 1 : 0;
+  talkLevel += (talkGoal - talkLevel) * Math.min(1, delta * 2.2);
+  if (heldGesture) actions = [{ clip: heldGesture.name, at: time - heldGesture.at }];
+  actions = actions.filter((a) => time - a.at <= (CLIPS[a.clip]?.duration ?? 0) + 0.05);
 
-  const e = speechEnergy;
-  const W = Object.fromEntries(Object.keys(ONE_SHOT).map((k) => [k, envelope(k, time)]));
-  const busy = Math.max(W.wave, W.think, W.celebrate, W.present, W.shake * 0.6);
-  const explainGoal = (speechActive || forcedExplain) ? 1 - busy : 0;
-  explainLevel += (explainGoal - explainLevel) * Math.min(1, delta * 3);
-  const explain = easeInOut(THREE.MathUtils.clamp(explainLevel, 0, 1));
-
-  // 0) professor stance: hands loosely clasped in front at belt level.
-  //    Fades out whenever a gesture needs the arms, so motions start from a natural hang.
-  const claspGoal = 1 - Math.min(1, Math.max(busy, explain * 1.2, W.shake));
-  claspLevel += (claspGoal - claspLevel) * Math.min(1, delta * 4);
-  const clasp = easeInOut(THREE.MathUtils.clamp(claspLevel, 0, 1));
-  if (clasp > 0.001) {
-    for (const name of ['Right', 'Left']) {
-      const s = side(name);
-      rot(bones[`${name}Arm`], AXIS.right, -14 * clasp);
-      rot(bones[`${name}Arm`], AXIS.fwd, s * 6 * clasp);
-      rot(bones[`${name}ForeArm`], AXIS.right, -58 * clasp);
-      rot(bones[`${name}ForeArm`], AXIS.up, s * 34 * clasp);
-      rot(bones[`${name}Hand`], AXIS.fwd, -s * 10 * clasp);
-    }
-  }
-
-  // 1) breathing & weight shift
-  const breath = Math.sin(time * 1.3);
-  rot(bones.Spine2, AXIS.right, -1.0 * breath);
-  rot(bones.Spine, AXIS.fwd, 0.7 * Math.sin(time * 0.42));
-  rot(bones.Hips, AXIS.fwd, -0.6 * Math.sin(time * 0.42));
-  rot(bones.RightArm, AXIS.fwd, 1.2 * breath);
-  rot(bones.LeftArm, AXIS.fwd, -1.2 * breath);
-  rot(bones.RightForeArm, AXIS.right, -1.5 * Math.sin(time * 0.9));
-  rot(bones.LeftForeArm, AXIS.right, -1.5 * Math.sin(time * 0.9 + 1.3));
-
-  // 2) gaze
+  // gaze: the viewer's pointer, else the camera with small natural glances
   const pointerActive = time - lastPointerTime < 3.5;
   const glance = new THREE.Vector2(0.18 * Math.sin(time * 0.37) * Math.sin(time * 0.11), 0.06 * Math.sin(time * 0.53));
   let goal = pointerActive ? gazeTarget.clone().multiplyScalar(0.85) : cameraGaze().add(glance);
   if (gazeOverride === 'camera') goal = cameraGaze();
   else if (gazeOverride) goal = gazeOverride.clone();
-  if (W.think > 0) goal.lerp(new THREE.Vector2(0.35, 0.45), W.think); // look up-aside while thinking
   gaze.lerp(goal, Math.min(1, delta * (gazeOverride ? gazeSpeed : pointerActive ? 5 : 2.2)));
-  const yaw = gaze.x * 30;
-  const pitch = gaze.y * 12;
-  rot(bones.Neck, AXIS.up, yaw * 0.4);
-  rot(bones.Head, AXIS.up, yaw * 0.6);
-  rot(bones.Neck, AXIS.right, -pitch * 0.4);
-  rot(bones.Head, AXIS.right, -pitch * 0.6);
-  rot(bones.Spine2, AXIS.up, yaw * 0.12);
 
-  // 3) talking head
-  if (e > 0.01) {
-    rot(bones.Head, AXIS.right, 4 * e * Math.sin(time * 8.5) - 1.5 * e);
-    rot(bones.Head, AXIS.fwd, 2 * Math.sin(time * 1.7) * Math.min(1, e * 2));
-  }
-
-  // 4) explaining (right hand forward, palm up, beats on syllables)
-  if (explain > 0.001) {
-    const beat = e * Math.sin(time * 7.2);
-    rot(bones.RightArm, AXIS.right, -(28 + 4 * beat) * explain);
-    rot(bones.RightArm, AXIS.fwd, -6 * explain);
-    rot(bones.RightForeArm, AXIS.right, -(62 + 8 * beat) * explain);
-    rot(bones.RightHand, AXIS.fwd, -50 * explain);
-    const support = explain * (0.45 + 0.4 * Math.sin(time * 0.6));
-    rot(bones.LeftArm, AXIS.right, -14 * support);
-    rot(bones.LeftForeArm, AXIS.right, -48 * support);
-    rot(bones.LeftHand, AXIS.fwd, 35 * support);
-  }
-
-  // 5) one-shot gestures
-  if (W.wave > 0) {
-    const t = time - gestureStart.wave;
-    const swing = Math.sin(t * 10) * Math.min(1, t * 1.6);
-    rot(bones.RightArm, AXIS.fwd, -115 * W.wave);
-    rot(bones.RightArm, AXIS.right, -12 * W.wave);
-    rot(bones.RightForeArm, AXIS.fwd, -(75 - 18 * swing) * W.wave);
-    rot(bones.RightHand, AXIS.up, 10 * W.wave);
-    rot(bones.Head, AXIS.fwd, -4 * W.wave);
-  }
-  if (W.think > 0) {
-    // right hand to the chin, left forearm folded under it (tuned on the rig)
-    rot(bones.RightArm, AXIS.right, -32 * W.think);
-    rot(bones.RightArm, AXIS.fwd, 18 * W.think);
-    rot(bones.RightForeArm, AXIS.right, -116 * W.think);
-    rot(bones.RightHand, AXIS.right, 15 * W.think);
-    rot(bones.LeftArm, AXIS.right, -20 * W.think);
-    rot(bones.LeftArm, AXIS.fwd, -30 * W.think);
-    rot(bones.LeftForeArm, AXIS.right, -80 * W.think);
-    rot(bones.Head, AXIS.fwd, 4 * W.think);
-  }
-  if (W.shake > 0) {
-    const t = time - gestureStart.shake;
-    rot(bones.Head, AXIS.up, 16 * W.shake * Math.sin(t * 9));
-    rot(bones.Head, AXIS.right, 6 * W.shake);
-    for (const name of ['Right', 'Left']) {
-      const s = side(name);
-      rot(bones[`${name}Arm`], AXIS.fwd, -s * 12 * W.shake);
-      rot(bones[`${name}Arm`], AXIS.right, -12 * W.shake);
-      rot(bones[`${name}ForeArm`], AXIS.right, -45 * W.shake);
-      rot(bones[`${name}Hand`], AXIS.fwd, -s * 55 * W.shake);
-    }
-  }
-  if (W.celebrate > 0) {
-    // fist pump: right forearm vertical, pumping on the beat
-    const t = time - gestureStart.celebrate;
-    const pump = Math.max(0, Math.sin(t * 7)) * Math.min(1, t * 1.2);
-    rot(bones.RightArm, AXIS.fwd, -(100 + 12 * pump) * W.celebrate);
-    rot(bones.RightArm, AXIS.right, -25 * W.celebrate);
-    rot(bones.RightForeArm, AXIS.fwd, -(80 + 12 * pump) * W.celebrate);
-    rot(bones.LeftArm, AXIS.right, -18 * W.celebrate);
-    rot(bones.LeftForeArm, AXIS.right, -60 * W.celebrate);
-    rot(bones.Spine2, AXIS.right, (3 + 2 * pump) * W.celebrate);
-    rot(bones.Head, AXIS.right, -6 * W.celebrate);
-  }
-  if (W.present > 0) {
-    for (const name of ['Right', 'Left']) {
-      const s = side(name);
-      rot(bones[`${name}Arm`], AXIS.right, -26 * W.present);
-      rot(bones[`${name}Arm`], AXIS.fwd, -s * 18 * W.present);
-      rot(bones[`${name}ForeArm`], AXIS.right, -48 * W.present);
-      rot(bones[`${name}Hand`], AXIS.fwd, -s * 60 * W.present);
-    }
-    rot(bones.Head, AXIS.right, 3 * W.present);
-  }
-  if (W.nod > 0) rot(bones.Head, AXIS.right, 9 * W.nod * Math.sin((time - gestureStart.nod) * 9));
-
-  poseOverride?.(rot, bones, AXIS, time);
+  const t = reducedMotion ? 0 : time;
+  const performance = labPose || act(t, actions, { talk: easeInOut(THREE.MathUtils.clamp(talkLevel, 0, 1)), level: reducedMotion ? 0 : speechEnergy });
+  rig.update({ pose: performance, gaze: labPose ? new THREE.Vector2() : gaze });
 }
 
 /* ---------------- environment animation ---------------- */
@@ -648,6 +485,19 @@ renderer.domElement.addEventListener('keydown', (e) => {
 });
 waveButton?.addEventListener('click', () => triggerGesture('wave'));
 
+/* ---------- gesture buttons: make the doctor do any move on demand ---------- */
+const gestureButtons = [...document.querySelectorAll('#gesture-bar [data-gesture]')];
+function flashButton(button, seconds) {
+  button.classList.add('is-active');
+  window.setTimeout(() => button.classList.remove('is-active'), seconds * 1000);
+}
+gestureButtons.forEach((button) => button.addEventListener('click', () => {
+  const name = button.dataset.gesture;
+  labPose = null;
+  triggerGesture(name);
+  flashButton(button, CLIPS[name]?.duration || 2);
+}));
+
 /* ---------------- load ---------------- */
 let modelReady = false;
 let pendingEvent = null;
@@ -655,44 +505,12 @@ const loader = new GLTFLoader();
 loader.load(
   new URL(`./assets/doctor_mohammad_suit.glb?v=${__MODEL_VERSION__}`, document.baseURI).href,
   (gltf) => {
-    const character = gltf.scene;
-    character.rotation.y = -Math.PI / 2; // asset faces +X
+    rig = buildDoctor(gltf);
+    const character = rig.root;
     character.traverse((node) => {
-      if (!node.isMesh) return;
-      node.castShadow = true;
-      node.receiveShadow = true;
-      node.frustumCulled = false;
-      if (node.material) {
-        node.material.envMapIntensity = 0.9;
-        if (node.material.map) node.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      }
+      if (node.isMesh && node.material?.map) node.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
     });
     scene.add(character);
-
-    BONE_NAMES.forEach((name) => {
-      bones[name] = character.getObjectByName(`mixamorig${name}`) ?? character.getObjectByName(`mixamorig:${name}`) ?? null;
-      if (bones[name]) restPose.set(bones[name], bones[name].quaternion.clone());
-    });
-    // Friendlier proportions: the generated mesh has an oversized head and hands.
-    bones.Head?.scale.setScalar(P.headScale);
-    bones.RightHand?.scale.setScalar(P.handScale);
-    bones.LeftHand?.scale.setScalar(P.handScale);
-
-    const bounds = new THREE.Box3().setFromObject(character);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    const scale = 1.85 / Math.max(size.y, 0.01);
-    character.scale.setScalar(scale);
-    character.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
-
-    const idleClip = gltf.animations.find((c) => c.name.toLowerCase() === 'idle') ?? gltf.animations[0];
-    if (idleClip) {
-      // Keep the idle sway of spine/legs/head but drop its stiff "arms-out" pose.
-      const clip = idleClip.clone();
-      clip.tracks = clip.tracks.filter((track) => !ARM_BONES.some((b) => track.name.includes(b)));
-      mixer = new THREE.AnimationMixer(character);
-      mixer.clipAction(clip).setLoop(THREE.LoopRepeat, Infinity).play();
-    }
     characterRoot = character;
     idleStatus = 'انقر على الدكتور ليحيّيك · انقر مرتين للتقريب';
     status.textContent = idleStatus;
@@ -718,7 +536,7 @@ loader.load(
 
 /* ---------------- cutscenes ---------------- */
 const assistant = document.querySelector('#assistant');
-const chromeEls = ['#nameplate', '#camera-bar', '#status'].map((sel) => document.querySelector(sel));
+const chromeEls = ['#nameplate', '#camera-bar', '#status', '#gesture-bar'].map((sel) => document.querySelector(sel));
 const ambient = () => [ringInner, ringOuter, ringFar, pulse, dial, waveLine, particles];
 let lastCutsceneId = null;
 let pendingCutscene = null;
@@ -782,7 +600,7 @@ function runEvent(evt) {
   setAudio(evt.audio);
   currentGesture = evt.gesture || 'explain';
   if (evt.cutscene) { startCutscene(evt.cutscene); return; } // the cutscene speaks the line at its end
-  triggerGesture(currentGesture);
+  if (currentGesture !== 'explain') triggerGesture(currentGesture);
   if (evt.autoplay !== false && autoplayWanted) playDialogue();
   else if (evt.audio) speakButton.classList.add('attention');
 }
@@ -825,8 +643,16 @@ if (query.has('text') || query.has('mode')) {
   setDialogue(dialogue);
 }
 
+/* ---------------- pose lab (?lab=1): a slider per joint + pose as code, like Oni's preview ---------------- */
+if (new URLSearchParams(window.location.search).has('lab')) {
+  mountPoseLab(document.body, {
+    POSES, CLIPS,
+    setPose: (p) => { labPose = p; },
+    play: (name) => { labPose = null; triggerGesture(name); },
+  });
+}
+
 /* ---------------- loop ---------------- */
-let needsCentering = true;
 const shake = { amount: 0, until: 0 };
 let lastFrameAt = 0;
 let healthyFrames = 0;
@@ -837,14 +663,6 @@ function renderFrame() {
   lastFrameAt = performance.now();
   clock.elapsedTime += delta;
   const time = clock.elapsedTime;
-  restPose.forEach((rest, bone) => bone.quaternion.copy(rest));
-  if (mixer && !reducedMotion) mixer.update(delta);
-  if (needsCentering && characterRoot) {
-    characterRoot.updateMatrixWorld(true);
-    const head = bones.Head?.getWorldPosition(new THREE.Vector3());
-    if (head) { characterRoot.position.x -= head.x; characterRoot.position.z -= head.z; }
-    needsCentering = false;
-  }
   applyBodyLanguage(time, delta);
   animateEnvironment(time);
   if (cameraTransition) {
@@ -951,15 +769,33 @@ syncAnimationLoop();
 
 // Debug/tuning hook (used for automated checks and pose tuning).
 window.__tayfDoctor = {
-  P, bones, triggerGesture, goToView, receiveEvent,
+  get rig() { return rig; }, triggerGesture, goToView, receiveEvent,
   setExplain(on) { forcedExplain = Boolean(on); },
   playCutscene(data) { lastCutsceneId = null; startCutscene({ id: `dbg-${Date.now()}`, ...data }); },
   stopCutscene() { cutscenePlayer.stop(); },
   previewShot(data, which) { cutscenePlayer.preview(data, which); },
   closeShot() { cutscenePlayer.close(); },
   get cutsceneRunning() { return cutscenePlayer.running; },
-  setPoseOverride(fn) { poseOverride = fn; },
-  hold(name, at = 1.2) { heldGesture = name ? { name, at } : null; if (!name) Object.keys(gestureStart).forEach((k) => { gestureStart[k] = null; }); },
+  /** Step the animation by `seconds` without waiting for real frames (tests in background tabs). */
+  advance(seconds, dt = 1 / 30) {
+    for (let t = 0; t < seconds; t += dt) { clock.elapsedTime += dt; applyBodyLanguage(clock.elapsedTime, dt); }
+    controls.update();
+    renderer.render(scene, camera);
+  },
+  /** Debug: what is under a canvas pixel? Returns the hit in world and in the scan's mesh space. */
+  pick(px, py) {
+    const b = renderer.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2((px / b.width) * 2 - 1, -(py / b.height) * 2 + 1), camera);
+    const hit = raycaster.intersectObject(characterRoot, true)[0];
+    if (!hit) return null;
+    const local = hit.object.worldToLocal(hit.point.clone());
+    return { world: hit.point.toArray(), local: local.toArray(), object: hit.object.name || hit.object.type };
+  },
+  get time() { return clock.elapsedTime; },
+  setCamera(position, target) { cameraTransition = null; camera.position.set(...position); controls.target.set(...target); },
+  hold(name, at = 1.2) { heldGesture = name ? { name, at } : null; if (!name) actions = []; },
+  setPose(p) { labPose = p ? pose(p) : null; },
+  get actions() { return actions; },
   get loaded() { return Boolean(characterRoot); },
   get running() { return Boolean(loopRunning); },
   get lastFrameAgo() { return performance.now() - lastFrameAt; },

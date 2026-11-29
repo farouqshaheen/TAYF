@@ -289,3 +289,34 @@ button { font: inherit; }
 #cut-skip { z-index: 8; }
 #cut-progress { z-index: 8; }
 #cut-stamp { z-index: 8; }
+
+/* ---------- gesture buttons ---------- */
+#gesture-bar {
+  position: absolute; z-index: 2; top: 50%; inset-inline-end: 10px; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 6px;
+}
+#gesture-bar button {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 78px;
+  padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(61, 219, 196, .28);
+  background: rgba(6, 13, 22, .72); color: #cfe7ef;
+  font: 600 11.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif;
+  backdrop-filter: blur(6px);
+  transition: background .18s, border-color .18s, transform .18s, color .18s;
+}
+#gesture-bar button span { font-size: 13px; }
+#gesture-bar button:hover { background: rgba(61, 219, 196, .16); border-color: rgba(61, 219, 196, .6); color: #f2fffd; transform: translateX(-2px); }
+#gesture-bar button.is-active { background: rgba(242, 196, 109, .18); border-color: rgba(242, 196, 109, .7); color: #ffe7b8; }
+#gesture-bar button:focus-visible { outline: 2px solid #3ddbc4; outline-offset: 2px; }
+#assistant.cut-running #gesture-bar, #stage.cutscene #gesture-bar { display: none; }
+@media (max-width: 520px) {
+  /* narrow frames: one row that scrolls sideways, tucked under the doctor's feet */
+  #gesture-bar {
+    top: auto; bottom: 38px; inset-inline: 6px; transform: none;
+    flex-direction: row; flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none;
+    padding: 2px; mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  #gesture-bar::-webkit-scrollbar { display: none; }
+  #gesture-bar button { flex: 0 0 auto; min-width: 0; padding: 4px 8px; font-size: 10.5px; }
+  #gesture-bar button:hover { transform: none; }
+}
