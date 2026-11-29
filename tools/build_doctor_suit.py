@@ -95,16 +95,18 @@ def main() -> None:
 
     # Front-of-torso shirt "V" and lapels
     front = nx > 0.15
-    v_bottom, v_top = 0.585, 0.80
+    # A tailored V: narrow at the button, opening to the collar — not a white slab across the chest
+    v_bottom, v_top = 0.6, 0.805
     v_t = np.clip((y - v_bottom) / (v_top - v_bottom), 0, 1)
-    v_half = 0.006 + 0.052 * v_t ** 0.9
+    v_half = 0.005 + 0.034 * v_t ** 0.85
     in_v = torso & front & (y > v_bottom) & (az < v_half) & (x > 0.0)
-    lapel_w = 0.022 + 0.012 * v_t
+    # Peaked lapels: widest just below the collar, a notch where they meet it
+    lapel_w = 0.012 + 0.026 * np.clip(v_t * 1.25, 0, 1) - 0.016 * smoothstep(0.88, 1.0, v_t)
     in_lapel = torso & front & (y > v_bottom - 0.01) & (az >= v_half) & (az < v_half + lapel_w) & (x > 0.0)
     neck_r = np.sqrt((x - 0.004) ** 2 + (z + 0.01) ** 2)
     # Narrow shirt collar band hugging the neck (the jacket covers the shoulders).
-    collar_ring = torso & (y > 0.812) & (neck_r < 0.052) & ~in_v
-    neck_shirt = covered & ~is_head & (y >= 0.812) & (y < 0.826) & (neck_r < 0.058) & ~is_arm & ~is_hand
+    collar_ring = torso & (y > 0.808) & (neck_r < 0.046) & ~in_v
+    neck_shirt = covered & ~is_head & (y >= 0.812) & (y < 0.826) & (neck_r < 0.05) & ~is_arm & ~is_hand
     # Bare neck between the collar and the jaw (the source mesh had a navy collar here).
     neck_skin = covered & ~is_head & (y >= 0.826) & (neck_r < 0.075) & ~is_arm & ~is_hand
 
@@ -126,16 +128,17 @@ def main() -> None:
             return
         shade = 1.0 + grain * noise[mask][:, None]
         out[mask] = np.clip(rgb * shade, 0, 255)
+        new_orm[mask, 0] = 232 + 10 * noise[mask]  # baked occlusion of the old uniform (badge, sleeve hems) wiped
         new_orm[mask, 1] = rough * 255
         new_orm[mask, 2] = 0
         normal_map[mask] = flat_normal + (normal_map[mask] - flat_normal) * normal_keep
 
     jacket = (torso | is_arm) & ~in_v & ~in_lapel
-    paint(jacket, SUIT, 0.06, 0.78, 0.55)
-    paint(in_lapel, SUIT_LAPEL, 0.03, 0.55, 0.3)
-    paint(legs, PANTS, 0.05, 0.8, 0.8)
+    paint(jacket, SUIT, 0.05, 0.78, 0.1)
+    paint(in_lapel, SUIT_LAPEL, 0.025, 0.5, 0.05)
+    paint(legs, PANTS, 0.05, 0.8, 0.5)
     paint((in_v | neck_shirt | collar_ring) & ~in_tie, SHIRT, 0.015, 0.6, 0.25)
-    paint(cuff, SHIRT, 0.015, 0.6, 0.4)
+    paint(cuff, SUIT, 0.05, 0.78, 0.1)  # the viewer adds its own clean shirt cuff at the new wrist
 
     # Tie with a subtle diagonal stripe pattern
     if in_tie.any():
@@ -153,6 +156,17 @@ def main() -> None:
     closure = torso & front & (y < v_bottom) & (y > 0.46) & (np.abs(z - 0.004) < 0.0016)
     out[closure] = SUIT * 0.55
 
+    # Leftover whites of the old sash (shoulder tops, beside the neck) become jacket cloth
+    stray = covered & ~is_head & ~is_hand & (y > 0.45) & (color.mean(2) > 150) & ~(in_v | in_tie | neck_shirt | collar_ring | cuff | neck_skin)
+    paint(stray, SUIT, 0.05, 0.78, 0.1)
+
+    # Tailoring shade: the lapel's roll line catches a little light, the sides fall into shadow
+    roll = in_lapel & (np.abs(az - v_half - lapel_w * 0.5) < lapel_w * 0.5)
+    out[roll] = np.clip(out[roll] * (1.0 + 0.10 * (1 - np.abs(az[roll] - v_half[roll] - lapel_w[roll] * 0.5) / (lapel_w[roll] * 0.5 + 1e-6)))[:, None], 0, 255)
+    # sides fall gently into shadow: a smooth ramp on the surface normal, never a hard line
+    shade = 0.9 + 0.1 * smoothstep(-0.25, 0.45, nx[jacket])
+    out[jacket] = out[jacket] * shade[:, None]
+
     # Buttons
     for by in (0.565, 0.515):
         dist = np.sqrt((y - by) ** 2 + (z + 0.006) ** 2)
@@ -166,7 +180,7 @@ def main() -> None:
         out[flap] = SUIT * 0.72
     breast = torso & front & (y > 0.69) & (y < 0.698) & (z < -0.042) & (z > -0.088)
     out[breast] = SUIT * 0.7
-    square_peak = 0.712 + 0.012 * np.abs(np.sin((z + 0.065) * 140))
+    square_peak = 0.708 + 0.004 * np.clip(1 - np.abs(z + 0.058) / 0.012, 0, 1)  # neat fold, one soft point
     square = torso & front & (y >= 0.698) & (y < square_peak) & (z < -0.048) & (z > -0.082)
     out[square] = POCKET
     new_orm[square, 1] = 0.55 * 255

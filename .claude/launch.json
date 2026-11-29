@@ -27,6 +27,21 @@
         "static/doctor_character"
       ],
       "port": 8610
+    },
+    {
+      "name": "tayf-test",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "app.py",
+        "--server.port",
+        "8510",
+        "--server.headless",
+        "true"
+      ],
+      "port": 8510
     }
   ]
 }
