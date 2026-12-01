@@ -69,6 +69,11 @@
   .verdict { display:flex; align-items:center; gap:12px; padding:10px 14px; border:2px dashed var(--red); border-radius:10px; background:rgba(179,38,47,.06); }
   .verdict .g { font-size:30px; }
   .verdict b { font-size:16px; color:var(--red); display:block; }
+  .learn { margin-top:10px; width:100%; padding:10px 14px; border-radius:10px; border:2px solid #2b2418; cursor:pointer;
+    background:#2b2418; color:var(--paper); font:700 14.5px 'IBM Plex Sans Arabic',sans-serif; text-align:right;
+    box-shadow:0 6px 16px rgba(0,0,0,.25); transition:transform .15s; }
+  .learn:hover { transform:translateY(-1px); background:#3a3020; }
+  .learn span { color:#f2c46d; }
   .typing::after { content:"▌"; animation:blink .8s steps(1) infinite; color:var(--red); }
   @keyframes blink { 50% { opacity:0; } }
   @media (max-width: 900px) { #folder { grid-template-columns:1fr; overflow:auto; } .side { border-radius:14px 14px 0 0; flex-direction:row; flex-wrap:wrap; justify-content:center; }
@@ -92,7 +97,8 @@
       <div class="sec" id="s1"><h3><span class="n">1</span>القضية</h3><div class="chips" id="c-meta"></div><p id="c-story"></p></div>
       <div class="sec" id="s2"><h3><span class="n">2</span>الأدلة</h3><div class="clues" id="c-clues"></div></div>
       <div class="sec" id="s3"><h3><span class="n">3</span>السبب: كيف عملها؟</h3><p id="c-modus"></p><p class="quote" id="c-quote"></p></div>
-      <div class="sec" id="s4"><h3><span class="n">4</span>الحكم</h3><div class="verdict"><span class="g">⚖️</span><div><b>مُدان بـ<span id="c-crime"></span></b><span id="c-sent"></span></div></div></div>
+      <div class="sec" id="s4"><h3><span class="n">4</span>الحكم</h3><div class="verdict"><span class="g">⚖️</span><div><b>مُدان بـ<span id="c-crime"></span></b><span id="c-sent"></span></div></div>
+        <button class="learn" id="learn">📘 افهم الظاهرة بالمعادلات: <span id="learn-t"></span> ◀</button></div>
     </div>
   </div>
 </div>
@@ -113,6 +119,9 @@
   $('#c-modus').innerHTML = `<b>${esc(R.culprit.method)} (${esc(R.culprit.english)}):</b> ${esc(R.culprit.modus)}<br><b>البصمة اللي فضحته:</b> ${esc(R.culprit.tell)}`;
   $('#c-quote').textContent = `«${R.story}» — د. محمد رسمي`;
   $('#c-crime').textContent = ' ' + R.culprit.method;
+  // the physics behind the crime: a lesson with animation and equations (Streamlit opens it)
+  $('#learn-t').textContent = `${R.culprit.method} (${R.culprit.english})`;
+  $('#learn').onclick = () => window.parent.document.querySelector('.st-key-btn_lesson button')?.click();
   $('#p-img').innerHTML = R.culprit.photo ? '' : R.culprit.avatar;
   if (R.culprit.photo) $('#p-img').style.backgroundImage = `url("${R.culprit.photo}")`;
   $('#p-cap').textContent = code;

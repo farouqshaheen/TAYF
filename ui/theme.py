@@ -29,7 +29,7 @@ html, body, .stApp, [data-testid="stSidebar"]{ font-family:'IBM Plex Sans Arabic
 }
 [data-testid="stHeader"]{ background:rgba(7,11,20,.7); backdrop-filter:blur(10px); }
 /* full-screen scenes (map, arrest, case file) cover the header too */
-.block-container:has(.st-key-map_full), .block-container:has(.st-key-thanks_full), [data-testid="stMain"]:has(.st-key-thanks_full), [data-testid="stAppViewContainer"]:has(.st-key-thanks_full), .block-container:has(.st-key-cut_full), [data-testid="stMain"]:has(.st-key-cut_full), [data-testid="stAppViewContainer"]:has(.st-key-cut_full), .block-container:has(.st-key-arrest_full), .block-container:has(.st-key-report_full),
+.block-container:has(.st-key-map_full), .block-container:has(.st-key-lesson_full), [data-testid="stMain"]:has(.st-key-lesson_full), [data-testid="stAppViewContainer"]:has(.st-key-lesson_full), .block-container:has(.st-key-thanks_full), [data-testid="stMain"]:has(.st-key-thanks_full), [data-testid="stAppViewContainer"]:has(.st-key-thanks_full), .block-container:has(.st-key-cut_full), [data-testid="stMain"]:has(.st-key-cut_full), [data-testid="stAppViewContainer"]:has(.st-key-cut_full), .block-container:has(.st-key-arrest_full), .block-container:has(.st-key-report_full),
 [data-testid="stMain"]:has(.st-key-map_full), [data-testid="stMain"]:has(.st-key-arrest_full), [data-testid="stMain"]:has(.st-key-report_full),
 [data-testid="stAppViewContainer"]:has(.st-key-map_full), [data-testid="stAppViewContainer"]:has(.st-key-arrest_full), [data-testid="stAppViewContainer"]:has(.st-key-report_full){ position:relative; z-index:1000001 !important; }
 .block-container{ max-width:1480px; padding:4.2rem clamp(.8rem,2.4vw,2.2rem) 3rem; position:relative; z-index:1; }

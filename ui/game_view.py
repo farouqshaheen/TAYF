@@ -13,6 +13,7 @@ from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.case_map import render_case_map
 from ui.case_report import render_report
 from ui.desk import render_desk
+from ui.lessons import lesson_for_suspect, open_lesson, render_lesson
 from ui.intro import exit_game
 from ui.jail import render_jail
 from ui.portraits import portrait_url
@@ -315,7 +316,8 @@ def _level_map() -> None:
     target = auto_to or prog.next_after(prog.last_solved)
     if target and not prog.is_unlocked(target):
         target = prog.next_level
-    render_case_map(prog, _play, on_mode=_set_mode, on_replay=_replay_story, travel_from=travel, target=target,
+    render_case_map(prog, _play, on_mode=_set_mode, on_replay=_replay_story, on_lessons=lambda: open_lesson("path_loss"),
+                    travel_from=travel, target=target,
                     auto=bool(auto_to and travel))
 
 
@@ -397,6 +399,7 @@ def _report_fullscreen(run: engine.LevelRun) -> None:
           .st-key-report_btns { position: fixed !important; z-index: 999986; left: 50%; bottom: 16px; transform: translateX(-50%);
             width: min(760px, 94vw); display: flex !important; flex-direction: row !important; gap: 10px !important; }
           .st-key-report_btns > div { flex: 1; }
+          .st-key-btn_lesson { position: fixed !important; left: -9999px; }
           .st-key-report_btns .stButton button { box-shadow: 0 10px 30px rgba(0,0,0,.5); padding: .6rem 1rem; }
           html, body { overflow: hidden !important; }
           @keyframes arrest-in { from { opacity: 0; } to { opacity: 1; } }
@@ -417,6 +420,8 @@ def _report_fullscreen(run: engine.LevelRun) -> None:
                           width="stretch")
             st.button("🗺️ خريطة القضايا", key="report_map", on_click=_report_map, width="stretch")
             st.button("📋 النتيجة والأدلة", key="report_stay", on_click=_report_stay, width="stretch")
+        # the file's «understand it» button: the lesson on this culprit's phenomenon
+        st.button("lesson", key="btn_lesson", on_click=lesson_for_suspect, args=(run.culprit, run.level["id"]))
 
 
 def _face(suspect: str) -> str:
@@ -579,6 +584,7 @@ def render_game() -> None:
     flash = st.session_state.pop("flash", None)
     if flash:
         st.toast(flash)
+    render_lesson()  # a lesson opened from the case file or the map covers everything until closed
     run = _run()
     if run is None:
         prog = progress()

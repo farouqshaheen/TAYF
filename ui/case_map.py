@@ -54,8 +54,8 @@ def map_data(prog: engine.Progress, travel_from: int | None, target: int | None,
 
 
 def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on_mode: Callable[[bool], None],
-                    on_replay: Callable[[str], None], travel_from: int | None = None, target: int | None = None,
-                    auto: bool = False) -> None:
+                    on_replay: Callable[[str], None], on_lessons: Callable[[], None] | None = None,
+                    travel_from: int | None = None, target: int | None = None, auto: bool = False) -> None:
     page = MAP_HTML.read_text(encoding="utf-8")
     data = map_data(prog, travel_from, target, auto)
     page = page.replace("/*__MAP__*/", "window.MAP=" + json.dumps(data, ensure_ascii=False) + ";", 1)
@@ -69,5 +69,7 @@ def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on
             st.button("free", key="btn_mode_free", on_click=on_mode, args=(False,))
             st.button("campaign", key="btn_mode_campaign", on_click=on_mode, args=(True,))
             st.button("prologue", key="replay_prologue", on_click=on_replay, args=("prologue",))
+            if on_lessons:
+                st.button("lessons", key="btn_lessons", on_click=on_lessons)
             st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",),
                       disabled=LEVELS[-1]["id"] not in prog.stars)

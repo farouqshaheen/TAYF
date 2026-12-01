@@ -130,7 +130,7 @@
     </div>
     <div><div class="stats" id="stats"></div>
       <div class="ctl"><button id="b-pro">🎬 مشهد البداية</button><button id="b-fin">🏆 مشهد الخاتمة</button>
-        <button id="b-lab">🔬 المختبر الحر</button><button id="b-menu">🏠 القائمة</button></div></div>
+        <button id="b-learn">📚 دروس الإشارة</button><button id="b-lab">🔬 المختبر الحر</button><button id="b-menu">🏠 القائمة</button></div></div>
   </div>
   <div id="banner"><small id="bn-k">CASE UNLOCKED</small><b id="bn-t"></b><span id="bn-s"></span><span id="count"></span><button id="bn-stay" hidden>✋ خليني بالخريطة</button></div>
   <div id="card"></div>
@@ -272,6 +272,7 @@
   const fin = $('#b-fin');
   if (M.finaleOpen) fin.onclick = () => press('replay_finale'); else { fin.disabled = true; fin.textContent = '🔒 الخاتمة بعد القضية 8'; fin.style.opacity = .5; }
   $('#b-menu').onclick = () => press('open_menu');
+  $('#b-learn').onclick = () => press('btn_lessons');
   $('#b-lab').onclick = () => { const b = [...window.parent.document.querySelectorAll('.st-key-mode button')].find((x) => x.textContent.includes('المختبر')); b?.click(); };
 
   /* ---- the camera ---- */
