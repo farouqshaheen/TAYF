@@ -371,6 +371,8 @@ export function createCutscenePlayer(stage, hooks) {
     <canvas id="cut-static" width="160" height="100"></canvas>
     <div id="cut-flash"></div>
     <div id="cut-fade"></div>
+    <div id="cut-fx"></div>
+    <div id="cut-bug"><img src="/app/static/brand/tayf_mark.svg" alt=""><span>TAYF</span></div>
     <div id="cut-look"></div>
     <div id="cut-guest"><div class="pic"></div><div><b></b><span></span></div><i class="live">● متصل</i></div>
     <div id="cut-card"><b></b></div>
@@ -462,6 +464,38 @@ export function createCutscenePlayer(stage, hooks) {
     void stage.offsetWidth;
     stage.classList.add('whip');
     await wait(260, my);
+  }
+
+  /* ---------- the cut between shots: each film picks its own (FILMS in game/cutscenes.py) ----------
+   *  dip    fade through black            whip   a blurred whip-pan
+   *  glitch a broken digital frame        iris   an old-film iris closing on the centre
+   *  slide  the picture pushed off        flash  a white flash-cut                        */
+  async function cut(kind, my) {
+    const fx = $('#cut-fx');
+    switch (kind) {
+      case 'whip': await whip(my); return;
+      case 'glitch':
+        sfx.whoosh();
+        stage.classList.remove('glitch'); void stage.offsetWidth; stage.classList.add('glitch');
+        await wait(300, my); await dip(my, 140); return;
+      case 'iris':
+        fx.className = 'iris-close'; await wait(650, my);
+        $('#cut-fade').style.transition = 'none'; $('#cut-fade').style.opacity = '1'; fx.className = ''; return;
+      case 'slide':
+        sfx.whoosh();
+        stage.classList.remove('slide'); void stage.offsetWidth; stage.classList.add('slide');
+        await wait(330, my); await dip(my, 120); return;
+      case 'flash': flash(); sfx.impact(); await dip(my, 160); return;
+      default: await dip(my, 380);
+    }
+  }
+  function reveal(kind, ms = 600) {
+    if (kind === 'iris') {
+      $('#cut-fade').style.transition = 'none'; $('#cut-fade').style.opacity = '0';
+      const fx = $('#cut-fx'); fx.className = 'iris-open'; setTimeout(() => { if (fx.className === 'iris-open') fx.className = ''; }, 900);
+      return;
+    }
+    undip(kind === 'glitch' || kind === 'flash' || kind === 'slide' ? 220 : ms);
   }
 
   /* ---------- typography: film subtitles + crime-show location card ---------- */
@@ -744,7 +778,7 @@ export function createCutscenePlayer(stage, hooks) {
       hideLocationCard();
     },
     async scene(b, data, my) {
-      if (b.cut === 'whip') await whip(my); else await dip(my, 350);
+      await cut(b.cut || 'dip', my);
       showScene(data, b.where || 'scene');
       front.hidden = false;
       grade(b.grade || 'cool');
@@ -753,7 +787,7 @@ export function createCutscenePlayer(stage, hooks) {
       if (b.signal !== false) { $('#cut-signal').classList.add('show'); setBars(4, 1); }
       hooks.look([-0.65, 0.2], 2);
       hooks.explain(true);
-      undip();
+      reveal(b.cut);
       await locationCard(b.place || data.place, `🕒 ${b.time || data.scene_time}`, my);
       await subtitle(b.cap || data.scene_caption, my, { hold: 700 });
       hooks.explain(false);
@@ -783,15 +817,15 @@ export function createCutscenePlayer(stage, hooks) {
       clearSubtitle();
     },
     async card(b, data, my) {
-      await dip(my, 300);
+      await cut(b.cut || 'dip', my);
       layer.innerHTML = '';
       front.hidden = true;
-      undip(300);
+      reveal(b.cut, 300);
       await card(b.text, my, b.hold || 1300);
     },
     async talk(b, data, my) {
       // a conversation: the guest stands beside the doctor (in 3D when they have a model, else on a call card)
-      await dip(my, 380);
+      await cut(b.cut || 'dip', my);
       clearInterval(jitterTimer);
       staticOn(0);
       lookAlarm(false);
@@ -802,10 +836,10 @@ export function createCutscenePlayer(stage, hooks) {
       const g = data.guests[b.guest] || { name: b.guest };
       const in3d = b.call ? false : await hooks.guestEnter(b.guest);
       if (!in3d) guestCard(g, true);
-      hooks.shot(in3d ? 'two_a' : 'talk_a', in3d ? 'two_b' : 'talk_b', 5);
+      hooks.shot(b.from || (in3d ? 'two_a' : 'talk_a'), b.to || (in3d ? 'two_b' : 'talk_b'), 5);
       hooks.look(in3d ? [0.75, 0.08] : [0.5, 0.05], 3);
       sfx.bedLevel(0.012, 0.8);
-      undip(500);
+      reveal(b.cut, 500);
       if (b.place) await locationCard(b.place, b.time ? `🕒 ${b.time}` : '', my);
       await wait(500, my);
       for (const [i, l] of b.lines.entries()) {
@@ -832,7 +866,7 @@ export function createCutscenePlayer(stage, hooks) {
       clearInterval(jitterTimer);
       staticOn(data.incident === 'noise' ? 0.05 : 0);
       clearSubtitle();
-      await dip(my, 420);
+      await cut(b.cut || 'dip', my);
       $('#cut-signal').classList.remove('show');
       lookAlarm(false);
       if (b.keepLook !== true) look(null);
@@ -840,10 +874,10 @@ export function createCutscenePlayer(stage, hooks) {
       front.hidden = false;
       grade('talk');
       depth(true);
-      hooks.shot('talk_a', 'talk_b', 14);
+      hooks.shot(b.from || 'talk_a', b.to || 'talk_b', 14);
       hooks.look('camera', 2.5);
       sfx.bedLevel(0.012, 0.8);
-      undip(700);
+      reveal(b.cut, 700);
       await wait(500, my);
       await hooks.speak(my, () => my === token);
       sfx.bedLevel(0.03, 0.8);

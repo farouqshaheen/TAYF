@@ -36,6 +36,7 @@ def _run() -> engine.LevelRun | None:
 
 
 def _play(level_id: int) -> None:
+    st.session_state["rank_before"] = engine.rank_for(progress().total_stars)[0]  # to celebrate a promotion
     st.session_state["run"] = engine.start_level(progress(), level_id)
 
 
@@ -410,7 +411,10 @@ def _report_fullscreen(run: engine.LevelRun) -> None:
     prog = progress()
     nxt = prog.next_after(run.level["id"])
     with st.container(key="report_full"):
-        render_report(run)
+        now_title, now_icon = engine.rank_for(prog.total_stars)
+        before = st.session_state.get("rank_before")
+        render_report(run, promotion={"from": before, "to": now_title, "icon": now_icon}
+                      if before and before != now_title else None, rank=engine.rank_progress(prog.total_stars))
         with st.container(key="report_btns"):
             if run.level["id"] == LEVELS[-1]["id"]:
                 st.button("🎬 حلّيت القضية الأخيرة! شوف الخاتمة", key="report_finale", type="primary",
@@ -534,9 +538,11 @@ def _thanks() -> None:
             display: flex !important; align-items: center; justify-content: center;
             background: radial-gradient(ellipse at 50% 40%, #16223a 0%, #04070d 70%); animation: cut-in .6s ease-out both; }}
           .st-key-thanks_full > div, .st-key-thanks_full .stVerticalBlock {{ align-items: center !important; }}
-          .st-key-thanks_card {{ margin: 0 auto !important; width: min(560px, 92vw); padding: 34px 34px 26px !important; border-radius: 22px; text-align: center;
+          .st-key-thanks_card {{ margin: 0 auto !important; width: min(640px, 94vw); padding: 26px 34px 22px !important; border-radius: 22px; text-align: center;
             background: linear-gradient(160deg, rgba(20,30,52,.95), rgba(8,13,24,.97)); border: 1px solid rgba(242,196,109,.35);
             box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(242,196,109,.08); animation: thanks-up .7s cubic-bezier(.2,.9,.3,1.2) both; }}
+          .st-key-thanks_card [data-testid="stMarkdownContainer"], .st-key-thanks_card [data-testid="stMarkdownContainer"] p {{ text-align: center !important; }}
+          .st-key-thanks_card .ty-roles {{ text-align: right !important; }}
           .st-key-thanks_card .ty-k {{ color: var(--gold); letter-spacing: .3em; font-size: .78rem; font-weight: 700; }}
           .st-key-thanks_card .ty-t {{ font-family: 'Reem Kufi', sans-serif; font-size: clamp(2rem, 5vw, 2.8rem); color: #fff; margin: .3rem 0;
             text-shadow: 0 0 30px rgba(242,196,109,.35); }}
@@ -546,6 +552,21 @@ def _thanks() -> None:
           .st-key-thanks_card .ty-s span {{ padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1);
             background: rgba(255,255,255,.04); color: var(--soft); font-size: .85rem; }}
           .st-key-thanks_card .ty-s b {{ color: var(--text); }}
+          .st-key-thanks_card .ty-logo {{ width: 96px; height: 96px; margin: 0 auto 4px; display: block;
+            filter: drop-shadow(0 0 24px rgba(242,196,109,.45)); animation: ty-spin 1.4s cubic-bezier(.2,.9,.3,1.2) both; }}
+          .st-key-thanks_card .ty-proj {{ font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1.9rem; letter-spacing: .35em; color: var(--gold);
+            direction: ltr; text-shadow: 0 0 26px rgba(242,196,109,.35); }}
+          .st-key-thanks_card .ty-sub {{ color: var(--teal); font-size: .86rem; }}
+          .st-key-thanks_card .ty-cred {{ margin: 16px 0 4px; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.28);
+            border: 1px solid rgba(255,255,255,.08); }}
+          .st-key-thanks_card .ty-by {{ color: var(--muted); font-size: .72rem; letter-spacing: .5em; font-family: 'Orbitron', sans-serif; direction: ltr; }}
+          .st-key-thanks_card .ty-who {{ font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 1.35rem; letter-spacing: .35em; color: #fff;
+            direction: ltr; margin: 2px 0; }}
+          .st-key-thanks_card .ty-whoar {{ font-family: 'Reem Kufi', sans-serif; color: var(--gold); font-size: 1.05rem; }}
+          .st-key-thanks_card .ty-roles {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin-top: 10px; font-size: .78rem;
+            color: var(--soft); text-align: right; }}
+          .st-key-thanks_card .ty-roles b {{ color: var(--text); font-weight: 600; }}
+          @keyframes ty-spin {{ from {{ opacity: 0; transform: scale(.4) rotate(-90deg); }} to {{ opacity: 1; transform: none; }} }}
           html, body {{ overflow: hidden !important; }}
           @keyframes cut-in {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
           @keyframes thanks-up {{ from {{ opacity: 0; transform: translateY(24px) scale(.96); }} to {{ opacity: 1; transform: none; }} }}
@@ -554,11 +575,17 @@ def _thanks() -> None:
     )
     with st.container(key="thanks_full"), st.container(key="thanks_card"):
         st.markdown(
-            f"""<div class="ty-k">TAYF · طيف</div><div class="ty-t">شكراً إنك لعبت! 🎬</div>
-            <div class="ty-e">THANKS FOR PLAYING</div>
-            <p class="lead" style="margin-top:12px">الشبكة رجعت، والدكتور محمد رسمي مديون إلك يا محقق.</p>
+            f"""<img class="ty-logo" src="/app/static/brand/tayf_mark.svg" alt="TAYF">
+            <div class="ty-proj">TAYF</div><div class="ty-sub">طيف · مختبر التحقيق الجنائي في الإشارات اللاسلكية</div>
+            <div class="ty-t">شكراً إنك لعبت! 🎬</div><div class="ty-e">THANKS FOR PLAYING</div>
+            <p class="lead" style="margin-top:8px">الشبكة رجعت، والدكتور محمد رسمي مديون إلك يا محقق.</p>
             <div class="ty-s"><span>⭐ <b>{prog.total_stars}/{engine.MAX_STARS}</b></span>
-            <span>🗂️ <b>{prog.solved}/{len(LEVELS)}</b> قضايا</span><span>{icon} <b>{title}</b></span></div>""",
+            <span>🗂️ <b>{prog.solved}/{len(LEVELS)}</b> قضايا</span><span>{icon} <b>{title}</b></span></div>
+            <div class="ty-cred"><div class="ty-by">A PROJECT BY</div><div class="ty-who">FAROUQ SHAHEEN</div>
+            <div class="ty-whoar">فاروق شاهين · الفكرة والتصميم والبرمجة</div>
+            <div class="ty-roles"><span>🎮 اللعبة والقصة: <b>فاروق شاهين</b></span><span>📡 محاكاة الإشارات: <b>Python · NumPy</b></span>
+            <span>🧑‍🏫 الدكتور والمشاهد: <b>Three.js</b></span><span>🧍 الشخصيات: <b>Microsoft Rocketbox (MIT)</b></span>
+            <span>🎙️ الأصوات: <b>Gemini TTS</b></span><span>🖥️ الواجهة: <b>Streamlit</b></span></div></div>""",
             unsafe_allow_html=True,
         )
         c1, c2 = st.columns(2)

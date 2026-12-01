@@ -94,67 +94,76 @@ def _talk(guest: str, level: int, n: int, **extra) -> dict:
 
 
 FILMS: dict[int, dict] = {
+    # 1 · a live lecture that breaks up: flash-cuts and a glitch, like the stream itself
     1: {"look": "live", "beats": [
         {"t": "title", "style": "live", "presents": "🔴 بث مباشر الآن", "kicker": "القضية رقم 1 🎓"},
-        {"t": "scene"},
+        {"t": "scene", "cut": "flash"},
         {"t": "incident"},
-        _talk("abu_salim", 1, 3, place="قاعة 322أ", time="2:17 م"),
-        {"t": "brief"},
+        _talk("abu_salim", 1, 3, place="قاعة 322أ", time="2:17 م", cut="glitch"),
+        {"t": "brief", "cut": "dip", "from": "half", "to": "talk_b"},
     ]},
+    # 2 · security-camera footage: slow fades, a high CCTV angle
     2: {"look": "cctv", "beats": [
         {"t": "title", "style": "cctv", "presents": "📼 تسجيل كاميرا المراقبة", "kicker": "CAM 03 · القضية رقم 2"},
-        {"t": "scene", "cut": "dip"},
-        {"t": "incident"},
-        {"t": "card", "text": "بعد ربع ساعة… بمكتب الدكتور", "look": None},
-        _talk("walid", 2, 3, where="office", place="مكتب الدكتور", time="9:25 ص"),
-        {"t": "brief"},
+        {"t": "scene", "cut": "dip", "from": "high_a", "to": "high_b"},
+        {"t": "incident", "from": "high_b", "to": "inc_b"},
+        {"t": "card", "text": "بعد ربع ساعة… بمكتب الدكتور", "look": None, "cut": "glitch"},
+        _talk("walid", 2, 3, where="office", place="مكتب الدكتور", time="9:25 ص", cut="slide"),
+        {"t": "brief", "cut": "dip", "from": "side_a", "to": "talk_b"},
     ]},
+    # 3 · an online meeting: slides like a video call, a profile shot
     3: {"look": None, "beats": [
         {"t": "title", "style": "call", "presents": "🎥 اجتماع أونلاين", "kicker": "القضية رقم 3 📞"},
-        {"t": "office"},
-        {"t": "scene", "look": "call", "signal": True},
+        {"t": "office", "from": "side_a", "to": "side_b"},
+        {"t": "scene", "look": "call", "signal": True, "cut": "slide"},
         {"t": "incident"},
-        _talk("dean", 3, 3, call=True, where="office"),
-        {"t": "brief"},
+        _talk("dean", 3, 3, call=True, where="office", cut="slide"),
+        {"t": "brief", "cut": "iris", "from": "talk_a", "to": "face"},
     ]},
+    # 4 · film noir: iris cuts, low angles, the incident told after the conversation
     4: {"look": "noir", "beats": [
         {"t": "card", "text": "الساعة حداشر بالليل… والمطر ما وقف"},
         {"t": "title", "style": "noir", "presents": "ليلة رصد العلامات", "kicker": "القضية رقم 4 🌙"},
-        {"t": "office", "grade": "cool"},
-        _talk("rami", 4, 3, place="مختبر الشبكات", time="11:35 م"),
-        {"t": "scene", "cut": "dip"},
+        {"t": "office", "grade": "cool", "from": "low_a", "to": "low_b"},
+        _talk("rami", 4, 3, place="مختبر الشبكات", time="11:35 م", cut="iris"),
+        {"t": "scene", "cut": "iris"},
         {"t": "incident"},
-        {"t": "brief", "keepLook": True},
+        {"t": "brief", "keepLook": True, "cut": "iris", "from": "low_a", "to": "talk_b"},
     ]},
+    # 5 · breaking news: whip-pans and flash-cuts
     5: {"look": "news", "beats": [
         {"t": "title", "style": "news", "presents": "عاجل · TAYF NEWS", "kicker": "القضية رقم 5 🎤"},
-        {"t": "scene"},
+        {"t": "scene", "cut": "whip"},
         {"t": "incident"},
-        _talk("walid", 5, 3, place="المدرج الكبير", time="11:04 ص"),
-        {"t": "brief"},
+        _talk("walid", 5, 3, place="المدرج الكبير", time="11:04 ص", cut="whip"),
+        {"t": "brief", "cut": "flash", "from": "cut_wide", "to": "talk_b"},
     ]},
+    # 6 · a horror film: glitches and slow dips, a look from above
     6: {"look": "horror", "beats": [
         {"t": "card", "text": "يقولوا إنو بالمكتبة… في إشي ساكن"},
         {"t": "title", "style": "horror", "presents": "طيف يقدّم", "kicker": "القضية رقم 6 👻"},
-        {"t": "scene", "cut": "dip"},
-        _talk("abu_salim", 6, 3, place="مكتبة الجامعة", time="5:40 م"),
+        {"t": "scene", "cut": "dip", "from": "high_a", "to": "est_b"},
+        _talk("abu_salim", 6, 3, place="مكتبة الجامعة", time="5:40 م", cut="glitch"),
         {"t": "incident"},
-        {"t": "brief"},
+        {"t": "brief", "cut": "glitch", "from": "high_b", "to": "talk_b"},
     ]},
+    # 7 · a live match: whip-pans like a sports broadcast, a low "hero" shot
     7: {"look": "sports", "beats": [
         {"t": "title", "style": "sports", "presents": "⚽ بث مباشر من الملعب", "kicker": "القضية رقم 7 🏟️"},
-        {"t": "scene"},
-        {"t": "talk", "guest": "commentator", "lines": ["cs_l7_1"], "call": True},
+        {"t": "scene", "cut": "whip", "from": "low_a", "to": "est_b"},
+        {"t": "talk", "guest": "commentator", "lines": ["cs_l7_1"], "call": True, "cut": "whip"},
         {"t": "incident"},
-        {"t": "talk", "guest": "firas", "lines": ["cs_l7_2", "cs_l7_3", "cs_l7_4"], "place": "ملعب الجامعة", "time": "5:12 م"},
-        {"t": "brief"},
+        {"t": "talk", "guest": "firas", "lines": ["cs_l7_2", "cs_l7_3", "cs_l7_4"], "place": "ملعب الجامعة", "time": "5:12 م",
+         "cut": "slide"},
+        {"t": "brief", "cut": "flash", "from": "low_a", "to": "talk_b"},
     ]},
+    # 8 · the final exam: a cold open (the crash first, the title after), then the clock
     8: {"look": "countdown", "beats": [
-        {"t": "title", "style": "countdown", "presents": "⏱ الامتحان النهائي بلّش", "kicker": "القضية رقم 8 📝"},
-        {"t": "scene"},
+        {"t": "scene", "cut": "dip"},
         {"t": "incident"},
-        _talk("rami", 8, 3, place="قاعة الامتحانات", time="8:06 ص"),
-        {"t": "brief", "keepLook": True},
+        {"t": "title", "style": "countdown", "presents": "⏱ الامتحان النهائي بلّش", "kicker": "القضية رقم 8 📝"},
+        _talk("rami", 8, 3, place="قاعة الامتحانات", time="8:06 ص", cut="glitch"),
+        {"t": "brief", "keepLook": True, "cut": "iris", "from": "side_a", "to": "face"},
     ]},
 }
 

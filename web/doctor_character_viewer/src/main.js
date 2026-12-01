@@ -355,6 +355,13 @@ const VIEWS = {
   two_b: { position: new THREE.Vector3(0.5, 1.38, 4.0), target: new THREE.Vector3(0.5, 1.22, 0.15) },
   g_single: { position: new THREE.Vector3(-0.2, 1.52, 2.05), target: new THREE.Vector3(1.0, 1.42, 0.35) },
   d_single: { position: new THREE.Vector3(0.95, 1.5, 2.15), target: new THREE.Vector3(0.05, 1.42, 0) },
+  // more angles, so the films do not all share one camera: a low hero shot, a profile, a look from above
+  low_a: { position: new THREE.Vector3(0.45, 0.6, 3.4), target: new THREE.Vector3(0, 1.36, 0) },
+  low_b: { position: new THREE.Vector3(0.2, 0.75, 2.75), target: new THREE.Vector3(0, 1.42, 0) },
+  side_a: { position: new THREE.Vector3(-2.4, 1.48, 2.3), target: new THREE.Vector3(0, 1.32, 0) },
+  side_b: { position: new THREE.Vector3(-1.4, 1.44, 2.5), target: new THREE.Vector3(0, 1.34, 0) },
+  high_a: { position: new THREE.Vector3(0.7, 2.7, 4.3), target: new THREE.Vector3(0, 1.1, 0) },
+  high_b: { position: new THREE.Vector3(0.35, 2.15, 3.3), target: new THREE.Vector3(0, 1.22, 0) },
 };
 const easeSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2; // gentle "dolly" ease for slow moves
 camera.position.set(0.9, 2.2, 7.5);

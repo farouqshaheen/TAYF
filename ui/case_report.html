@@ -47,7 +47,18 @@
   .page { position:relative; background:linear-gradient(180deg,var(--paper),var(--paper2)); border-radius:14px 0 0 14px; scroll-behavior:smooth; padding:24px 30px 20px;
     overflow:auto; scrollbar-width:thin; background-image:repeating-linear-gradient(0deg, transparent 0 31px, rgba(90,120,160,.12) 31px 32px), linear-gradient(180deg,var(--paper),var(--paper2)); }
   .head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid rgba(43,36,24,.5); padding-bottom:8px; margin-bottom:12px; }
-  .head .t { font:700 13px 'Special Elite',monospace; letter-spacing:.2em; color:var(--red); }
+  .head .t { font:700 13px 'Special Elite',monospace; letter-spacing:.2em; color:var(--red); display:flex; align-items:center; gap:8px; }
+  .head .t img { width:26px; height:26px; }
+  /* promotion: a gold banner drops in after the stamp */
+  #promo { position:fixed; z-index:20; top:22px; left:50%; transform:translate(-50%,-140%); padding:12px 26px; border-radius:16px; text-align:center;
+    background:linear-gradient(135deg,#ffe3a3,#f2c46d 40%,#d9963a); color:#1a1206; box-shadow:0 20px 50px rgba(0,0,0,.55), 0 0 50px rgba(242,196,109,.5);
+    transition:transform .8s cubic-bezier(.3,1.5,.5,1); font-family:'IBM Plex Sans Arabic',sans-serif; }
+  #promo.in { transform:translate(-50%,0); }
+  #promo small { display:block; font-size:12px; font-weight:700; letter-spacing:.2em; }
+  #promo b { font-family:'Reem Kufi',sans-serif; font-size:26px; }
+  .rankline { grid-column:1/-1; font-size:11.5px; color:#4a3a1c; }
+  .rankline .bar { height:7px; border-radius:5px; background:rgba(0,0,0,.15); margin-top:4px; overflow:hidden; }
+  .rankline .bar i { display:block; height:100%; background:#b5821f; width:0; transition:width 1.4s ease .3s; }
   .head h1 { margin:2px 0 0; font-family:'Reem Kufi',sans-serif; font-size:28px; }
   .head .code { font:700 14px 'Special Elite',monospace; color:var(--muted); text-align:left; }
   .sec { margin:0 0 14px; opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; }
@@ -82,6 +93,7 @@
 </head>
 <body>
 <div class="grain"></div>
+<div id="promo"><small>🎖️ ترقية · PROMOTION</small><b id="promo-t"></b></div>
 <div id="wrap">
   <div id="folder">
     <div class="tab">CASE CLOSED</div>
@@ -93,7 +105,7 @@
       <div id="stamp">مُدان</div>
     </div>
     <div class="page">
-      <div class="head"><div><div class="t">TAYF · FORENSICS REPORT</div><h1 id="h-title"></h1></div><div class="code" id="h-code"></div></div>
+      <div class="head"><div><div class="t"><img id="brand" alt="">TAYF · FORENSICS REPORT</div><h1 id="h-title"></h1></div><div class="code" id="h-code"></div></div>
       <div class="sec" id="s1"><h3><span class="n">1</span>القضية</h3><div class="chips" id="c-meta"></div><p id="c-story"></p></div>
       <div class="sec" id="s2"><h3><span class="n">2</span>الأدلة</h3><div class="clues" id="c-clues"></div></div>
       <div class="sec" id="s3"><h3><span class="n">3</span>السبب: كيف عملها؟</h3><p id="c-modus"></p><p class="quote" id="c-quote"></p></div>
@@ -131,7 +143,10 @@
   const s = R.score;
   $('#score').innerHTML = `<div class="stars">${[0, 1, 2].map((k) => `<span class="${k < s.stars ? 'on' : ''}">★</span>`).join('')}</div>
     <div><b>${s.points}</b>نقطة</div><div><b>${'❤️'.repeat(s.hearts)}${'🖤'.repeat(s.maxHearts - s.hearts)}</b>المحاولات</div>
-    <div><b>${s.wrong}</b>اتهامات غلط</div><div><b>${s.hint ? 'نعم' : 'لا'}</b>تلميح</div>`;
+    <div><b>${s.wrong}</b>اتهامات غلط</div><div><b>${s.hint ? 'نعم' : 'لا'}</b>تلميح</div>
+    ${R.rank ? `<div class="rankline">${R.rank.icon} رتبتك: <b>${R.rank.title}</b>${R.rank.next ? ` · ضايلك ${R.rank.next.left}⭐ لـ${R.rank.next.title}` : ''}
+      <div class="bar"><i id="rbar"></i></div></div>` : ''}`;
+  $('#brand').src = R.brand || '';
 
   // the AudioContext "thunk" of the stamp (if sound is allowed)
   function thud() {
@@ -166,6 +181,12 @@
     $('#stamp').classList.add('in'); setTimeout(thud, 300);
     await wait(500);
     $('#score').classList.add('in');
+    setTimeout(() => { const b = $('#rbar'); if (b && R.rank) b.style.width = `${Math.round(R.rank.fraction * 100)}%`; }, 100);
+    if (R.promotion) { // a new rank: the gold banner, and a second stamp
+      await wait(700);
+      $('#promo-t').textContent = `${R.promotion.icon} صرت: ${R.promotion.to}`;
+      $('#promo').classList.add('in'); setTimeout(thud, 250);
+    }
   }
   if (document.fonts?.ready) document.fonts.ready.then(play); else play();
 })();

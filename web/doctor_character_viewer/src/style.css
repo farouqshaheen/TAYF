@@ -399,3 +399,27 @@ body.fill #stage.cutscene { max-width: calc(100vh * 16 / 9); border-radius: 0; b
 #film-curtain.lift { opacity: 0; }
 #film-curtain span { font-size: 34px; opacity: .5; animation: curtain-pulse 1.2s ease-in-out infinite; }
 @keyframes curtain-pulse { 50% { opacity: .15; } }
+
+/* ---------- film cuts: glitch, iris, slide (cutscene.js cut()) ---------- */
+#stage.glitch #cut-backdrop, #stage.glitch #cut-front, #stage.glitch canvas:first-of-type { animation: glitch-cut .32s steps(6) both; }
+@keyframes glitch-cut {
+  0% { transform: translate(0); filter: none; }
+  20% { transform: translate(-14px, 3px) skewX(6deg); filter: hue-rotate(80deg) saturate(3); }
+  40% { transform: translate(18px, -4px); filter: invert(.2) hue-rotate(-60deg); clip-path: inset(18% 0 42% 0); }
+  60% { transform: translate(-8px, 6px) skewX(-8deg); filter: saturate(4) contrast(1.6); clip-path: inset(55% 0 8% 0); }
+  80% { transform: translate(10px, 0); filter: hue-rotate(160deg); clip-path: none; }
+  100% { transform: translate(0); filter: none; }
+}
+#stage.slide #cut-backdrop, #stage.slide #cut-front, #stage.slide canvas:first-of-type { animation: slide-out .34s cubic-bezier(.7, 0, .9, .4) both; }
+@keyframes slide-out { to { transform: translateX(-30%); opacity: 0; filter: blur(6px); } }
+#cut-fx { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+#cut-fx.iris-close, #cut-fx.iris-open { background: radial-gradient(circle at 50% 50%, transparent var(--r, 75%), #000 calc(var(--r, 75%) + 0.5%)); }
+#cut-fx.iris-close { animation: iris-close .65s cubic-bezier(.6, 0, .9, .5) forwards; }
+#cut-fx.iris-open { animation: iris-open .85s cubic-bezier(.2, .7, .4, 1) forwards; }
+@property --r { syntax: '<percentage>'; inherits: false; initial-value: 75%; }
+@keyframes iris-close { from { --r: 75%; } to { --r: 0%; } }
+@keyframes iris-open { from { --r: 0%; } to { --r: 75%; } }
+/* the TAYF channel bug, like a TV channel's logo */
+#cut-bug { position: absolute; z-index: 6; right: 14px; bottom: 34px; display: flex; align-items: center; gap: 6px; opacity: .55; pointer-events: none;
+  font: 800 11px 'Orbitron', 'Segoe UI', sans-serif; letter-spacing: .25em; color: #f2c46d; text-shadow: 0 1px 3px #000; }
+#cut-bug img { width: 26px; height: 26px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }

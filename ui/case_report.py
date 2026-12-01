@@ -50,7 +50,8 @@ def report_data(run: engine.LevelRun) -> dict:
     }
 
 
-def render_report(run: engine.LevelRun, height: int = 900) -> None:
+def render_report(run: engine.LevelRun, height: int = 900, promotion: dict | None = None, rank: dict | None = None) -> None:
     page = REPORT_HTML.read_text(encoding="utf-8")
-    page = page.replace("/*__REPORT__*/", "window.REPORT=" + json.dumps(report_data(run), ensure_ascii=False) + ";", 1)
+    data = {**report_data(run), "promotion": promotion, "rank": rank, "brand": "/app/static/brand/tayf_mark.svg"}
+    page = page.replace("/*__REPORT__*/", "window.REPORT=" + json.dumps(data, ensure_ascii=False) + ";", 1)
     components.html(page, height=height, scrolling=False)

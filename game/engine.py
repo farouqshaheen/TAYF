@@ -239,6 +239,19 @@ def accuse(run: LevelRun, suspect: str, progress: Progress | None = None) -> str
     return "wrong"
 
 
+def rank_progress(total_stars: int) -> dict:
+    """The rank ladder: where the detective stands and how many stars the next rank needs."""
+    ladder = sorted(RANKS)                                   # low -> high
+    idx = max(i for i, (need, _t, _i) in enumerate(ladder) if total_stars >= need)
+    cur_need, title, icon = ladder[idx]
+    nxt = ladder[idx + 1] if idx + 1 < len(ladder) else None
+    span = (nxt[0] - cur_need) if nxt else 1
+    return {"title": title, "icon": icon, "level": idx, "levels": len(ladder),
+            "ladder": [{"title": t, "icon": i, "need": n} for n, t, i in ladder],
+            "next": {"title": nxt[1], "icon": nxt[2], "need": nxt[0], "left": nxt[0] - total_stars} if nxt else None,
+            "fraction": 1.0 if not nxt else (total_stars - cur_need) / span}
+
+
 def rank_for(total_stars: int) -> tuple[str, str]:
     for threshold, title, icon in RANKS:
         if total_stars >= threshold:

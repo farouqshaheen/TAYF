@@ -18,7 +18,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from game import engine
-from game.script import LEVELS, LINES
+from game.script import LEVELS, LINES, SUSPECT_PROFILES, SUSPECTS
+from ui.portraits import portrait_url
 
 MAP_HTML = pathlib.Path(__file__).with_name("case_map.html")
 
@@ -48,6 +49,23 @@ def coach_data() -> dict:
             "doctor": "/app/static/characters/doctor_bust.png"}
 
 
+def cast_data(prog: engine.Progress) -> list[dict]:
+    """The people of the story, for the map's cast dock: the detective, the doctor and the four suspects."""
+    pic = pathlib.Path(__file__).resolve().parent.parent / "static" / "characters" / "doctor_bust.png"
+    cast = [{"key": "detective", "name": "إنت", "role": "المحقق", "color": "#3ddbc4", "photo": "", "emoji": "🕵️",
+             "note": f"{prog.solved}/{len(LEVELS)} قضايا"},
+            {"key": "doctor", "name": "د. محمد رسمي", "role": "صاحب الشبكة", "color": "#f2c46d",
+             "photo": f"/app/static/characters/{pic.name}" if pic.exists() else "", "emoji": "👨‍🏫", "note": "المشرف"}]
+    for suspect in SUSPECTS:
+        p = SUSPECT_PROFILES[suspect]
+        cases = [lv["id"] for lv in LEVELS if lv["culprit"] == suspect]
+        caught = sum(1 for i in cases if i in prog.stars)
+        cast.append({"key": suspect, "name": p["name"], "role": p["role"], "color": p["color"], "emoji": p["avatar"],
+                     "photo": portrait_url(suspect, "jail_bust" if caught else "bust") or portrait_url(suspect, "bust"),
+                     "note": f"انمسك {caught}/{len(cases)}" if caught else "طليق", "caught": caught, "method": p["method"]})
+    return cast
+
+
 def map_data(prog: engine.Progress, travel_from: int | None, target: int | None, auto: bool,
              lessons_seen: bool = True) -> dict:
     nxt = target or prog.next_level
@@ -64,7 +82,8 @@ def map_data(prog: engine.Progress, travel_from: int | None, target: int | None,
                        "story": lv["story"], "diff": diff, "dot": dot, "stars": prog.stars.get(lv["id"], 0), "state": state})
     title, icon = engine.rank_for(prog.total_stars)
     return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt and lessons_seen),
-            "lessonsSeen": lessons_seen, "coach": coach_data(),
+            "lessonsSeen": lessons_seen, "coach": coach_data(), "cast": cast_data(prog),
+            "rankInfo": engine.rank_progress(prog.total_stars), "brand": "/app/static/brand/tayf_mark.svg",
             "mode": "campaign" if prog.campaign else "free", "finaleOpen": LEVELS[-1]["id"] in prog.stars, "solved": prog.solved, "total": len(LEVELS),
             "stars": prog.total_stars, "maxStars": engine.MAX_STARS, "rank": f"{icon} {title}"}
 

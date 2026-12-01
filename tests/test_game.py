@@ -206,3 +206,11 @@ def test_match_board_points_to_the_culprit_in_every_level():
             engine.unlock_clue(run, clue)
         board = engine.match_board(run, engine.level_data(run))
         assert board["alive"] == [run.culprit], (lv["id"], board)
+
+
+def test_rank_ladder_climbs_with_the_stars():
+    start = engine.rank_progress(0)
+    assert start["level"] == 0 and start["next"]["left"] == start["next"]["need"]
+    top = engine.rank_progress(engine.MAX_STARS)
+    assert top["next"] is None and top["fraction"] == 1.0 and top["title"] == engine.rank_for(engine.MAX_STARS)[0]
+    assert [r["need"] for r in start["ladder"]] == sorted(r["need"] for r in start["ladder"])
