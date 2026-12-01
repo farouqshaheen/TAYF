@@ -65,6 +65,12 @@ def open_menu() -> None:
     st.session_state["title_start_at"] = "menu"
 
 
+def exit_game() -> None:
+    """EXIT from inside the game: the title screen's goodbye card (a click there opens the menu again)."""
+    st.session_state["title_done"] = False
+    st.session_state["title_start_at"] = "bye"
+
+
 def replay_intro() -> None:
     st.session_state["title_done"] = False
     st.session_state["title_start_at"] = "intro"

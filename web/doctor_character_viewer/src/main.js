@@ -633,10 +633,12 @@ function sayLine(who, audio, text, gesture, alive) {
 }
 // ?character=rami shows a suspect, built and animated exactly like the doctor
 const profile = profileFor(new URLSearchParams(window.location.search).get('character'));
+// ?outfit=prison dresses a suspect in the striped convict's uniform (the jail scene's pictures)
+const outfit = new URLSearchParams(window.location.search).get('outfit');
 loader.load(
   new URL(`./assets/${profile.model}?v=${__MODEL_VERSION__}`, document.baseURI).href,
   (gltf) => {
-    rig = buildCharacter(gltf, profile);
+    rig = buildCharacter(gltf, profile, { outfit });
     const character = rig.root;
     character.traverse((node) => {
       if (node.isMesh && node.material?.map) node.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -651,7 +653,7 @@ loader.load(
     window.setTimeout(() => {
       if (pendingCutscene) { const data = pendingCutscene; pendingCutscene = null; lastCutsceneId = null; startCutscene(data); return; }
       if (pendingEvent) { runEvent(pendingEvent); pendingEvent = null; } else triggerGesture(currentGesture);
-    }, reducedMotion ? 0 : 1300);
+    }, reducedMotion || pendingCutscene ? 0 : 1300); // a film waiting to start goes at once
   },
   (event) => {
     if (event.total > 0) loadingText.textContent = `جارٍ استدعاء المشرف… ${Math.round((event.loaded / event.total) * 100)}%`;
@@ -715,6 +717,9 @@ const cutscenePlayer = createCutscenePlayer(stage, {
       playing: Boolean(src) && !a.paused && !a.ended, ended: a.ended };
   },
   speak: async (my, alive) => {
+    // the film's own closing line: the conversation lines played before it replaced the player's clip,
+    // so put his line back (otherwise he repeats the last thing he said in the conversation)
+    if (filmLine) { setDialogue(filmLine.text); setAudio(filmLine.audio); }
     assistant.classList.remove('cut-running'); // reveal the speech bubble for the doctor's line
     triggerGesture('think');
     if (!audioSrc) { await new Promise((r) => window.setTimeout(r, 5000)); return; }
@@ -724,10 +729,27 @@ const cutscenePlayer = createCutscenePlayer(stage, {
   },
 });
 
+/* A film never shows the doctor standing about first: a black curtain covers the stage from the moment a
+ * film is asked for until its first frame (while the 3D model loads). */
+const curtain = document.createElement('div');
+curtain.id = 'film-curtain';
+curtain.innerHTML = '<span>🎬</span>';
+curtain.hidden = true;
+stage.append(curtain);
+function filmWaiting(on) {
+  curtain.hidden = !on;
+  if (on) stage.classList.add('cutscene');
+}
+
+let filmLine = null; // the line the doctor says at the end of the film (the event's text + clip)
 function startCutscene(data) {
   if (!data || data.id === lastCutsceneId) return;
   lastCutsceneId = data.id;
+  filmLine = { text: dialogue, audio: audioSrc };
+  filmWaiting(true);
   if (!modelReady) { pendingCutscene = data; return; }
+  // lift the curtain once the film's own opening (title card / black card) covers the stage
+  window.setTimeout(() => { curtain.classList.add('lift'); window.setTimeout(() => { filmWaiting(false); curtain.classList.remove('lift'); }, 450); }, 1500);
   cutscenePlayer.play(data, (how) => {
     goToView('full', 1.2);
     toStreamlit('streamlit:setComponentValue', { value: { cutscene_done: data.id, how }, dataType: 'json' });
@@ -768,7 +790,7 @@ function receiveEvent(evt) {
   if (modelReady) runEvent(evt);
   else {
     setDialogue(evt.text); setAudio(evt.audio); currentGesture = evt.gesture || currentGesture;
-    if (evt.cutscene) pendingCutscene = evt.cutscene; else pendingEvent = evt;
+    if (evt.cutscene) { pendingCutscene = evt.cutscene; filmWaiting(true); } else pendingEvent = evt;
   }
 }
 
@@ -778,11 +800,14 @@ function toStreamlit(type, data = {}) { window.parent.postMessage({ isStreamlitM
 window.addEventListener('message', (message) => {
   if (message.data?.type !== 'streamlit:render') return;
   const args = message.data.args || {};
-  if (args.height) { document.documentElement.style.height = `${args.height}px`; toStreamlit('streamlit:setFrameHeight', { height: args.height }); }
+  document.body.classList.toggle('fill', Boolean(args.fill));
+  if (args.fill) { document.documentElement.style.height = '100%'; toStreamlit('streamlit:setFrameHeight', { height: args.height }); }
+  else if (args.height) { document.documentElement.style.height = `${args.height}px`; toStreamlit('streamlit:setFrameHeight', { height: args.height }); }
   autoplayWanted = args.autoplay !== false;
   const audio = /^assets\/audio\/[\w-]+\.mp3$/.test(args.audio || '') ? args.audio : '';
   if (!args.cutscene && cutscenePlayer.running) cutscenePlayer.stop(); // skipped from the Streamlit side
   if (args.cutscene && String(args.serial) === String(lastSerial) && args.cutscene.id !== lastCutsceneId) {
+    setDialogue(args.text); setAudio(audio); // his own line again (the last film's conversation replaced it)
     startCutscene(args.cutscene); // "replay the scene": same line, new cutscene id
     return;
   }

@@ -17,6 +17,7 @@ import streamlit.components.v1 as components
 from game import engine
 from game.script import SUSPECT_PROFILES
 from ui.jail import jail_data
+from ui.portraits import portrait_url
 
 REPORT_HTML = pathlib.Path(__file__).with_name("case_report.html")
 
@@ -41,7 +42,7 @@ def report_data(run: engine.LevelRun) -> dict:
     return {
         "case": {"id": lv["id"], "icon": lv["icon"], "title": lv["title"], "place": lv["place"], "time": lv["time"],
                  "story": lv["story"], "freq": f"{lv['freq_mhz']:,.0f} MHz", "dist": f"{lv['dist_km'] * 1000:.0f} m"},
-        "culprit": {"name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"], "photo": jail["bust"],
+        "culprit": {"name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"], "photo": portrait_url(run.culprit, "bust"),
                     "method": p["method"], "english": p["english"], "modus": p["modus"], "tell": p["tell"]},
         "clues": clues, "story": jail["story"], "sentence": jail["sentence"],
         "score": {"points": int(run.points), "stars": int(run.stars), "hint": bool(run.hint_used), "wrong": len(run.wrong),

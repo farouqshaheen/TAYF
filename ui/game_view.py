@@ -13,6 +13,7 @@ from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.case_map import render_case_map
 from ui.case_report import render_report
 from ui.desk import render_desk
+from ui.intro import exit_game
 from ui.jail import render_jail
 from ui.portraits import portrait_url
 from ui.theme import confetti_html, section
@@ -78,10 +79,10 @@ def stars_html(n: int, total: int = 3) -> str:
 
 # ---------------------------------------------------------------- pieces
 def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None, followup: str | None = None,
-            quiet: bool = False):
+            quiet: bool = False, fill: bool = False):
     # Stay silent while the title screen is on top (or when `quiet`); he speaks normally afterwards.
     return doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT,
-                        key="doctor_game", cutscene=cutscene, followup=followup,
+                        key="doctor_game", cutscene=cutscene, followup=followup, fill=fill,
                         autoplay=not (quiet or st.session_state.get("intro_active", False)))
 
 
@@ -160,6 +161,8 @@ def _lineup(run: engine.LevelRun) -> None:
 
 def _notebook(run: engine.LevelRun, df) -> None:
     done, total = len(run.unlocked), len(engine.CLUES)
+    with st.container(key="notebook_top"):  # the place the page returns to after a clue's signal is drawn
+        st.markdown('<span></span>', unsafe_allow_html=True)
     st.markdown(f'<div class="kicker">دفتر المحقق</div><h3 style="margin:.2rem 0 .6rem">مرّ على كل الأدلة 🔍 '
                 f'<span class="chip">{done}/{total}</span></h3>', unsafe_allow_html=True)
     if run.studied_all:
@@ -242,7 +245,13 @@ _TRACE_JS = """<script>
       scan.style.left = `${area.right - host.left}px`;
     });
     setTimeout(() => { scan.style.opacity = '0'; setTimeout(() => scan.remove(), 600);
-      layers.forEach((l) => { l.style.clipPath = ''; l.style.transition = ''; }); }, seconds * 1000 + 300);
+      layers.forEach((l) => { l.style.clipPath = ''; l.style.transition = ''; });
+      // the signal has played out: back up to the clues, ready for the next one
+      setTimeout(() => {
+        const top = doc.querySelector('.st-key-notebook_top') || doc.querySelector('[class*="st-key-unlock_"]');
+        if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 900);
+    }, seconds * 1000 + 300);
   }
   setTimeout(go, 150);
 })();
@@ -259,6 +268,35 @@ def _replay_story(kind: str) -> None:
     st.session_state["story_round"] = st.session_state.get("story_round", 0) + 1
     if kind == "finale":
         progress().finale_seen = False
+        st.session_state["finale_pending"] = True
+
+
+def _play_finale() -> None:
+    """The closing film: it plays every time the last case (8) is solved, whatever else is solved."""
+    run = _run()
+    if run is not None:
+        st.session_state[f"report_seen_{run.run_id}"] = True
+        st.session_state[f"arrest_seen_{run.run_id}"] = True
+    st.session_state["run"] = None
+    st.session_state["finale_pending"] = True
+    st.session_state["story_round"] = st.session_state.get("story_round", 0) + 1
+
+
+def _cut_full_css() -> None:
+    """A film takes the whole screen (the 3D viewer under it fills the window)."""
+    st.markdown(
+        """<style>
+          .st-key-cut_full { position: fixed !important; inset: 0; z-index: 999980; margin: 0 !important; padding: 0 !important;
+            gap: 0 !important; background: #04070d; animation: cut-in .4s ease-out both; }
+          .st-key-cut_full .stElementContainer:has(iframe), .st-key-cut_full iframe {
+            width: 100vw !important; height: 100vh !important; max-height: 100vh !important; }
+          .st-key-cut_full iframe { border: 0; display: block; }
+          .st-key-skip_cut, .st-key-skip_prologue, .st-key-skip_finale { position: fixed !important; left: -9999px; }
+          html, body { overflow: hidden !important; }
+          @keyframes cut-in { from { opacity: 0; } to { opacity: 1; } }
+        </style>""",
+        unsafe_allow_html=True,
+    )
 
 
 def _set_mode(campaign: bool) -> None:
@@ -370,12 +408,12 @@ def _report_fullscreen(run: engine.LevelRun) -> None:
     with st.container(key="report_full"):
         render_report(run)
         with st.container(key="report_btns"):
-            if nxt:
+            if run.level["id"] == LEVELS[-1]["id"]:
+                st.button("🎬 حلّيت القضية الأخيرة! شوف الخاتمة", key="report_finale", type="primary",
+                          on_click=_play_finale, width="stretch")
+            elif nxt:
                 title = next(lv["title"] for lv in LEVELS if lv["id"] == nxt)
                 st.button(f"▶ القضية التالية: {nxt} · {title}", key="report_next", type="primary", on_click=_report_next,
-                          width="stretch")
-            elif not prog.finale_seen:
-                st.button("🎬 حلّيت كل القضايا! شوف الخاتمة", key="report_finale", type="primary", on_click=_report_map,
                           width="stretch")
             st.button("🗺️ خريطة القضايا", key="report_map", on_click=_report_map, width="stretch")
             st.button("📋 النتيجة والأدلة", key="report_stay", on_click=_report_stay, width="stretch")
@@ -412,10 +450,10 @@ def _solved(run: engine.LevelRun) -> None:
         unsafe_allow_html=True,
     )
     st.write("")
-    if has_next:
+    if run.level["id"] == LEVELS[-1]["id"]:
+        st.button("🎬 شوف الخاتمة", key="to_finale", type="primary", on_click=_play_finale, width="stretch")
+    elif has_next:
         st.button(f"▶ القضية التالية: {nxt}", key="next", type="primary", on_click=_report_next, width="stretch")
-    elif progress().all_solved and not progress().finale_seen:
-        st.button("🎬 حلّيت القضية الأخيرة! شوف الخاتمة", key="to_finale", type="primary", on_click=_to_map, width="stretch")
     else:
         st.button("🗺️ خريطة القضايا", key="map_after_win", on_click=_to_map, type="primary", width="stretch")
 
@@ -458,8 +496,8 @@ def _cutscene_side(run: engine.LevelRun, payload: dict) -> None:
 STORY = {
     "prologue": ("game_welcome", "wave", "🎬 الحكاية", "قبل ما تبلّش",
                  "شو صاير بالجامعة؟ ومين الدكتور محمد رسمي؟ تابع المشهد، وبآخره الدكتور بيسلّمك القضايا."),
-    "finale": ("campaign_won", "celebrate", "🏆 الخاتمة", "كل القضايا انحلّت",
-               "الجناة الأربعة انمسكوا والشبكة رجعت. شوف شو صار بعدها بمكتب الدكتور."),
+    "finale": ("campaign_won", "celebrate", "🏆 الخاتمة", "القضية الأخيرة انحلّت",
+               "الشبكة رجعت. شوف شو صار بعدها بمكتب الدكتور."),
 }
 
 
@@ -467,22 +505,70 @@ def _story_done(kind: str) -> None:
     st.session_state[f"story_{kind}_seen"] = True
     if kind == "finale":
         progress().finale_seen = True
+        st.session_state.pop("finale_pending", None)
+        st.session_state["thanks"] = True  # the closing film ends on «thanks for playing»
+
+
+def _thanks_map() -> None:
+    st.session_state.pop("thanks", None)
+
+
+def _thanks_exit() -> None:
+    st.session_state.pop("thanks", None)
+    exit_game()
+
+
+def _thanks() -> None:
+    """After the closing film: a short «thanks for playing» card. Back to the map, or exit the game."""
+    prog = progress()
+    title, icon = engine.rank_for(prog.total_stars)
+    st.markdown(
+        f"""<style>
+          .st-key-thanks_full {{ position: fixed !important; inset: 0; z-index: 999980; margin: 0 !important; padding: 0 !important;
+            display: flex !important; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at 50% 40%, #16223a 0%, #04070d 70%); animation: cut-in .6s ease-out both; }}
+          .st-key-thanks_full > div, .st-key-thanks_full .stVerticalBlock {{ align-items: center !important; }}
+          .st-key-thanks_card {{ margin: 0 auto !important; width: min(560px, 92vw); padding: 34px 34px 26px !important; border-radius: 22px; text-align: center;
+            background: linear-gradient(160deg, rgba(20,30,52,.95), rgba(8,13,24,.97)); border: 1px solid rgba(242,196,109,.35);
+            box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(242,196,109,.08); animation: thanks-up .7s cubic-bezier(.2,.9,.3,1.2) both; }}
+          .st-key-thanks_card .ty-k {{ color: var(--gold); letter-spacing: .3em; font-size: .78rem; font-weight: 700; }}
+          .st-key-thanks_card .ty-t {{ font-family: 'Reem Kufi', sans-serif; font-size: clamp(2rem, 5vw, 2.8rem); color: #fff; margin: .3rem 0;
+            text-shadow: 0 0 30px rgba(242,196,109,.35); }}
+          .st-key-thanks_card .ty-e {{ font-family: 'Orbitron', 'IBM Plex Sans Arabic', sans-serif; letter-spacing: .18em; color: var(--teal);
+            font-size: .9rem; direction: ltr; }}
+          .st-key-thanks_card .ty-s {{ display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 18px 0 6px; }}
+          .st-key-thanks_card .ty-s span {{ padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1);
+            background: rgba(255,255,255,.04); color: var(--soft); font-size: .85rem; }}
+          .st-key-thanks_card .ty-s b {{ color: var(--text); }}
+          html, body {{ overflow: hidden !important; }}
+          @keyframes cut-in {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+          @keyframes thanks-up {{ from {{ opacity: 0; transform: translateY(24px) scale(.96); }} to {{ opacity: 1; transform: none; }} }}
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    with st.container(key="thanks_full"), st.container(key="thanks_card"):
+        st.markdown(
+            f"""<div class="ty-k">TAYF · طيف</div><div class="ty-t">شكراً إنك لعبت! 🎬</div>
+            <div class="ty-e">THANKS FOR PLAYING</div>
+            <p class="lead" style="margin-top:12px">الشبكة رجعت، والدكتور محمد رسمي مديون إلك يا محقق.</p>
+            <div class="ty-s"><span>⭐ <b>{prog.total_stars}/{engine.MAX_STARS}</b></span>
+            <span>🗂️ <b>{prog.solved}/{len(LEVELS)}</b> قضايا</span><span>{icon} <b>{title}</b></span></div>""",
+            unsafe_allow_html=True,
+        )
+        c1, c2 = st.columns(2)
+        c1.button("🗺️ ارجع للخريطة", key="thanks_map", type="primary", on_click=_thanks_map, width="stretch")
+        c2.button("⏻ اطلع من اللعبة", key="thanks_exit", on_click=_thanks_exit, width="stretch")
 
 
 def _story_film(kind: str) -> None:
     """The opening film (once a session, after START) or the closing film (every case solved)."""
     line_key, gesture, kicker, title, lead = STORY[kind]
-    payload = story_payload(kind, f"story-{st.session_state.setdefault('story_round', 0)}")
-    left, right = st.columns([2.6, 1], gap="medium")
-    with left:
-        value = _doctor(LINES[line_key], line_key, gesture, f"story-{kind}", cutscene=payload)
-    with right:
-        st.markdown(f'''<div class="casefile" style="min-height:0"><div class="icon">{payload["icon"]}</div>
-              <div class="kicker">{kicker}</div><h2>{escape(title)}</h2><p class="lead">{escape(lead)}</p></div>''',
-                    unsafe_allow_html=True)
-        st.write("")
-        st.button("⏭ تخطّي المشهد" if kind == "prologue" else "⏭ تخطّي وارجع للخريطة", key=f"skip_{kind}",
-                  on_click=_story_done, args=(kind,), type="primary", width="stretch")
+    rnd = st.session_state.setdefault("story_round", 0)
+    payload = story_payload(kind, f"story-{rnd}")
+    _cut_full_css()
+    with st.container(key="cut_full"):  # the film fills the screen; its own ⏭ button skips it
+        value = _doctor(LINES[line_key], line_key, gesture, f"story-{kind}-{rnd}", cutscene=payload, fill=True)
+    st.button("skip", key=f"skip_{kind}", on_click=_story_done, args=(kind,))  # off screen: for tests
     if isinstance(value, dict) and value.get("cutscene_done") == payload["id"]:
         _story_done(kind)
         st.rerun()
@@ -498,8 +584,10 @@ def render_game() -> None:
         prog = progress()
         if not st.session_state.get("intro_active") and not st.session_state.get("story_prologue_seen"):
             _story_film("prologue")
-        elif prog.all_solved and not prog.finale_seen:
+        elif st.session_state.get("finale_pending"):
             _story_film("finale")
+        elif st.session_state.get("thanks"):
+            _thanks()
         else:
             _level_map()
         return
@@ -509,11 +597,10 @@ def render_game() -> None:
     ev = run.event
     if run.status == "cutscene":
         payload = cutscene_payload(run.level["id"], f"{run.run_id}-{st.session_state.get('cut_round', 0)}")
-        left, right = st.columns([2.6, 1], gap="medium")
-        with left:
-            value = _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload)
-        with right:
-            _cutscene_side(run, payload)
+        _cut_full_css()
+        with st.container(key="cut_full"):  # the level's film fills the screen; its own ⏭ button skips it
+            value = _doctor(ev.text, ev.key, ev.gesture, ev.serial, cutscene=payload, fill=True)
+        st.button("skip", key="skip_cut", on_click=_skip_cutscene)  # off screen: for tests
         if isinstance(value, dict) and value.get("cutscene_done") == payload["id"] and run.status == "cutscene":
             engine.finish_cutscene(run)
             st.rerun()

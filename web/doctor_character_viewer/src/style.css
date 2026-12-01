@@ -378,3 +378,24 @@ button { font: inherit; }
 #cut-ui[data-look='call'] #cut-loc, #cut-ui[data-look='news'] #cut-loc { top: 78px; }
 /* the news ticker owns the bottom strip: subtitles sit above it */
 #cut-ui[data-look='news'] #cut-sub { bottom: 64px; }
+
+/* ---------- full-screen films (Streamlit `fill`): the picture takes the whole window ---------- */
+body.fill #assistant { gap: 0; }
+body.fill #stage { border: 0; border-radius: 0; }
+body.fill #speech-bubble { position: absolute; z-index: 30; left: 50%; bottom: 74px; transform: translateX(-50%);
+  width: min(920px, 88%); min-height: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+body.fill #speech-bubble::before { display: none; }
+body.fill #speech-text { font-size: clamp(14px, 1.5vw, 18px); }
+body.fill #assistant.cut-running #speech-bubble { display: none; }
+/* the film keeps its 16:9 frame, as large as the window allows, centred with cinema bars */
+body.fill { background: #000; }
+body.fill #assistant { justify-content: center; }
+body.fill #stage.cutscene { max-width: calc(100vh * 16 / 9); border-radius: 0; box-shadow: none; }
+
+/* the black curtain before a film starts (no glimpse of the doctor standing about) */
+#film-curtain { position: absolute; inset: 0; z-index: 60; background: #000; display: flex; align-items: center; justify-content: center; }
+#film-curtain[hidden] { display: none; }
+#film-curtain { transition: opacity .45s; }
+#film-curtain.lift { opacity: 0; }
+#film-curtain span { font-size: 34px; opacity: .5; animation: curtain-pulse 1.2s ease-in-out infinite; }
+@keyframes curtain-pulse { 50% { opacity: .15; } }

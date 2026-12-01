@@ -26,8 +26,10 @@ def jail_data(run: engine.LevelRun) -> dict:
         story = story.removeprefix(opener).strip()
     return {"level": run.level["id"], "name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"],
             "method": p["method"], "english": p["english"], "story": story, "sentence": SENTENCES[run.culprit],
-            "key": run.culprit, "full": portrait_url(run.culprit, "full"),
-            "bust": portrait_url(run.culprit, "bust")}
+            "key": run.culprit,
+            # in the cell they wear the striped prison uniform (tools/render_character_portraits.py: *_jail_*)
+            "full": portrait_url(run.culprit, "jail_full") or portrait_url(run.culprit, "full"),
+            "bust": portrait_url(run.culprit, "jail_bust") or portrait_url(run.culprit, "bust")}
 
 
 def render_jail(run: engine.LevelRun, height: int = JAIL_HEIGHT, still: bool = False) -> None:

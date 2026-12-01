@@ -33,7 +33,7 @@ def audio_path(line_key: str) -> str:
 
 def doctor_stage(*, text: str, line_key: str, gesture: str, serial: int | str,
                  height: int = 560, autoplay: bool = True, key: str = "doctor",
-                 cutscene: dict | None = None, followup: str | None = None):
+                 cutscene: dict | None = None, followup: str | None = None, fill: bool = False):
     """Render (or update) the doctor. A new ``serial`` makes him speak again.
 
     With ``cutscene`` the viewer plays the level's cinematic first and speaks ``text`` at its end.
@@ -45,6 +45,7 @@ def doctor_stage(*, text: str, line_key: str, gesture: str, serial: int | str,
         gesture=gesture,
         serial=str(serial),
         height=int(height),
+        fill=bool(fill),  # fill the whole frame (a full-screen film) instead of `height` pixels
         autoplay=bool(autoplay),
         cutscene=cutscene,
         # `followup`: a line key he says 3 s after this line's audio ends

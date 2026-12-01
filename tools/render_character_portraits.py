@@ -44,15 +44,18 @@ def main() -> None:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="msedge", headless=True, args=["--use-angle=default", "--ignore-gpu-blocklist"])
             page = browser.new_page(viewport={"width": 900, "height": 700})
-            for key in keys:
-                page.goto(f"http://127.0.0.1:{port}/?character={key}")
+            jobs = [(key, "", "") for key in keys]
+            # the jail scene: the same suspects in the striped prison uniform (<key>_jail_bust / _jail_full)
+            jobs += [(key, "&outfit=prison", "jail_") for key in keys if key != "doctor"]
+            for key, extra, prefix in jobs:
+                page.goto(f"http://127.0.0.1:{port}/?character={key}{extra}")
                 page.wait_for_function("window.__tayfDoctor && window.__tayfDoctor.loaded", timeout=60_000)
                 page.wait_for_timeout(800)
                 for kind, size in (("bust", (640, 800)), ("full", (600, 1100))):
                     data = page.evaluate(
                         "([kind, w, h]) => window.__tayfDoctor.portrait({kind, width: w, height: h})",
                         [kind, *size])
-                    path = OUT / f"{key}_{kind}.png"
+                    path = OUT / f"{key}_{prefix}{kind}.png"
                     path.write_bytes(base64.b64decode(data.split(",", 1)[1]))
                     print(f"{key}: {path.relative_to(ROOT)}", flush=True)
             browser.close()

@@ -694,6 +694,7 @@
   setInterval(() => { $('#snd').classList.toggle('on', soundOn && !done && (!A || A.state !== 'running')); }, 400);
   requestAnimationFrame(frame);
   if (START_AT === 'menu') { screen = 'intro'; toMenu(true); }
+  else if (START_AT === 'bye') { screen = 'intro'; toMenu(true); AMB.on = false; setScreen('bye'); }
   else startIntro();
   window.__tayfIntro = { get screen() { return screen; }, act, toMenu: () => toMenu(true), startIntro };
 })();

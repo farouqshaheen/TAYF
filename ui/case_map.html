@@ -270,7 +270,7 @@
   $('#mode-note').textContent = free ? 'العب أي قضية بأي ترتيب' : 'كل قضية بتفتح اللي بعدها';
   $('#b-pro').onclick = () => press('replay_prologue');
   const fin = $('#b-fin');
-  if (allDone) fin.onclick = () => press('replay_finale'); else { fin.disabled = true; fin.textContent = '🔒 الخاتمة بعد ما تحلّ الكل'; fin.style.opacity = .5; }
+  if (M.finaleOpen) fin.onclick = () => press('replay_finale'); else { fin.disabled = true; fin.textContent = '🔒 الخاتمة بعد القضية 8'; fin.style.opacity = .5; }
   $('#b-menu').onclick = () => press('open_menu');
   $('#b-lab').onclick = () => { const b = [...window.parent.document.querySelectorAll('.st-key-mode button')].find((x) => x.textContent.includes('المختبر')); b?.click(); };
 

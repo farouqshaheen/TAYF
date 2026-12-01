@@ -21,13 +21,14 @@ export const PROFILES = {
     newSleeves: true,
   },
   rami: {
+    // Microsoft Rocketbox Male_Adult_17 (MIT), converted by tools/convert_rocketbox.py
     key: 'rami',
     name: 'رامي',
     model: 'characters/rami.glb',
     height: 1.78,
     headScale: 1,
-    skin: 0xc8916c,
-    cuff: 0x2b2b31,          // the hoodie's ribbed cuff
+    skin: 0x7d5136,          // matched to his face texture (Rocketbox Male_Adult_17)
+    cuff: 0x1d2a6e,          // the hoodie's blue cuff
     badge: null,
     matte: true,             // the generated model's material is not metal
     shoulderBlend: false,    // its weights (tools/blender_rig_suspect.py) already move the shoulder with the arm
@@ -36,13 +37,14 @@ export const PROFILES = {
     newSleeves: false,
   },
   abu_salim: {
+    // Microsoft Rocketbox Construction_Male_02 (MIT), hard hat removed, grey hair and moustache painted on
     key: 'abu_salim',
     name: 'أبو سليم',
     model: 'characters/abu_salim.glb',
     height: 1.72,
     headScale: 1,
-    skin: 0xb98563,
-    cuff: 0x1f2a44,          // navy coverall cuff
+    skin: 0x8f5c3e,          // matched to his (warmed) face texture
+    cuff: 0x1e4c9c,          // the blue work jacket's cuff
     badge: null,
     matte: true,             // the generated model's material is not metal
     shoulderBlend: false,
@@ -51,13 +53,14 @@ export const PROFILES = {
     newSleeves: false,
   },
   walid: {
+    // Microsoft Rocketbox Business_Male_05 (MIT), blazer recoloured mustard (tools/convert_rocketbox.py --mustard-blazer)
     key: 'walid',
     name: 'وليد',
     model: 'characters/walid.glb',
     height: 1.8,
     headScale: 1,
-    skin: 0xc28d68,
-    cuff: 0xd9a21b,          // mustard blazer cuff
+    skin: 0x74492e,          // matched to his face texture
+    cuff: 0xeeeeee,          // the white shirt cuff under the blazer
     badge: null,
     matte: true,             // the generated model's material is not metal
     shoulderBlend: false,
@@ -66,13 +69,14 @@ export const PROFILES = {
     newSleeves: false,
   },
   firas: {
+    // Microsoft Rocketbox Construction_Male_07 (MIT), converted by tools/convert_rocketbox.py
     key: 'firas',
     name: 'م. فراس',
     model: 'characters/firas.glb',
     height: 1.82,
     headScale: 1,
-    skin: 0xb5825f,
-    cuff: 0x9aa7b4,          // rolled grey work shirt
+    skin: 0x7f4a2e,          // matched to his face texture
+    cuff: 0x1f4f9a,          // the blue work shirt under the safety vest
     badge: null,
     matte: true,             // the generated model's material is not metal
     shoulderBlend: false,

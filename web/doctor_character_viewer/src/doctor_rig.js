@@ -262,7 +262,35 @@ export function buildDoctor(gltf) {
 
 /** Any character made like the doctor (same 23 Mixamo bones). `profile` (characters.js) only says what is
  *  different about this model: height, colours, and which repairs its scan needs. */
-export function buildCharacter(gltf, profile = PROFILES.doctor) {
+/* ---------------- the prison uniform (the jail scene): black-and-white horizontal stripes ----------------
+ * Drawn in the shader from the bind-pose height of each point (the suspects' GLBs are 1.0 tall), so the
+ * stripes run round the body and down the sleeves like a real convict's uniform. The cloth texture is kept
+ * as light and shade, the shoes stay as they are, and work hats come off. */
+const PRISON_STRIPES = 15.0;
+function prisonUniform(material) {
+  const m = material.clone();
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vPrisonY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPrisonY = position.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vPrisonY;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          float band = smoothstep(0.46, 0.54, abs(fract(vPrisonY * ${PRISON_STRIPES.toFixed(1)}) * 2.0 - 1.0));
+          vec3 cloth = mix(vec3(0.035), vec3(0.86), band) * (0.72 + 0.6 * lum);
+          float shoes = 1.0 - smoothstep(0.05, 0.058, vPrisonY);
+          diffuseColor.rgb = mix(cloth, diffuseColor.rgb, shoes);
+        }`);
+  };
+  m.customProgramCacheKey = () => 'tayf-prison';
+  return m;
+}
+
+export function buildCharacter(gltf, profile = PROFILES.doctor, { outfit = null } = {}) {
+  const prison = outfit === 'prison' && profile.key !== 'doctor';
+  if (prison) profile = { ...profile, cuff: 0x0e0e0e };
   const mats = {
     skin: new THREE.MeshPhysicalMaterial({ color: profile.skin, roughness: 0.6, sheen: 0.25, sheenColor: new THREE.Color(0xffc9a8) }),
     nail: new THREE.MeshStandardMaterial({ color: 0xdcaa90, roughness: 0.3 }),
@@ -282,6 +310,11 @@ export function buildCharacter(gltf, profile = PROFILES.doctor) {
     if (node.material) node.material.envMapIntensity = 0.9;
     // generated models often leave metalness unset, and glTF's default is 1 (metal): cloth and skin are matte
     if (node.material && profile.matte) { node.material.metalness = 0; node.material.roughness = 0.82; }
+    if (prison && node.material) {
+      const name = (node.material.name || '').toLowerCase();
+      if (name.includes('helmet')) node.visible = false;           // no hard hat in a cell
+      else if (!name.includes('head')) node.material = prisonUniform(node.material);
+    }
     if (node.isSkinnedMesh && !skinned) skinned = node;
   });
   const bones = {};

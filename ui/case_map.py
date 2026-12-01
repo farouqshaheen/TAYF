@@ -49,7 +49,7 @@ def map_data(prog: engine.Progress, travel_from: int | None, target: int | None,
                        "story": lv["story"], "diff": diff, "dot": dot, "stars": prog.stars.get(lv["id"], 0), "state": state})
     title, icon = engine.rank_for(prog.total_stars)
     return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt),
-            "mode": "campaign" if prog.campaign else "free", "solved": prog.solved, "total": len(LEVELS),
+            "mode": "campaign" if prog.campaign else "free", "finaleOpen": LEVELS[-1]["id"] in prog.stars, "solved": prog.solved, "total": len(LEVELS),
             "stars": prog.total_stars, "maxStars": engine.MAX_STARS, "rank": f"{icon} {title}"}
 
 
@@ -69,4 +69,5 @@ def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on
             st.button("free", key="btn_mode_free", on_click=on_mode, args=(False,))
             st.button("campaign", key="btn_mode_campaign", on_click=on_mode, args=(True,))
             st.button("prologue", key="replay_prologue", on_click=on_replay, args=("prologue",))
-            st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",), disabled=not prog.all_solved)
+            st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",),
+                      disabled=LEVELS[-1]["id"] not in prog.stars)

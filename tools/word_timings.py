@@ -29,7 +29,7 @@ AUDIO = ROOT / "static" / "doctor_character" / "assets" / "audio"
 OUT = AUDIO / "timings.json"
 RATE = 16000
 HOP = 0.01                      # seconds per loudness frame
-MIN_PAUSE = 0.16                # a quieter stretch at least this long is a pause
+MIN_PAUSE = 0.15                # a quieter stretch at least this long is a pause
 PHRASE_END = re.compile(r"[،,.!?؟…:؛]+[\"”»]*$")
 HARAKAT = re.compile(r"[ً-ْـ]")
 
@@ -52,7 +52,7 @@ def loudness(path: pathlib.Path) -> np.ndarray:
 def voiced_mask(rms: np.ndarray) -> np.ndarray:
     db = 20 * np.log10(rms)
     floor, peak = np.percentile(db, 8), np.percentile(db, 97)
-    voiced = db > floor + 0.3 * (peak - floor)          # well above the room tone
+    voiced = db > floor + 0.2 * (peak - floor)          # above the room tone (quiet endings count as speech)
     # bridge tiny dips inside words (< 80 ms), drop tiny blips (< 40 ms)
     v = voiced.copy()
     for value, longest in ((False, 8), (True, 4)):
@@ -95,47 +95,77 @@ def weight(word: str) -> float:
     return max(1, letters) + 1.2      # +1.2: every word costs a little onset time, short ones included
 
 
-def align(text: str, rms: np.ndarray) -> list[float]:
-    words = text.split()
-    v = voiced_mask(rms)
+def runs(v: np.ndarray) -> list[tuple[int, int]]:
+    """Stretches of speech (frame ranges), split at real pauses (>= MIN_PAUSE)."""
     idx = np.flatnonzero(v)
-    if not len(idx) or not words:
+    if not len(idx):
+        return []
+    out, a = [], idx[0]
+    for g0, g1 in pauses(v):
+        out.append((a, g0))
+        a = g1
+    out.append((a, idx[-1] + 1))
+    return [r for r in out if r[1] - r[0] >= 4] or out
+
+
+def align(text: str, rms: np.ndarray) -> list[float]:
+    """Word start times: words are grouped onto the stretches of speech between pauses by dynamic programming.
+
+    Each group of consecutive words takes one or more consecutive stretches; the best grouping is the one whose
+    stretches last as long as their words should (by letters, at this clip's own speaking rate), preferring to
+    pause where the script has punctuation. Inside a group, words share its spoken frames by length.
+    """
+    words = text.split()
+    if not words:
+        return []
+    v = voiced_mask(rms)
+    R = runs(v)
+    if not R:
         return [0.0] * len(words)
-    cum = np.cumsum(v)                       # voiced frames up to each frame
-    total_voiced = cum[-1]
-
-    def frame_at_voiced(k: float) -> int:     # the frame where k voiced frames have passed
-        return int(np.searchsorted(cum, max(1, min(total_voiced, k))))
-
     w = np.array([weight(x) for x in words])
-    share = np.cumsum(w) / w.sum()           # expected voiced progress at the END of each word
-    # phrase boundaries: after words that end with punctuation (not the last word)
-    cuts = [i for i, x in enumerate(words[:-1]) if PHRASE_END.search(x)]
-    gaps = pauses(v)
-    # snap each boundary to a real pause: the pause whose voiced position is nearest the expected one
-    anchors = [(-1, 0.0)]                    # (word index the phrase ends at, voiced frames spoken by then)
-    used = set()
-    for c in cuts:
-        expect = share[c] * total_voiced
-        best, best_d = None, None
-        for g, (a, b) in enumerate(gaps):
-            if g in used:
-                continue
-            d = abs(cum[a] - expect)
-            if best_d is None or d < best_d:
-                best, best_d = g, d
-        if best is not None and best_d < 0.35 * total_voiced and cum[gaps[best][0]] > anchors[-1][1]:
-            used.add(best)
-            anchors.append((c, float(cum[gaps[best][0]])))
-    anchors.append((len(words) - 1, float(total_voiced)))
+    dur = np.array([b - a for a, b in R], dtype=float)
+    rate = dur.sum() / w.sum()                       # frames per weight unit
+    cw = np.r_[0, np.cumsum(w)]
+    cd = np.r_[0, np.cumsum(dur)]
+    punct = [bool(PHRASE_END.search(x)) for x in words]
+    W, N = len(words), len(R)
+    INF = float("inf")
+    best = np.full((W + 1, N + 1), INF)
+    back = {}
+    best[0, 0] = 0.0
+    for i in range(1, W + 1):            # words[:i] placed
+        for j in range(1, N + 1):        # runs[:j] used
+            for a in range(max(0, i - 12), i):
+                for b in range(max(0, j - 6), j):
+                    if best[a, b] == INF:
+                        continue
+                    expect = (cw[i] - cw[a]) * rate
+                    actual = cd[j] - cd[b]
+                    c = (i - a) * np.log(actual / expect) ** 2
+                    c += 0.35 * (j - b - 1) / (i - a)            # a stretch boundary inside the group
+                    if i < W:
+                        c += -0.25 if punct[i - 1] else 0.25     # a pause should follow punctuation
+                    total = best[a, b] + c
+                    if total < best[i, j]:
+                        best[i, j] = total
+                        back[(i, j)] = (a, b)
+    groups, i, j = [], W, N
+    if best[W, N] == INF:                # fewer words than stretches can't happen often; fall back to one group
+        groups = [(0, W, 0, N)]
+    else:
+        while i > 0:
+            a, b = back[(i, j)]
+            groups.append((a, i, b, j))
+            i, j = a, b
+        groups.reverse()
     starts: list[float] = []
-    for (i0, v0), (i1, v1) in zip(anchors, anchors[1:]):
-        seg = w[i0 + 1:i1 + 1]
-        acc = v0
-        for x in seg:
-            f = frame_at_voiced(acc + 1)
-            starts.append(round(f * HOP, 2))
-            acc += (v1 - v0) * x / seg.sum()
+    for a, i, b, j in groups:
+        frames = np.concatenate([np.arange(*R[k]) for k in range(b, j)])
+        acc = 0.0
+        total = w[a:i].sum()
+        for x in w[a:i]:
+            starts.append(round(float(frames[min(len(frames) - 1, int(acc / total * len(frames)))]) * HOP, 2))
+            acc += x
     return starts
 
 
