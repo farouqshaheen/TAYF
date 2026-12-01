@@ -63,6 +63,8 @@ STYLES = {
     "campaign_won": "proud and delighted, celebratory",
     "lab_welcome": "warm and welcoming",
     "lab_verdict": "confident and clear, announcing a verdict",
+    "lessons_first": "warm but firm, a professor advising his detective before the work starts",
+    "lesson": "calm, clear and friendly, a teacher explaining step by step to a student, unhurried",
 }
 
 

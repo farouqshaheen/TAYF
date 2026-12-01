@@ -776,5 +776,71 @@
   "verified": false,
   "attempt": 1,
   "seconds": 6.89
+ },
+ "lessons_first": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-tts",
+  "text": "يا محقق، قبل ما تبلّش التحقيق لازم تكون فاهم الظواهر الأربعة: الفقد بالمسار، والتداخل، والخفوت السريع، والخفوت البطيء. فوت على دروس الإشارة أول، وبعدها الأدلة رح تحكيلك كل إشي.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 14.42
+ },
+ "lesson_path_loss_1": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-tts",
+  "text": "الراوتر بيبعث الإشارة بكل الاتجاهات، زي الحجر لما يوقع بالمي: موجة على شكل كرة بتكبر وبتكبر.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 8.78
+ },
+ "lesson_path_loss_2": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-tts",
+  "text": "نفس الطاقة لازم تتوزّع على سطح كرة، مساحته أربعة باي دي تربيع. يعني كل ما تبعد، كل متر مربع بياخد طاقة أقل.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 9.78
+ },
+ "lesson_path_loss_3": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "هاي معادلة فريس للفضاء الحر: الإشارة اللي بتوصل بتنقص مع مربع المسافة، وكمان مع مربع التردد. وبالديسيبل بتصير جمع بسيط.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 12.98
+ },
+ "lesson_path_loss_4": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-lite-tts",
+  "text": "جرّب بنفسك وحرّك المسافة. كل ما تضاعف المسافة، الإشارة بتخسر ستة ديسيبل. وهيك أبو سليم لما بعّد الراوتر، الإشارة نزلت مرة وحدة.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 24.53
+ },
+ "lesson_path_loss_5": {
+  "engine": "gemini",
+  "voice": "professor_firm",
+  "model": "gemini-3.8-flash-tts",
+  "text": "وبالأدلة: قوة الإشارة وجودتها نزلوا مع بعض بقفزة وحدة، والضوضاء ما تغيرت. هاي بصمة الفقد بالمسار.",
+  "score": null,
+  "heard": "",
+  "verified": false,
+  "attempt": 1,
+  "seconds": 20.16
  }
 }

@@ -13,7 +13,7 @@ from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.case_map import render_case_map
 from ui.case_report import render_report
 from ui.desk import render_desk
-from ui.lessons import lesson_for_suspect, open_lesson, render_lesson
+from ui.lessons import lesson_for_suspect, open_lesson, render_lesson, skip_lessons
 from ui.intro import exit_game
 from ui.jail import render_jail
 from ui.portraits import portrait_url
@@ -317,6 +317,7 @@ def _level_map() -> None:
     if target and not prog.is_unlocked(target):
         target = prog.next_level
     render_case_map(prog, _play, on_mode=_set_mode, on_replay=_replay_story, on_lessons=lambda: open_lesson("path_loss"),
+                    on_lessons_skip=skip_lessons, lessons_seen=bool(st.session_state.get("lessons_seen")),
                     travel_from=travel, target=target,
                     auto=bool(auto_to and travel))
 

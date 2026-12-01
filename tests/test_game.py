@@ -152,7 +152,17 @@ def test_every_line_has_a_gesture_and_an_audio_clip():
     for key in LINES:
         assert gesture_for(key) in {"wave", "think", "explain", "shake", "celebrate", "present"}
         path = os.path.join(AUDIO_DIR, f"{key}.mp3")
+        if key.startswith("lesson_") and not os.path.isfile(path):
+            continue  # a lesson step not recorded yet is typed out on screen (ui/lessons.html); the game's lines are not optional
         assert os.path.isfile(path) and os.path.getsize(path) > 2000, key
+
+
+def test_lessons_have_five_steps_each():
+    from ui.lessons import TOPICS, lesson_lines
+    lines = lesson_lines()
+    assert set(lines) == set(TOPICS)
+    assert all(len(lines[t]) == 5 for t in TOPICS)
+    assert "lessons_first" in LINES
 
 
 def test_suspects_are_named_people():

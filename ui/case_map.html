@@ -40,6 +40,30 @@
   .seg button { font:700 12.5px 'IBM Plex Sans Arabic',sans-serif; color:var(--muted); background:none; border:0; padding:7px 12px; border-radius:9px; cursor:pointer; }
   .seg button.on { color:#1a1206; background:linear-gradient(135deg,#ffe3a3,var(--gold) 40%,var(--gold2)); }
   .mode-note { margin-top:6px; font-size:11.5px; color:var(--muted); text-align:left; }
+  /* the doctor sends the detective to the lessons before the first case */
+  #coach { position:absolute; z-index:10; top:118px; left:20px; width:min(470px, 60%); display:flex; gap:12px; align-items:flex-start;
+    padding:14px; border-radius:16px; background:linear-gradient(150deg, rgba(14,35,47,.97), rgba(8,15,27,.98));
+    border:1px solid rgba(61,219,196,.5); box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 40px rgba(61,219,196,.12);
+    opacity:0; transform:translateY(-10px) scale(.97); transition:opacity .45s, transform .45s; pointer-events:none; }
+  #coach.show { opacity:1; transform:none; pointer-events:auto; }
+  #coach.nudge { animation:nudge .5s ease 2; }
+  @keyframes nudge { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+  #coach img { width:62px; height:62px; border-radius:50%; object-fit:cover; object-position:50% 18%; border:2px solid var(--teal); flex:0 0 auto; background:#0c1424; }
+  #coach img.talking { box-shadow:0 0 0 3px rgba(61,219,196,.5), 0 0 24px rgba(61,219,196,.5); }
+  #coach .who { color:var(--teal); font-size:12px; font-weight:700; }
+  #coach p { margin:4px 0 10px; font-size:14.5px; line-height:1.85; color:var(--text); }
+  #coach p .w { opacity:.12; transition:opacity .15s; } #coach p .w.on { opacity:1; }
+  #coach .acts { display:flex; gap:8px; flex-wrap:wrap; }
+  #coach .acts button { font:700 13px 'IBM Plex Sans Arabic',sans-serif; border-radius:10px; padding:8px 12px; cursor:pointer; border:0; }
+  #coach .go { color:#1a1206; background:linear-gradient(135deg,#ffe3a3,var(--gold) 40%,var(--gold2)); }
+  #coach .skip { color:var(--soft); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14) !important; }
+  #coach .hear { color:#062a26; background:var(--teal); }
+  #point { position:absolute; z-index:11; font-size:30px; pointer-events:none; opacity:0; transition:opacity .4s; filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+  #point.show { opacity:1; animation:point 0.9s ease-in-out infinite; }
+  @keyframes point { 50% { transform:translate(-6px, -8px); } }
+  .ctl button.hot { color:#1a1206; background:linear-gradient(135deg,#ffe3a3,var(--gold) 40%,var(--gold2)); border-color:transparent;
+    animation:hot 1.2s ease-in-out infinite; }
+  @keyframes hot { 50% { box-shadow:0 0 0 6px rgba(242,196,109,.25); } }
   #count { display:block; margin-top:10px; font-size:14px; color:var(--soft); }
   #banner.show button { pointer-events:auto; margin-top:12px; font:600 13px 'IBM Plex Sans Arabic',sans-serif; color:var(--soft); background:rgba(6,10,19,.8);
     border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:7px 14px; cursor:pointer; }
@@ -134,6 +158,10 @@
   </div>
   <div id="banner"><small id="bn-k">CASE UNLOCKED</small><b id="bn-t"></b><span id="bn-s"></span><span id="count"></span><button id="bn-stay" hidden>✋ خليني بالخريطة</button></div>
   <div id="card"></div>
+  <div id="coach"><img id="coach-img" alt="د. محمد"><div><div class="who">د. محمد رسمي</div><p id="coach-say"></p>
+    <div class="acts"><button class="go" id="coach-go">📚 افتح دروس الإشارة</button><button class="hear" id="coach-hear">🔊 اسمع</button>
+    <button class="skip" id="coach-skip">بعرفهم، خليني أحقق</button></div></div></div>
+  <div id="point">👉</div>
 </div>
 <script>
 /*__MAP__*/
@@ -261,6 +289,7 @@
   const press = (key) => { const b = window.parent.document.querySelector(`.st-key-${key} button`); if (b && !b.disabled) { b.click(); return true; } return false; };
   function play(lv) {
     if (lv.state === 'locked') return;
+    if (!M.lessonsSeen) { coach(true); return; }   // the lessons come first
     press(`btn_play_${lv.id}`);
   }
   const free = M.mode !== 'campaign';
@@ -273,6 +302,49 @@
   if (M.finaleOpen) fin.onclick = () => press('replay_finale'); else { fin.disabled = true; fin.textContent = '🔒 الخاتمة بعد القضية 8'; fin.style.opacity = .5; }
   $('#b-menu').onclick = () => press('open_menu');
   $('#b-learn').onclick = () => press('btn_lessons');
+
+  /* ---- the doctor: "visit the lessons before you start" (his own voice), pointing at the button ---- */
+  const C0 = M.coach || {};
+  const voice = new Audio();
+  let coachTimer = null, coachShown = false;
+  function coachSay() {
+    const words = (C0.text || '').split(/\s+/).filter(Boolean);
+    $('#coach-say').innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
+    const spans = [...document.querySelectorAll('#coach-say .w')];
+    const show = (n) => spans.forEach((s, k) => s.classList.toggle('on', k < n));
+    if (!C0.audio) { show(spans.length); return; }
+    clearInterval(coachTimer);
+    voice.src = C0.audio; voice.currentTime = 0; show(0);
+    voice.play().then(() => {
+      $('#coach-img').classList.add('talking');
+      coachTimer = setInterval(() => {
+        const n = C0.w && C0.w.length === spans.length ? C0.w.filter((s) => s <= voice.currentTime + 0.06).length
+          : Math.floor((voice.currentTime / Math.max(voice.duration || 1, 0.1)) * spans.length) + 1;
+        show(n);
+        if (voice.ended || voice.paused) { clearInterval(coachTimer); show(spans.length); $('#coach-img').classList.remove('talking'); }
+      }, 50);
+    }).catch(() => show(spans.length)); // no sound before a click: the words are there, and «اسمع» plays it
+  }
+  function placePointer() {
+    const b = $('#b-learn').getBoundingClientRect(), f = $('#frame').getBoundingClientRect();
+    const p = $('#point');
+    p.style.left = `${b.left - f.left - 38}px`; p.style.top = `${b.top - f.top + b.height / 2 - 20}px`;
+  }
+  function coach(again) {
+    if (M.lessonsSeen || !C0.text) return;
+    $('#coach-img').src = C0.doctor || '';
+    $('#b-learn').classList.add('hot');
+    placePointer(); $('#point').classList.add('show');
+    const box = $('#coach');
+    box.classList.add('show');
+    if (again && coachShown) { box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); }
+    if (!coachShown || again) coachSay();
+    coachShown = true;
+  }
+  $('#coach-go').onclick = () => { voice.pause(); press('btn_lessons'); };
+  $('#coach-hear').onclick = () => coachSay();
+  $('#coach-skip').onclick = () => { voice.pause(); press('btn_lessons_skip'); };
+  window.addEventListener('resize', placePointer);
   $('#b-lab').onclick = () => { const b = [...window.parent.document.querySelectorAll('.st-key-mode button')].find((x) => x.textContent.includes('المختبر')); b?.click(); };
 
   /* ---- the camera ---- */
@@ -320,6 +392,7 @@
     putPin(pinAt()); pin.style.transition = 'opacity .6s'; pin.setAttribute('opacity', 1);
     await wait(500);
     select(nextIdx);
+    if (!M.lessonsSeen) { await wait(500); coach(false); }
   }
 
   // just solved a case: the pin walks the road to the newly opened one

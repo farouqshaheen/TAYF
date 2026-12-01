@@ -18,11 +18,29 @@ import pathlib
 import streamlit as st
 import streamlit.components.v1 as components
 
-from game.script import LEVEL_BY_ID
+from game.script import LEVEL_BY_ID, LINES
 
 LESSON_HTML = pathlib.Path(__file__).with_name("lessons.html")
 TOPIC_BY_SUSPECT = {"الغايب": "path_loss", "الشبح": "interference", "المرتجف": "fast_fading", "الظل": "slow_fading"}
 DOCTOR_PIC = pathlib.Path(__file__).resolve().parent.parent / "static" / "characters" / "doctor_bust.png"
+AUDIO = pathlib.Path(__file__).resolve().parent.parent / "static" / "doctor_character" / "assets" / "audio"
+TOPICS = ("path_loss", "interference", "fast_fading", "slow_fading")
+
+
+def lesson_lines() -> dict:
+    """The doctor's recorded line for every step (game/script.py ``lesson_<topic>_<n>``), with its clip."""
+    out = {}
+    for topic in TOPICS:
+        steps, n = [], 1
+        while f"lesson_{topic}_{n}" in LINES:
+            key = f"lesson_{topic}_{n}"
+            clip = AUDIO / f"{key}.mp3"
+            steps.append({"key": key, "text": LINES[key],
+                          "audio": f"/app/static/doctor_character/assets/audio/{key}.mp3?v={int(clip.stat().st_mtime)}"
+                          if clip.exists() else ""})
+            n += 1
+        out[topic] = steps
+    return out
 
 _FULL = """<style>
   .st-key-lesson_full { position: fixed !important; inset: 0; z-index: 999995; margin: 0 !important; padding: 0 !important;
@@ -38,6 +56,12 @@ _FULL = """<style>
 
 def open_lesson(topic: str, level_id: int | None = None) -> None:
     st.session_state["lesson"] = {"topic": topic, "level": level_id}
+    st.session_state["lessons_seen"] = True  # the doctor asked for the lessons before the first case
+
+
+def skip_lessons() -> None:
+    """«I know them already»: the detective may start a case without the lessons."""
+    st.session_state["lessons_seen"] = True
 
 
 def close_lesson() -> None:
@@ -56,7 +80,8 @@ def render_lesson() -> bool:
     level = LEVEL_BY_ID.get(lesson.get("level") or 0)
     data = {"topic": lesson["topic"], "freq": level["freq_mhz"] if level else 2400.0,
             "dist": level["dist_km"] if level else 0.08,
-            "doctor": f"/app/static/characters/{DOCTOR_PIC.name}" if DOCTOR_PIC.exists() else ""}
+            "doctor": f"/app/static/characters/{DOCTOR_PIC.name}" if DOCTOR_PIC.exists() else "",
+            "lines": lesson_lines()}
     page = LESSON_HTML.read_text(encoding="utf-8").replace("/*__LESSON__*/", "window.LESSON=" + json.dumps(data, ensure_ascii=False) + ";", 1)
     st.markdown(_FULL, unsafe_allow_html=True)
     with st.container(key="lesson_full"):

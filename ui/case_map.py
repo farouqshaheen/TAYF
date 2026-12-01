@@ -18,7 +18,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from game import engine
-from game.script import LEVELS
+from game.script import LEVELS, LINES
 
 MAP_HTML = pathlib.Path(__file__).with_name("case_map.html")
 
@@ -34,7 +34,22 @@ _FULL = """<style>
 </style>"""
 
 
-def map_data(prog: engine.Progress, travel_from: int | None, target: int | None, auto: bool) -> dict:
+def coach_data() -> dict:
+    """The doctor's "visit the lessons first" line: text, clip and word times."""
+    key = "lessons_first"
+    root = pathlib.Path(__file__).resolve().parent.parent / "static"
+    clip = root / "doctor_character" / "assets" / "audio" / f"{key}.mp3"
+    timings = root / "doctor_character" / "assets" / "audio" / "timings.json"
+    w = []
+    if timings.exists():
+        w = json.loads(timings.read_text(encoding="utf-8")).get(key, {}).get("w", [])
+    return {"text": LINES.get(key, ""), "w": w,
+            "audio": f"/app/static/doctor_character/assets/audio/{key}.mp3?v={int(clip.stat().st_mtime)}" if clip.exists() else "",
+            "doctor": "/app/static/characters/doctor_bust.png"}
+
+
+def map_data(prog: engine.Progress, travel_from: int | None, target: int | None, auto: bool,
+             lessons_seen: bool = True) -> dict:
     nxt = target or prog.next_level
     levels = []
     for lv in LEVELS:
@@ -48,16 +63,18 @@ def map_data(prog: engine.Progress, travel_from: int | None, target: int | None,
         levels.append({"id": lv["id"], "icon": lv["icon"], "title": lv["title"], "place": lv["place"], "time": lv["time"],
                        "story": lv["story"], "diff": diff, "dot": dot, "stars": prog.stars.get(lv["id"], 0), "state": state})
     title, icon = engine.rank_for(prog.total_stars)
-    return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt),
+    return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt and lessons_seen),
+            "lessonsSeen": lessons_seen, "coach": coach_data(),
             "mode": "campaign" if prog.campaign else "free", "finaleOpen": LEVELS[-1]["id"] in prog.stars, "solved": prog.solved, "total": len(LEVELS),
             "stars": prog.total_stars, "maxStars": engine.MAX_STARS, "rank": f"{icon} {title}"}
 
 
 def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on_mode: Callable[[bool], None],
                     on_replay: Callable[[str], None], on_lessons: Callable[[], None] | None = None,
+                    on_lessons_skip: Callable[[], None] | None = None, lessons_seen: bool = True,
                     travel_from: int | None = None, target: int | None = None, auto: bool = False) -> None:
     page = MAP_HTML.read_text(encoding="utf-8")
-    data = map_data(prog, travel_from, target, auto)
+    data = map_data(prog, travel_from, target, auto, lessons_seen)
     page = page.replace("/*__MAP__*/", "window.MAP=" + json.dumps(data, ensure_ascii=False) + ";", 1)
     st.markdown(_FULL, unsafe_allow_html=True)
     with st.container(key="map_full"):
@@ -71,5 +88,7 @@ def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on
             st.button("prologue", key="replay_prologue", on_click=on_replay, args=("prologue",))
             if on_lessons:
                 st.button("lessons", key="btn_lessons", on_click=on_lessons)
+            if on_lessons_skip:
+                st.button("skip lessons", key="btn_lessons_skip", on_click=on_lessons_skip)
             st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",),
                       disabled=LEVELS[-1]["id"] not in prog.stars)
