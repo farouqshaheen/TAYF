@@ -106,6 +106,7 @@ button { font: inherit; }
 #speech-text { margin: 7px 0 0; color: #e6eef4; font-size: 13px; line-height: 1.75; text-align: right; min-height: 3.5em; }
 #speech-text .w { opacity: .28; transition: opacity .18s, color .18s; }
 #speech-text .w.on { opacity: 1; }
+#speech-text.live .w:not(.on) { opacity: 0; } /* while he speaks, a word shows only once it is said */
 #speech-text .w.now { color: #f2c46d; }
 
 #speak-button {
@@ -277,6 +278,9 @@ button { font: inherit; }
   line-height: 1.7; font-weight: 600; text-shadow: 0 2px 6px rgba(0, 0, 0, .9), 0 0 2px #000; opacity: 0; transition: opacity .4s; pointer-events: none; }
 #cut-sub.show { opacity: 1; }
 #cut-sub span { display: inline-block; opacity: 0; transform: translateY(6px); animation: word-in .45s ease forwards; }
+/* spoken lines: a word appears when it is said (cutscene.js syncs it to the clip) */
+#cut-sub span.sync { animation: none; transition: opacity .16s, transform .16s; }
+#cut-sub span.sync.on { opacity: 1; transform: none; }
 @keyframes word-in { to { opacity: 1; transform: none; } }
 
 /* crime-show location card */
@@ -290,33 +294,87 @@ button { font: inherit; }
 #cut-progress { z-index: 8; }
 #cut-stamp { z-index: 8; }
 
-/* ---------- gesture buttons ---------- */
-#gesture-bar {
-  position: absolute; z-index: 2; top: 50%; inset-inline-end: 10px; transform: translateY(-50%);
-  display: flex; flex-direction: column; gap: 6px;
+/* ---------- full-screen view ---------- */
+#fullscreen-button {
+  position: absolute; z-index: 3; top: 12px; inset-inline-end: 12px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(61, 219, 196, .35); background: rgba(6, 13, 22, .72); color: #d6fffa;
+  font: 600 11.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif; backdrop-filter: blur(6px);
+  transition: background .18s, border-color .18s, transform .18s;
 }
-#gesture-bar button {
-  display: inline-flex; align-items: center; gap: 6px; min-width: 78px;
-  padding: 6px 10px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(61, 219, 196, .28);
-  background: rgba(6, 13, 22, .72); color: #cfe7ef;
-  font: 600 11.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif;
-  backdrop-filter: blur(6px);
-  transition: background .18s, border-color .18s, transform .18s, color .18s;
-}
-#gesture-bar button span { font-size: 13px; }
-#gesture-bar button:hover { background: rgba(61, 219, 196, .16); border-color: rgba(61, 219, 196, .6); color: #f2fffd; transform: translateX(-2px); }
-#gesture-bar button.is-active { background: rgba(242, 196, 109, .18); border-color: rgba(242, 196, 109, .7); color: #ffe7b8; }
-#gesture-bar button:focus-visible { outline: 2px solid #3ddbc4; outline-offset: 2px; }
-#assistant.cut-running #gesture-bar, #stage.cutscene #gesture-bar { display: none; }
-@media (max-width: 520px) {
-  /* narrow frames: one row that scrolls sideways, tucked under the doctor's feet */
-  #gesture-bar {
-    top: auto; bottom: 38px; inset-inline: 6px; transform: none;
-    flex-direction: row; flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none;
-    padding: 2px; mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
-  }
-  #gesture-bar::-webkit-scrollbar { display: none; }
-  #gesture-bar button { flex: 0 0 auto; min-width: 0; padding: 4px 8px; font-size: 10.5px; }
-  #gesture-bar button:hover { transform: none; }
-}
+#fullscreen-button:hover { background: rgba(61, 219, 196, .16); border-color: rgba(61, 219, 196, .65); transform: translateY(-1px); }
+#fullscreen-button:focus-visible { outline: 2px solid #3ddbc4; outline-offset: 2px; }
+#fullscreen-button .fs-icon { font-size: 14px; }
+#assistant.cut-running #fullscreen-button, #stage.cutscene #fullscreen-button { display: none; }
+/* in full screen the stage takes the whole screen; the speech bubble floats over the bottom */
+#assistant.is-fullscreen { position: fixed; inset: 0; z-index: 100; background: #050a12; padding: 0; gap: 0; }
+#assistant.is-fullscreen #stage { position: absolute; inset: 0; border-radius: 0; height: 100%; }
+#assistant.is-fullscreen #speech-bubble { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px)); z-index: 4; }
+
+/* ---------- cutscene looks: each film has its own frame ---------- */
+#cut-look { position: absolute; inset: 0; z-index: 4; pointer-events: none; font: 700 12px 'IBM Plex Sans Arabic', system-ui, sans-serif; color: #fff; }
+#cut-look .mono { font-family: 'Courier New', monospace; letter-spacing: .06em; direction: ltr; }
+#cut-look .lk-tl { position: absolute; top: 14px; left: 14px; padding: 4px 10px; background: rgba(0,0,0,.55); border-radius: 4px; }
+#cut-look .lk-tr { position: absolute; top: 14px; right: 14px; padding: 4px 10px; background: rgba(0,0,0,.55); border-radius: 4px; }
+#cut-look .lk-badge { position: absolute; top: 14px; right: 50%; transform: translateX(50%); padding: 3px 10px; border-radius: 4px; background: #e0283c; letter-spacing: .12em; }
+#cut-look .lk-badge.big { font-size: 15px; right: auto; left: 14px; top: 46px; transform: none; animation: lk-pulse 1s infinite; }
+@keyframes lk-pulse { 50% { filter: brightness(1.4); } }
+#cut-look .lk-scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px); }
+/* the look tints the whole picture: backdrop, the 3D people and the foreground alike */
+#stage[data-look='cctv'] > canvas, #stage[data-look='cctv'] #cut-backdrop, #stage[data-look='cctv'] #cut-front { filter: grayscale(.85) sepia(.35) hue-rotate(60deg) contrast(1.15) brightness(.9); }
+#stage[data-look='noir'] > canvas, #stage[data-look='noir'] #cut-backdrop, #stage[data-look='noir'] #cut-front { filter: grayscale(.6) brightness(.78) contrast(1.2) hue-rotate(185deg) saturate(1.5); }
+#stage[data-look='horror'] > canvas, #stage[data-look='horror'] #cut-backdrop, #stage[data-look='horror'] #cut-front { filter: saturate(.5) brightness(.72) contrast(1.3); }
+#stage[data-look='horror'] #cut-backdrop { animation: lk-flick 4s infinite; }
+@keyframes lk-flick { 0%, 18%, 22%, 61%, 64%, 100% { opacity: 1; } 20%, 62% { opacity: .55; } }
+#cut-look .lk-flicker { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.85)); animation: lk-flick 3.3s infinite; }
+#cut-look .lk-rain { position: absolute; inset: 0; opacity: .35; background: repeating-linear-gradient(105deg, transparent 0 18px, rgba(180,210,255,.45) 18px 19px);
+  background-size: 200% 200%; animation: lk-rain .45s linear infinite; }
+@keyframes lk-rain { to { background-position: -40px 120px; } }
+#cut-look .lk-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 8px 14px; background: linear-gradient(180deg, rgba(20,28,44,.95), rgba(20,28,44,.7)); }
+#cut-look .lk-toast { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: #3a1f12; color: #ffc89a; opacity: 0; transition: opacity .3s; }
+#cut-ui.lk-alarm #cut-look .lk-toast { opacity: 1; animation: lk-pulse .8s infinite; }
+#cut-look .lk-ticker { position: absolute; left: 0; right: 0; bottom: 26px; height: 26px; overflow: hidden; background: #b0141f; }
+#cut-look .lk-ticker span { position: absolute; white-space: nowrap; line-height: 26px; padding-inline: 20px; animation: lk-tick 16s linear infinite; }
+@keyframes lk-tick { from { transform: translateX(-100%); left: 0; } to { transform: translateX(0); left: 100%; } }
+#cut-look .lk-score { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; align-items: center; padding: 5px 10px; border-radius: 6px; background: rgba(4,10,24,.85); border: 1px solid rgba(242,196,109,.5); }
+#cut-look .lk-score i { font-style: normal; color: #f2c46d; font-size: 15px; } #cut-look .lk-score span { color: #9fb2cc; font-family: monospace; }
+#cut-look .lk-timer { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; padding: 4px 18px; border-radius: 8px; background: rgba(0,0,0,.6); }
+#cut-look .lk-timer small { display: block; color: #9fb2cc; font-size: 10px; } #cut-look .lk-timer b { font: 800 26px monospace; color: #fff; }
+#cut-ui.lk-alarm #cut-look .lk-timer b { color: #ff5a6a; animation: lk-pulse .5s infinite; }
+
+/* the guest on a call card (until they have a 3D model) */
+#cut-guest { position: absolute; z-index: 5; right: 6%; top: 18%; width: min(36%, 260px); display: flex; gap: 10px; align-items: center; padding: 10px;
+  border-radius: 12px; background: rgba(6,13,22,.82); border: 1px solid color-mix(in srgb, var(--accent, #f2c46d) 60%, transparent);
+  opacity: 0; transform: translateY(10px) scale(.96); transition: opacity .4s, transform .4s, box-shadow .3s; pointer-events: none; }
+#cut-guest.show { opacity: 1; transform: none; }
+#cut-guest.speaking { box-shadow: 0 0 0 2px var(--accent, #f2c46d), 0 0 24px color-mix(in srgb, var(--accent, #f2c46d) 45%, transparent); }
+#cut-guest .pic { width: 64px; height: 64px; flex: none; border-radius: 10px; overflow: hidden; display: grid; place-items: center; font-size: 34px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent, #f2c46d) 50%, #fff), color-mix(in srgb, var(--accent, #f2c46d) 65%, #1c2230)); }
+#cut-guest .pic img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+#cut-guest b { display: block; color: #fff; font-size: 15px; } #cut-guest span { display: block; color: #9fb2cc; font-size: 11.5px; }
+#cut-guest .live { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 10px; color: #3ddbc4; }
+
+/* an interstitial text card ("قبل ساعة…") */
+#cut-card { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #04070d; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#cut-card.show { opacity: 1; }
+#cut-card b { font: 700 clamp(18px, 3.4vw, 30px) 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; color: #f2c46d; letter-spacing: .02em; }
+
+/* who is speaking in a conversation */
+#cut-sub .spk { display: inline-block; margin-inline-end: 6px; padding: 1px 8px; border-radius: 4px; background: rgba(0,0,0,.55); font-size: .86em; }
+#cut-sub.talk span { animation-duration: .25s; }
+
+/* title cards in other styles */
+#cut-title.ct-news .ct-name { color: #fff; background: #b0141f; padding: 2px 18px; }
+#cut-title.ct-noir .ct-name { font-family: 'Courier New', monospace; letter-spacing: .08em; color: #cfe0ff; }
+#cut-title.ct-horror .ct-name { color: #ff5a6a; animation: lk-flick 1.4s infinite; letter-spacing: .1em; }
+#cut-title.ct-sports .ct-name { color: #f2c46d; font-style: italic; text-transform: uppercase; }
+#cut-title.ct-cctv .ct-name, #cut-title.ct-cctv .ct-kicker { font-family: 'Courier New', monospace; color: #9cf5a6; }
+#cut-title.ct-countdown .ct-name { color: #ff5a6a; }
+#cut-title.ct-call .ct-name { color: #9be8ff; }
+
+/* with a look on, its labels own the top corners: the location card steps down below them */
+#cut-ui[data-look]:not([data-look='']) #cut-loc { top: 50px; }
+#cut-ui[data-look='call'] #cut-loc, #cut-ui[data-look='news'] #cut-loc { top: 78px; }
+/* the news ticker owns the bottom strip: subtitles sit above it */
+#cut-ui[data-look='news'] #cut-sub { bottom: 64px; }

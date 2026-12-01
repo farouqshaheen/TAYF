@@ -3,9 +3,15 @@
 Pure Python (no Streamlit) so it can be unit-tested.
 
 * 8 story levels (``game/script.py::LEVELS``), each with its own place, culprit and difficulty.
-* A level unlocks when the previous one is solved.
-* Inside a level: open clues (cost points), ask for a hint, accuse. 3 hearts per level.
-* Solving gives points (max 300) and 1–3 stars; the rank comes from the total stars.
+* Two ways to play the map (switch any time):
+  - free (default): every case is open, play any of them in any order;
+  - campaign: like a real game, case 1 is open and solving a case opens the next one.
+  Either way, solving a case moves the detective straight on to the next unsolved one, and once all eight
+  are solved the closing film plays.
+* Inside a level: open the evidence (each clue is free and the doctor explains it), then accuse. The
+  desk is open from the start; a detective in a hurry may accuse early, but the game keeps nudging them
+  to go through every clue first (and the doctor remarks when they have).
+* Points (max 300) drop only for the hint and for wrong accusations; 1–3 stars; 3 hearts per level.
 """
 from __future__ import annotations
 
@@ -21,21 +27,21 @@ from simulation.scenarios import LinkParams
 from simulation.wireless_link import ber_qpsk
 
 CLUES = {
-    # key: (title, icon, cost)
+    # key: (title, icon, cost) — every clue must be studied before accusing, so they're all free
     "rssi": ("نبض الإشارة RSSI", "🩺", 0),
-    "snr": ("جودة الرابط SNR", "📶", 40),
-    "noise": ("أرضية الضوضاء", "🔊", 40),
-    "fluct": ("بصمة التذبذب", "〰️", 40),
-    "slope": ("ميل الانحدار", "📉", 40),
-    "packets": ("الحزم المفقودة", "📦", 30),
-    "qpsk": ("كوكبة QPSK", "🔭", 30),
+    "snr": ("جودة الرابط SNR", "📶", 0),
+    "noise": ("أرضية الضوضاء", "🔊", 0),
+    "fluct": ("بصمة التذبذب", "〰️", 0),
+    "slope": ("ميل الانحدار", "📉", 0),
+    "packets": ("الحزم المفقودة", "📦", 0),
+    "qpsk": ("كوكبة QPSK", "🔭", 0),
 }
 
 LEVEL_POINTS = 300
 HINT_COST = 60
 WRONG_COST = 100
 START_HEARTS = 3
-STAR_THRESHOLDS = (220, 140)  # ≥220 → ★★★, ≥140 → ★★, else ★
+STAR_THRESHOLDS = (260, 160)  # clean = ★★★ · a hint or one wrong guess = ★★ · more = ★
 MAX_STARS = 3 * len(LEVELS)
 
 RANKS = (  # by total stars (max 24)
@@ -60,6 +66,7 @@ class DoctorEvent:
     text: str
     gesture: str
     serial: str
+    followup: str | None = None  # a second line the doctor says 3 s after this one ends
 
 
 @dataclass
@@ -68,9 +75,22 @@ class Progress:
     stars: dict[int, int] = field(default_factory=dict)
     best_points: dict[int, int] = field(default_factory=dict)
     finale_seen: bool = False
+    last_solved: int | None = None   # the case just solved: the map walks from it to the next one
+    campaign: bool = False           # False: every case open · True: one after another
 
     def is_unlocked(self, level_id: int) -> bool:
-        return level_id == 1 or (level_id - 1) in self.stars
+        """Free mode: every case. Campaign: case 1, every solved case, and the first unsolved one."""
+        if level_id not in LEVEL_BY_ID:
+            return False
+        if not self.campaign:
+            return True
+        return level_id in self.stars or level_id == (self.next_level or 0) or level_id == 1
+
+    def next_after(self, level_id: int | None) -> int | None:
+        """Where to go after solving `level_id`: the next unsolved case after it, else the first unsolved one."""
+        unsolved = [lv["id"] for lv in LEVELS if lv["id"] not in self.stars]
+        later = [i for i in unsolved if level_id is not None and i > level_id]
+        return (later or unsolved or [None])[0]
 
     @property
     def total_stars(self) -> int:
@@ -123,6 +143,15 @@ class LevelRun:
     def live_points(self) -> int:
         return max(0, LEVEL_POINTS - self.spent)
 
+    @property
+    def missing_clues(self) -> list[str]:
+        return [c for c in CLUES if c not in self.unlocked]
+
+    @property
+    def studied_all(self) -> bool:
+        """Every clue has been opened (the desk is open either way; this drives the hints)."""
+        return not self.missing_clues
+
     def say(self, key: str) -> DoctorEvent:
         self._serial += 1
         self.event = DoctorEvent(key, LINES[key], gesture_for(key), f"{self.run_id}-{self._serial}")
@@ -138,7 +167,7 @@ def start_level(progress: Progress, level_id: int) -> LevelRun:
     if level_id not in LEVEL_BY_ID:
         raise ValueError(f"unknown level: {level_id}")
     if not progress.is_unlocked(level_id):
-        raise PermissionError(f"level {level_id} is locked")
+        raise ValueError(f"level {level_id} is still locked: solve the case before it first")
     run = LevelRun(level=LEVEL_BY_ID[level_id])
     run.say(f"brief_{run.level['key']}")  # the doctor speaks it at the end of the cutscene
     return run
@@ -171,7 +200,9 @@ def unlock_clue(run: LevelRun, clue: str) -> bool:
     if run.status != "investigating" or clue not in CLUES or clue in run.unlocked:
         return False
     run.unlocked.append(clue)
-    run.say(f"clue_{clue}")
+    event = run.say(f"clue_{clue}")
+    if run.studied_all:  # the seventh clue: he teases the detective once its explanation is over
+        event.followup = "all_clues"
     return True
 
 
@@ -184,7 +215,7 @@ def use_hint(run: LevelRun) -> bool:
 
 
 def accuse(run: LevelRun, suspect: str, progress: Progress | None = None) -> str:
-    """Returns 'correct', 'wrong', 'lost', or 'ignored'. Records the result in ``progress``."""
+    """Returns 'correct', 'wrong', 'lost' or 'ignored'."""
     if run.status != "investigating" or suspect not in SUSPECTS or suspect in run.wrong:
         return "ignored"
     if suspect == run.culprit:
@@ -196,6 +227,7 @@ def accuse(run: LevelRun, suspect: str, progress: Progress | None = None) -> str
             level_id = run.level["id"]
             progress.stars[level_id] = max(progress.stars.get(level_id, 0), run.stars)
             progress.best_points[level_id] = max(progress.best_points.get(level_id, 0), run.points)
+            progress.last_solved = level_id
         return "correct"
     run.wrong.append(suspect)
     run.hearts -= 1

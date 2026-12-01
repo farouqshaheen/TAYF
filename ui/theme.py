@@ -28,6 +28,10 @@ html, body, .stApp, [data-testid="stSidebar"]{ font-family:'IBM Plex Sans Arabic
   background-size:44px 44px; mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 80%);
 }
 [data-testid="stHeader"]{ background:rgba(7,11,20,.7); backdrop-filter:blur(10px); }
+/* full-screen scenes (map, arrest, case file) cover the header too */
+.block-container:has(.st-key-map_full), .block-container:has(.st-key-arrest_full), .block-container:has(.st-key-report_full),
+[data-testid="stMain"]:has(.st-key-map_full), [data-testid="stMain"]:has(.st-key-arrest_full), [data-testid="stMain"]:has(.st-key-report_full),
+[data-testid="stAppViewContainer"]:has(.st-key-map_full), [data-testid="stAppViewContainer"]:has(.st-key-arrest_full), [data-testid="stAppViewContainer"]:has(.st-key-report_full){ position:relative; z-index:1000001 !important; }
 .block-container{ max-width:1480px; padding:4.2rem clamp(.8rem,2.4vw,2.2rem) 3rem; position:relative; z-index:1; }
 h1,h2,h3,h4{ font-family:'Reem Kufi','IBM Plex Sans Arabic',sans-serif; letter-spacing:0; color:var(--text); }
 p, li{ color:var(--soft); }
@@ -122,6 +126,9 @@ small, [data-testid="stCaption"]{ color:var(--muted)!important; }
 /* ---------- reveal / victory ---------- */
 .reveal{ border-radius:var(--r); padding:22px; border:1px solid rgba(242,196,109,.45); background:linear-gradient(150deg,rgba(242,196,109,.14),rgba(17,26,46,.9) 55%); text-align:center; position:relative; overflow:hidden; }
 .reveal .big{ font-size:3.2rem; }
+.reveal .mugshot{ display:block; width:132px; height:165px; margin:6px auto 4px; object-fit:cover; object-position:center 15%;
+  border-radius:14px; border:2px solid var(--accent); background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 45%, #fff), color-mix(in srgb, var(--accent) 60%, #101826));
+  box-shadow:0 10px 28px rgba(0,0,0,.45); }
 .reveal h2{ margin:.2rem 0; font-size:2rem; color:var(--gold); }
 .reveal .quote{ margin:12px auto 0; max-width:620px; color:var(--text); font-size:1rem; line-height:1.9; }
 .reveal .catch{ display:inline-block; margin-top:12px; padding:6px 16px; border-radius:99px; background:rgba(255,90,106,.14); border:1px solid rgba(255,90,106,.5); color:#FFD0D5; font-weight:700; }
@@ -201,6 +208,11 @@ div[data-testid="stPlotlyChart"]{ border:1px solid var(--line2); border-radius:1
 .lv-stars .st.on{ color:var(--gold); text-shadow:0 0 12px rgba(242,196,109,.6); }
 .big-stars .st{ font-size:2rem; }
 .tip{ border:1px solid rgba(242,196,109,.35); background:rgba(242,196,109,.08); border-radius:12px; padding:10px 14px; color:var(--soft); font-size:.86rem; margin-bottom:10px; }
+.desk-locked{ border:1px dashed rgba(242,196,109,.45); background:linear-gradient(150deg,rgba(242,196,109,.07),rgba(17,26,46,.85) 60%);
+  border-radius:16px; padding:26px 20px; text-align:center; color:var(--soft); }
+.desk-locked .lock{ font-size:2.4rem; filter:drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.desk-locked b{ display:block; color:var(--gold); font-size:1.1rem; margin:6px 0 4px; }
+.desk-locked p{ margin:0; font-size:.9rem; line-height:1.9; }
 .intro{ position:relative; overflow:hidden; }
 
 

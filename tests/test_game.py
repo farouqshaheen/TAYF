@@ -4,7 +4,7 @@ import pytest
 
 from analysis.diagnosis import rank_suspects
 from game import engine
-from game.cutscenes import CUTSCENES, cutscene_payload
+from game.cutscenes import CUTSCENES, GUEST_SUSPECT, cutscene_payload
 from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, SUSPECTS, SUSPECT_KEYS, gesture_for, person
 
 AUDIO_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "doctor_character", "assets", "audio")
@@ -34,15 +34,55 @@ def test_every_level_is_solvable_from_the_evidence(level):
     assert verdict["verdict"] == level["culprit"]
 
 
-def test_levels_unlock_in_order():
+def study_all(run):
+    for clue in engine.CLUES:
+        engine.unlock_clue(run, clue)
+
+
+def test_free_mode_opens_every_case():
     progress = engine.Progress()
-    assert progress.is_unlocked(1) and not progress.is_unlocked(2)
-    with pytest.raises(PermissionError):
-        engine.start_level(progress, 2)
-    run = engine.start_level(progress, 1)
+    assert all(progress.is_unlocked(lv["id"]) for lv in LEVELS)
+    run = engine.start_level(progress, 5)  # any case, in any order
     engine.start_investigation(run)
+    study_all(run)
     assert engine.accuse(run, run.culprit, progress) == "correct"
-    assert progress.is_unlocked(2) and progress.next_level == 2
+    assert progress.next_after(5) == 6 and progress.next_level == 1
+    progress.stars.update({6: 1, 7: 1, 8: 1})
+    assert progress.next_after(8) == 1  # wraps round to the first unsolved case
+
+
+def test_cases_unlock_one_after_another_like_a_campaign():
+    progress = engine.Progress(campaign=True)
+    assert progress.is_unlocked(1) and not progress.is_unlocked(2)
+    with pytest.raises(ValueError):
+        engine.start_level(progress, 2)  # locked until case 1 is solved
+    for lv in LEVELS:
+        assert progress.next_level == lv["id"] and progress.is_unlocked(lv["id"])
+        run = engine.start_level(progress, lv["id"])
+        engine.start_investigation(run)
+        study_all(run)
+        assert engine.accuse(run, run.culprit, progress) == "correct"
+        assert progress.last_solved == lv["id"]
+    assert progress.all_solved and progress.next_level is None
+    assert all(progress.is_unlocked(lv["id"]) for lv in LEVELS)  # every solved case stays open to replay
+
+
+def test_desk_is_open_from_the_start_but_tracks_the_evidence():
+    run = engine.start_level(engine.Progress(), 1)
+    engine.start_investigation(run)
+    assert not run.studied_all and run.missing_clues  # a hurried detective may still accuse
+    for clue in list(run.missing_clues):
+        engine.unlock_clue(run, clue)
+    assert run.studied_all and run.live_points == engine.LEVEL_POINTS  # studying costs nothing
+    assert engine.accuse(run, run.culprit) == "correct"
+
+
+def test_accusing_early_is_allowed():
+    run = engine.start_level(engine.Progress(), 1)
+    engine.start_investigation(run)
+    wrong = next(s for s in engine.SUSPECTS if s != run.culprit)
+    assert engine.accuse(run, wrong) == "wrong" and run.hearts == engine.START_HEARTS - 1
+    assert engine.accuse(run, run.culprit) == "correct"
 
 
 def test_full_campaign_three_stars_and_top_rank():
@@ -53,7 +93,8 @@ def test_full_campaign_three_stars_and_top_rank():
         assert engine.finish_cutscene(run) and run.status == "briefing"
         engine.start_investigation(run)
         assert engine.unlock_clue(run, "snr")
-        assert not engine.unlock_clue(run, "snr")  # no double charge
+        assert not engine.unlock_clue(run, "snr")  # opening twice does nothing
+        study_all(run)
         assert engine.accuse(run, run.culprit, progress) == "correct"
         assert run.stars == 3 and run.event.key == f"reveal_{level['key']}"
     assert progress.all_solved and progress.total_stars == engine.MAX_STARS
@@ -64,16 +105,17 @@ def test_stars_drop_with_mistakes_and_best_result_is_kept():
     progress = engine.Progress()
     run = engine.start_level(progress, 1)
     engine.start_investigation(run)
-    for clue in ("snr", "noise", "fluct"):
-        engine.unlock_clue(run, clue)
+    study_all(run)
     engine.use_hint(run)
-    innocent = next(s for s in SUSPECTS if s != run.culprit)
-    engine.accuse(run, innocent, progress)
+    innocents = [s for s in SUSPECTS if s != run.culprit]
+    engine.accuse(run, innocents[0], progress)
+    engine.accuse(run, innocents[1], progress)
     engine.accuse(run, run.culprit, progress)
-    assert 300 - 120 - 60 - 100 < 60  # would go below the floor…
+    assert 300 - 60 - 2 * 100 < 60  # would go below the floor…
     assert run.points == 60 and run.stars == 1  # …so a solved case always pays at least 60
     replay = engine.start_level(progress, 1)
     engine.start_investigation(replay)
+    study_all(replay)
     engine.accuse(replay, replay.culprit, progress)
     assert progress.stars[1] == 3  # replay improved the record
 
@@ -81,6 +123,7 @@ def test_stars_drop_with_mistakes_and_best_result_is_kept():
 def test_wrong_accusations_cost_hearts_until_level_lost():
     run = engine.start_level(engine.Progress(), 1)
     engine.start_investigation(run)
+    study_all(run)
     innocents = [s for s in SUSPECTS if s != run.culprit]
     assert engine.accuse(run, innocents[0]) == "wrong"
     assert run.event.key == f"wrong_{SUSPECT_KEYS[innocents[0]]}"
@@ -130,7 +173,10 @@ def test_every_level_has_a_cutscene_that_never_names_the_culprit():
         cut = cutscene_payload(level["id"], "abc")
         assert cut["scene"] and cut["incident"] in {"noise", "drop", "flicker", "fade"}
         text = " ".join(str(v) for v in cut.values())
-        assert not any(person(s).replace("م. ", "") in text for s in SUSPECTS)
+        # other suspects may appear and talk (red herrings); the culprit is never named or met
+        assert person(level["culprit"]).replace("م. ", "") not in text, level["id"]
+        guests = {GUEST_SUSPECT.get(g) for g in cut["guests"]}
+        assert level["culprit"] not in guests, level["id"]
 
 
 def test_cutscene_can_be_skipped_straight_to_investigation():

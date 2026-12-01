@@ -21,6 +21,7 @@
   /* the culprit: a silhouette in their colour, with their avatar on the chest */
   .who { position: absolute; bottom: 7%; width: clamp(120px, 26%, 190px); aspect-ratio: 120 / 200; }
   .who svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 20px 30px rgba(0,0,0,.6)); }
+  .who img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; filter: drop-shadow(0 20px 30px rgba(0,0,0,.6)); }
   .who .badge { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font-size: clamp(24px, 4.6vw, 40px); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
 
   /* shot 1 — the mugshot */
@@ -81,6 +82,16 @@
   #stamp small { display: block; font: 900 11px 'Orbitron', sans-serif; letter-spacing: .4em; direction: ltr; }
   #film.stamp #stamp { animation: slam .4s cubic-bezier(.5,0,.75,0) forwards; }
   @keyframes slam { 70% { opacity: 1; } 100% { opacity: .9; transform: rotate(-12deg) scale(1); } }
+  /* the culprit's mugshot clipped to the record sheet */
+  #sheet .mug { position: absolute; left: 14px; top: 34px; width: 86px; height: 104px; padding: 4px 4px 12px; background: #fff; transform: rotate(-4deg);
+    box-shadow: 2px 4px 10px rgba(0,0,0,.35); z-index: 2; }
+  #sheet .mug img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block;
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 50%, #fff), color-mix(in srgb, var(--accent) 65%, #1c2230)); }
+  #sheet .mug::before { content: ''; position: absolute; top: -10px; left: 50%; width: 12px; height: 30px; margin-left: -6px; border: 3px solid #9aa1ab; border-radius: 7px; z-index: 3; }
+  #sheet.has-mug h3, #sheet.has-mug .role { padding-left: 104px; }
+  /* already watched: just the closing frame, no film and no sound */
+  body.still *, body.still *::before, body.still *::after { transition: none !important; animation: none !important; }
+  body.still #stamp { opacity: .9; transform: rotate(-12deg) scale(1); }
   .cap { position: absolute; left: 0; right: 0; bottom: 9%; z-index: 9; text-align: center; font: 600 clamp(13px, 2.2vw, 16px) 'IBM Plex Sans Arabic', sans-serif;
     color: #fff; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity .4s; }
   .cap.on { opacity: 1; }
@@ -125,9 +136,13 @@
   const code = 'TAYF-' + String(J.level).padStart(2, '0');
   const silhouette = (id) => `<svg viewBox="0 0 120 200"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${J.color}"/><stop offset="1" stop-color="#11151d"/></linearGradient></defs>
     <circle cx="60" cy="46" r="27" fill="url(#${id})"/><path d="M10 200 C10 122 28 90 60 90 C92 90 110 122 110 200Z" fill="url(#${id})"/></svg><div class="badge">${J.avatar}</div>`;
-  $('#who1').innerHTML = silhouette('g1'); $('#who2').innerHTML = silhouette('g2');
+  // the culprit's own 3D figure (rendered by the doctor's viewer) when there is one, else a silhouette
+  const figure = (id) => (J.full ? `<img src="${J.full}" alt="${J.name}">` : silhouette(id));
+  $('#who1').innerHTML = figure('g1'); $('#who2').innerHTML = figure('g2');
   $('#pcode').textContent = code; $('#pname').textContent = J.name; $('#cellno').textContent = 'CELL ' + String(J.level).padStart(2, '0');
   $('#scode').textContent = code; $('#sname').textContent = J.name; $('#srole').textContent = J.role;
+  if (J.bust) { const s = $('#sheet'); s.classList.add('has-mug'); s.style.setProperty('--accent', J.color);
+    s.insertAdjacentHTML('afterbegin', `<div class="mug"><img src="${J.bust}" alt=""></div>`); }
   $('#scrime').textContent = `${J.method} (${J.english})`; $('#sstory').textContent = J.story; $('#ssent').textContent = J.sentence;
   const chart = $('#chart');
   for (let i = 0; i <= 6; i++) chart.insertAdjacentHTML('beforeend', `<i style="top:${8 + i * 13}%"></i><b style="top:${6 + i * 13}%">${200 - i * 10}</b>`);
@@ -174,9 +189,13 @@
     at(6.4, () => film.classList.add('record'));
     at(7.4, () => { film.classList.add('stamp'); SFX.stamp(); at(0.4, () => { film.classList.remove('shake'); void film.offsetWidth; film.classList.add('shake'); }); });
   }
-  $('#again').addEventListener('click', () => { ac(); play(); });
+  function still() {
+    document.body.classList.add('still');
+    $('#s1').className = 'shot'; $('#s2').className = 'shot on walk shut'; film.className = 'record stamp'; cap('');
+  }
+  $('#again').addEventListener('click', () => { document.body.classList.remove('still'); ac(); play(); });
   addEventListener('pointerdown', ac, { capture: true });
-  ac(); play();
+  if (J.still) still(); else { ac(); play(); }
 })();
 </script>
 </body>

@@ -1,0 +1,72 @@
+"""طيف — the case map: the eight cases as stops on a night map of the campus, full screen.
+
+``ui/case_map.html`` draws it like a game's world map: a glowing road from case to case, solved cases in
+gold with their stars, the next case pulsing. Two ways to play, switched on the map itself:
+  * free (default): every case is open;
+  * campaign: one case after another, the rest locked.
+After a case is solved the camera follows the detective's pin along the road to the next unsolved case and
+starts it by itself (3-second countdown, with a "stay on the map" button).
+Everything on the map clicks hidden Streamlit buttons below (the same bridge as the accusation desk).
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+from typing import Callable
+
+import streamlit as st
+import streamlit.components.v1 as components
+
+from game import engine
+from game.script import LEVELS
+
+MAP_HTML = pathlib.Path(__file__).with_name("case_map.html")
+
+_FULL = """<style>
+  .st-key-map_full { position: fixed !important; inset: 0; z-index: 999980; margin: 0 !important; padding: 0 !important;
+    gap: 0 !important; background: #04070d; animation: map-in .5s ease-out both; }
+  .st-key-map_full .stElementContainer:has(iframe), .st-key-map_full iframe {
+    width: 100vw !important; height: 100vh !important; max-height: 100vh !important; }
+  .st-key-map_full iframe { border: 0; display: block; }
+  .st-key-map_actions { display: none !important; }
+  html, body { overflow: hidden !important; }
+  @keyframes map-in { from { opacity: 0; } to { opacity: 1; } }
+</style>"""
+
+
+def map_data(prog: engine.Progress, travel_from: int | None, target: int | None, auto: bool) -> dict:
+    nxt = target or prog.next_level
+    levels = []
+    for lv in LEVELS:
+        diff, dot = engine.difficulty_label(lv["severity"])
+        if lv["id"] in prog.stars:
+            state = "done"
+        elif lv["id"] == nxt:
+            state = "current"
+        else:
+            state = "open" if prog.is_unlocked(lv["id"]) else "locked"
+        levels.append({"id": lv["id"], "icon": lv["icon"], "title": lv["title"], "place": lv["place"], "time": lv["time"],
+                       "story": lv["story"], "diff": diff, "dot": dot, "stars": prog.stars.get(lv["id"], 0), "state": state})
+    title, icon = engine.rank_for(prog.total_stars)
+    return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt),
+            "mode": "campaign" if prog.campaign else "free", "solved": prog.solved, "total": len(LEVELS),
+            "stars": prog.total_stars, "maxStars": engine.MAX_STARS, "rank": f"{icon} {title}"}
+
+
+def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on_mode: Callable[[bool], None],
+                    on_replay: Callable[[str], None], travel_from: int | None = None, target: int | None = None,
+                    auto: bool = False) -> None:
+    page = MAP_HTML.read_text(encoding="utf-8")
+    data = map_data(prog, travel_from, target, auto)
+    page = page.replace("/*__MAP__*/", "window.MAP=" + json.dumps(data, ensure_ascii=False) + ";", 1)
+    st.markdown(_FULL, unsafe_allow_html=True)
+    with st.container(key="map_full"):
+        components.html(page, height=900, scrolling=False)
+        with st.container(key="map_actions"):
+            for lv in LEVELS:
+                st.button(str(lv["id"]), key=f"btn_play_{lv['id']}", on_click=on_play, args=(lv["id"],),
+                          disabled=not prog.is_unlocked(lv["id"]))
+            st.button("free", key="btn_mode_free", on_click=on_mode, args=(False,))
+            st.button("campaign", key="btn_mode_campaign", on_click=on_mode, args=(True,))
+            st.button("prologue", key="replay_prologue", on_click=on_replay, args=("prologue",))
+            st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",), disabled=not prog.all_solved)

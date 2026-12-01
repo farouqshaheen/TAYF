@@ -27,7 +27,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from game.script import LINES  # noqa: E402
+from game.script import DIALOGUE, LINES  # noqa: E402
 from generate_voice_eleven import CLEAN, match_score  # noqa: E402  (shared clean-up + scoring)
 
 OUT = ROOT / "static" / "doctor_character" / "assets" / "audio"
@@ -84,15 +84,31 @@ def client():
     return genai.Client(api_key=api_key(), http_options={"api_version": "v1beta"})
 
 
+# The other people in the cutscene conversations: a prebuilt Gemini voice each, all different from the doctor.
+GUEST_VOICES = {"rami": "Puck", "abu_salim": "Algenib", "walid": "Fenrir", "firas": "Orus",
+                "dean": "Iapetus", "commentator": "Sadachbia"}
+
+
 def style_for(key: str) -> str:
+    if key in DIALOGUE:  # every conversation line carries its own direction
+        return DIALOGUE[key][2]
     family = next((f for f in STYLES if key == f or key.startswith(f + "_")), "")
     return STYLES.get(family, "calm and clear")
 
 
+# Words the voice misread (checked by transcription): vowel marks go to the TTS only; the
+# on-screen text stays as written in game/script.py.
+PRONOUNCE = {"الميل بيحكيلك": "المَيْل بيحكيلك", "بيكذب": "بيكْذِب"}
+
+
 def script_text(key: str) -> str:
     text = LINES[key]
+    for word, said in PRONOUNCE.items():
+        text = text.replace(word, said)
     if key.startswith("reveal_"):
         text = text.replace("وأخيراً", "<laugh> وأخيراً")
+    if key == "all_clues":  # a friendly chuckle at the detective
+        text = text.replace("أكل راسك!", "أكل راسك! <laugh>")
     return text
 
 
@@ -304,6 +320,12 @@ def main() -> None:
             render(c, "brief_l1", voice, SAMPLES / f"sample_{name}.mp3", attempts=1)
         print(f"samples in {SAMPLES}")
         return
+    if "--speaker" in args:  # one speaker's cutscene lines, in that speaker's voice
+        speaker = args[args.index("--speaker") + 1]
+        args = [a for a in args if a not in ("--speaker", speaker)]
+        args += [k for k, (who, _t, _s) in DIALOGUE.items() if who == speaker]
+        if "--voice" not in args:
+            args += ["--voice", GUEST_VOICES.get(speaker, "professor_firm")]
     if "--voice" not in args:
         sys.exit("choose a voice: --voice <design name | prebuilt name | voice_id>")
     voice_name = args[args.index("--voice") + 1]

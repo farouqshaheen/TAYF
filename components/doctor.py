@@ -12,6 +12,8 @@ import re
 
 import streamlit.components.v1 as components
 
+from game.script import LINES, gesture_for
+
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD_DIR = os.path.join(_ROOT, "static", "doctor_character")
 AUDIO_DIR = os.path.join(BUILD_DIR, "assets", "audio")
@@ -31,7 +33,7 @@ def audio_path(line_key: str) -> str:
 
 def doctor_stage(*, text: str, line_key: str, gesture: str, serial: int | str,
                  height: int = 560, autoplay: bool = True, key: str = "doctor",
-                 cutscene: dict | None = None):
+                 cutscene: dict | None = None, followup: str | None = None):
     """Render (or update) the doctor. A new ``serial`` makes him speak again.
 
     With ``cutscene`` the viewer plays the level's cinematic first and speaks ``text`` at its end.
@@ -45,6 +47,9 @@ def doctor_stage(*, text: str, line_key: str, gesture: str, serial: int | str,
         height=int(height),
         autoplay=bool(autoplay),
         cutscene=cutscene,
+        # `followup`: a line key he says 3 s after this line's audio ends
+        followup=({"text": LINES[followup], "audio": audio_path(followup), "gesture": gesture_for(followup)}
+                  if followup in LINES else None),
         key=key,
         default=None,
     )

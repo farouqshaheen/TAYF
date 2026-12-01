@@ -16,28 +16,32 @@ import { pose, mixPose, addPose, mirrorPose } from './doctor_pose.js';
 const P = (p) => p;
 
 // ------------------------------------------------------------------ pose library
-// Arm numbers were fitted from the first, hand-tuned version (scripts/fit-poses.mjs)
-// and then adjusted by eye in the pose lab (?lab=1).
+// Arm numbers are fitted ON THIS BODY: for every pose an anatomical target (where the elbow and
+// wrist go, which way fingers and palm point, measured against his real belly / chin / glasses) is
+// solved by an optimizer running the actual rig (scripts/fit-poses.mjs started this; the pose lab
+// ?lab=1 is for touch-ups). Elbows stay by his sides, forearms do the talking.
+const REST_R = { shoulderR: -1, frontR: -7, twistR: 13, elbowR: 26, turnR: -19, wristR: 18 };
+const REST_L = { shoulderL: 4, frontL: -11, twistL: -22, elbowL: 26, turnL: 14, wristL: 14 };
 export const POSES = {
-  rest: P({ shoulderR: 8, frontR: 2, twistR: -12, elbowR: 22, turnR: 8, wristR: 6, shoulderL: 8, frontL: 2, twistL: -12, elbowL: 24, turnL: 8, wristL: 6, handR: 'relaxed', handL: 'relaxed' }),
+  rest: P({ ...REST_R, ...REST_L, handR: 'relaxed', handL: 'relaxed' }),
   // his habit in the photos: the right hand holds the left in front, at the belt
-  clasp: P({ shoulderR: -12, frontR: 22, twistR: -37, elbowR: 13, turnR: -15, wristR: 40, shoulderL: -14, frontL: 20, twistL: -32, elbowL: 8, turnL: -43, wristL: 25, handR: 'grip', curlL: 0.4, indexL: 0.34, thumbL: 0.55 }),
+  clasp: P({ shoulderR: 5, frontR: 18, twistR: -54, elbowR: 52, turnR: 6, wristR: 45, shoulderL: -8, frontL: 2, twistL: -90, elbowL: 16, turnL: 9, wristL: 31, handR: 'grip', curlL: 0.4, indexL: 0.34, thumbL: 0.55 }),
   // hands behind the back, a professor watching his lab
-  behind: P({ shoulderR: -10, frontR: -24, twistR: -90, elbowR: 14, turnR: -22, wristR: -23, shoulderL: -10, frontL: -24, twistL: -90, elbowL: 14, turnL: -22, wristL: -23, curlR: 0.5, indexR: 0.45, thumbR: 0.4, curlL: 0.5, indexL: 0.45, thumbL: 0.4, bend: -2 }),
-  glasses: P({ shoulderR: 30, frontR: 64, twistR: -4, elbowR: 116, turnR: 67, wristR: -3, handR: 'glasses', shoulderL: 8, frontL: 2, twistL: -12, elbowL: 24, headPitch: 4 }),
-  watch: P({ shoulderL: 1, frontL: 27, twistL: -54, elbowL: 75, turnL: -74, wristL: -4, curlL: 0.45, indexL: 0.4, thumbL: 0.35, shoulderR: 8, frontR: 2, twistR: -12, elbowR: 22, headPitch: 17, headYaw: 10, bend: 2 }),
-  // talking with the hands: one hand offers an open palm, the other half-supports
-  talk_a: P({ shoulderR: 7, frontR: 25, twistR: -13, elbowR: 61, turnR: 100, wristR: 10, handR: 'palm', shoulderL: 12, frontL: 15, twistL: -14, elbowL: 46, turnL: 91, wristL: 20, curlL: 0.38, indexL: 0.3, thumbL: 0.32, bend: 3, twist: -4, headTilt: -2 }),
-  talk_beat: P({ shoulderR: 6, frontR: 26, twistR: -14, elbowR: 53, turnR: 100, wristR: 12, handR: 'palm', shoulderL: 12, frontL: 15, twistL: -14, elbowL: 46, turnL: 91, wristL: 20, curlL: 0.38, indexL: 0.3, thumbL: 0.32, bend: 3, twist: -4, headTilt: -2, headPitch: 3 }),
-  wave_a: P({ shoulderR: 77, frontR: 29, twistR: 73, elbowR: 115, turnR: -34, wristR: 1, handR: 'open', lean: 2, twist: -3, headTilt: -4 }),
-  wave_b: P({ shoulderR: 75, frontR: 24, twistR: 68, elbowR: 116, turnR: -31, wristR: -12, handR: 'open', lean: 2, twist: -3, headTilt: -4 }),
-  think: P({ shoulderR: -7, frontR: 39, twistR: -33, elbowR: 112, turnR: 59, wristR: 21, handR: 'chin', shoulderL: -6, frontL: 30, twistL: -59, elbowL: 81, turnL: 100, wristL: -9, curlL: 0.45, indexL: 0.38, thumbL: 0.4, headPitch: -6, headTilt: 5, bend: 2 }),
-  shrug: P({ shoulderR: 18, frontR: 7, twistR: 4, elbowR: 64, turnR: 100, wristR: 16, shoulderL: 18, frontL: 7, twistL: 4, elbowL: 64, turnL: 100, wristL: 16, handR: 'palm', handL: 'palm', shrugR: 14, shrugL: 14, headPitch: 5 }),
-  fist_up: P({ shoulderR: 128, frontR: 15, twistR: 84, elbowR: 83, turnR: 100, wristR: -21, handR: 'fist', shoulderL: 24, frontL: 18, twistL: -29, elbowL: 91, turnL: 17, wristL: -23, handL: 'fist', bend: -4, headPitch: -6, twist: -4 }),
-  fist_up_high: P({ shoulderR: 135, frontR: 16, twistR: 88, elbowR: 70, turnR: 100, wristR: -16, handR: 'fist', shoulderL: 24, frontL: 18, twistL: -29, elbowL: 91, turnL: 17, wristL: -23, handL: 'fist', bend: -6, headPitch: -8, twist: -4 }),
-  present: P({ shoulderR: 24, frontR: 15, twistR: 12, elbowR: 67, turnR: 100, wristR: 2, shoulderL: 24, frontL: 15, twistL: 12, elbowL: 67, turnL: 100, wristL: 2, handR: 'palm', handL: 'palm', bend: 3, headPitch: 3, shrugR: 3, shrugL: 3 }),
-  // small "get ready" moves that come before a gesture (anticipation)
-  ready_right: P({ shoulderR: 2, frontR: 8, elbowR: 30, twist: 2, lean: -1 }),
+  behind: P({ shoulderR: 0, frontR: -24, twistR: -35, elbowR: 65, turnR: -56, wristR: -19, shoulderL: 4, frontL: -30, twistL: -90, elbowL: 33, turnL: -29, wristL: -24, handR: 'grip', curlL: 0.5, indexL: 0.45, thumbL: 0.4, bend: -2 }),
+  glasses: P({ shoulderR: 8, frontR: 61, twistR: -27, elbowR: 116, turnR: 64, wristR: 9, handR: 'glasses', ...REST_L, headPitch: 4 }),
+  watch: P({ ...REST_R, shoulderL: 5, frontL: 23, twistL: -55, elbowL: 84, turnL: -68, wristL: 1, curlL: 0.45, indexL: 0.4, thumbL: 0.35, headPitch: 17, headYaw: 10, bend: 2 }),
+  // talking with the hands: the right hand offers an open palm, the left half-supports
+  talk_a: P({ shoulderR: 5, frontR: 14, twistR: -16, elbowR: 87, turnR: 87, wristR: -3, handR: 'palm', shoulderL: 8, frontL: -9, twistL: -3, elbowL: 64, turnL: 80, wristL: 28, curlL: 0.38, indexL: 0.3, thumbL: 0.32, bend: 3, twist: -4, headTilt: -2 }),
+  talk_beat: P({ shoulderR: 5, frontR: 14, twistR: -17, elbowR: 78, turnR: 87, wristR: 1, handR: 'palm', shoulderL: 8, frontL: -9, twistL: -3, elbowL: 64, turnL: 80, wristL: 28, curlL: 0.38, indexL: 0.3, thumbL: 0.32, bend: 3, twist: -4, headTilt: -2, headPitch: 3 }),
+  wave_a: P({ shoulderR: 61, frontR: 12, twistR: 71, elbowR: 114, turnR: -17, wristR: -11, handR: 'open', ...REST_L, lean: 2, twist: -3, headTilt: -4 }),
+  wave_b: P({ shoulderR: 60, frontR: 12, twistR: 69, elbowR: 119, turnR: -11, wristR: -12, handR: 'open', ...REST_L, lean: 2, twist: -3, headTilt: -4 }),
+  think: P({ shoulderR: -13, frontR: 40, twistR: -45, elbowR: 116, turnR: 50, wristR: 14, handR: 'chin', shoulderL: 4, frontL: 22, twistL: -90, elbowL: 101, turnL: 100, wristL: 2, curlL: 0.45, indexL: 0.38, thumbL: 0.4, headPitch: -6, headTilt: 5, bend: 2 }),
+  shrug: P({ shoulderR: 8, frontR: 1, twistR: 32, elbowR: 76, turnR: 100, wristR: 8, shoulderL: 6, frontL: -9, twistL: 31, elbowL: 79, turnL: 100, wristL: 14, handR: 'palm', handL: 'palm', shrugR: 14, shrugL: 14, headPitch: 5 }),
+  fist_up: P({ shoulderR: 135, frontR: 14, twistR: 86, elbowR: 43, turnR: 18, wristR: -8, handR: 'fist', shoulderL: 9, frontL: 4, twistL: -29, elbowL: 104, turnL: -6, wristL: -12, handL: 'fist', bend: -4, headPitch: -6, twist: -4 }),
+  fist_up_high: P({ shoulderR: 146, frontR: 20, twistR: 91, elbowR: 36, turnR: 13, wristR: -10, handR: 'fist', shoulderL: 9, frontL: 4, twistL: -29, elbowL: 104, turnL: -6, wristL: -12, handL: 'fist', bend: -6, headPitch: -8, twist: -4 }),
+  present: P({ shoulderR: 13, frontR: 10, twistR: 35, elbowR: 78, turnR: 100, wristR: -2, shoulderL: 12, frontL: 0, twistL: 34, elbowL: 83, turnL: 100, wristL: 3, handR: 'palm', handL: 'palm', bend: 3, headPitch: 3, shrugR: 3, shrugL: 3 }),
+  // small "get ready" move before a gesture (anticipation)
+  ready_right: P({ ...REST_R, frontR: 2, elbowR: 40, ...REST_L, twist: 2, lean: -1 }),
 };
 
 // ------------------------------------------------------------------ easing
@@ -74,6 +78,14 @@ export const CLIPS = {
       K(23, 'watch', 'inOut'), K(25.6, 'watch'), K(26.6, 'rest', 'inOut'), K(28.6, 'rest'),
       K(30.2, 'behind', 'inOut'), K(32.6, with_('behind', { headYaw: 22, twist: 4 })), K(35.4, with_('behind', { headYaw: -22, twist: -4 })),
       K(37.6, 'behind'), K(39.2, 'behind'), K(40.8, 'rest', 'inOut'), K(42.2, 'rest'), K(44, 'clasp', 'inOut'),
+    ],
+  },
+  // a guest in a cutscene (a suspect, the dean…): stands, shifts, looks around; no glasses, no watch
+  guest_idle: {
+    duration: 26, loop: true, keys: [
+      K(0, 'rest'), K(5, with_('rest', { headYaw: 12, headPitch: -2 })), K(7.5, 'rest', 'inOut'),
+      K(11, 'behind', 'inOut'), K(15, with_('behind', { headYaw: -14, twist: -3 })), K(17.5, 'behind'),
+      K(19, 'rest', 'inOut'), K(23, with_('rest', { headTilt: 4 })), K(26, 'rest', 'inOut'),
     ],
   },
   // hands while he speaks (blended in by the voice, not an action)
@@ -129,7 +141,7 @@ export function speaking(p, t, level) {
  *   opts.level: 0..1 voice loudness right now
  */
 export function act(t, actions = [], opts = {}) {
-  let p = sampleClip(CLIPS.idle, t);
+  let p = sampleClip(opts.idle || CLIPS.idle, t); // opts.idle: another stance loop (cutscene guests)
   if (opts.talk > 0) p = mixPose(p, sampleClip(CLIPS.talk, t, p), opts.talk);
   for (const a of actions) {
     const clip = CLIPS[a.clip];

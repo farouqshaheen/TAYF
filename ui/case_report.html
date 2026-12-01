@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#efe4c8; --paper2:#e4d6b3; --ink:#2b2418; --muted:#6f624a; --red:#b3262f; --gold:#f2c46d; --teal:#3ddbc4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;
+    background:radial-gradient(ellipse at 50% 30%, #1a2338 0%, #070b14 70%); color:var(--ink); }
+  /* a desk lamp's pool of light */
+  body::before { content:""; position:fixed; inset:0; background:radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255,220,150,.14), transparent 70%); pointer-events:none; }
+  .grain { position:fixed; inset:-50%; pointer-events:none; opacity:.06; animation:grain 1s steps(6) infinite;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @keyframes grain { 0%{transform:translate(0,0)} 50%{transform:translate(-3%,2%)} 100%{transform:translate(2%,-3%)} }
+
+  #wrap { position:absolute; inset:18px 18px 86px; display:flex; align-items:center; justify-content:center; perspective:1800px; }
+  #folder { position:relative; width:min(1320px, 100%); height:100%; max-height:780px; display:grid; grid-template-columns:360px 1fr; gap:0;
+    border-radius:6px 14px 14px 6px; box-shadow:0 40px 90px rgba(0,0,0,.65);
+    transform:rotateX(14deg) translateY(40px) scale(.94); opacity:0; transition:transform 1s cubic-bezier(.2,.9,.25,1), opacity .7s; }
+  #folder.in { transform:none; opacity:1; }
+  .tab { position:absolute; top:-26px; right:40px; height:30px; padding:4px 18px 0; border-radius:10px 10px 0 0; background:#c9a86a;
+    font:700 13px 'Special Elite',monospace; letter-spacing:.12em; color:#3a2c14; }
+  /* the file's left page: the culprit */
+  .side { position:relative; background:linear-gradient(160deg,#d8be86,#c4a468); border-radius:0 14px 14px 0; padding:22px 20px; color:#3a2c14;
+    border-left:2px solid rgba(0,0,0,.25); box-shadow:inset -8px 0 18px rgba(0,0,0,.12); display:flex; flex-direction:column; align-items:center; gap:10px; overflow:hidden; }
+  .clip { position:absolute; top:10px; left:50%; width:54px; height:18px; margin-left:-27px; border:3px solid #8f969e; border-bottom:0; border-radius:10px 10px 0 0; }
+  .photo { position:relative; width:220px; height:270px; margin-top:12px; background:#fff; padding:10px 10px 34px; box-shadow:0 10px 24px rgba(0,0,0,.35); transform:rotate(-2.5deg); }
+  .photo .img { width:100%; height:100%; background:#1d2433 center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size:90px; }
+  .photo .cap { position:absolute; bottom:7px; left:0; right:0; text-align:center; font:700 13px 'Special Elite',monospace; color:#333; letter-spacing:.08em; }
+  .side h2 { margin:8px 0 0; font-family:'Reem Kufi',sans-serif; font-size:30px; }
+  .side .role { font-size:14px; color:#5a4826; margin-top:-6px; }
+  .side .meth { font-size:13px; padding:4px 12px; border-radius:99px; background:rgba(0,0,0,.12); font-weight:700; }
+  .score { margin-top:auto; width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; opacity:0; transition:opacity .6s; }
+  .score.in { opacity:1; }
+  .score div { background:rgba(255,255,255,.35); border-radius:8px; padding:6px 8px; text-align:center; font-size:12px; color:#4a3a1c; }
+  .score b { display:block; font-size:17px; color:#2b2418; }
+  .stars { grid-column:1/-1; font-size:26px; letter-spacing:4px; color:rgba(0,0,0,.2); }
+  .stars .on { color:#d99a1e; text-shadow:0 0 10px rgba(255,190,60,.7); }
+  /* the stamp */
+  #stamp { position:absolute; z-index:5; top:240px; right:26px; padding:6px 20px; border:5px solid var(--red); border-radius:8px; color:var(--red);
+    font:700 44px 'Reem Kufi',sans-serif; transform:rotate(-14deg) scale(2.6); opacity:0; mix-blend-mode:multiply; letter-spacing:.06em; }
+  #stamp.in { animation:stamp .45s cubic-bezier(.4,1.8,.6,1) forwards; }
+  @keyframes stamp { to { transform:rotate(-14deg) scale(1); opacity:.9; } }
+
+  /* the right page: the report */
+  .page { position:relative; background:linear-gradient(180deg,var(--paper),var(--paper2)); border-radius:14px 0 0 14px; scroll-behavior:smooth; padding:24px 30px 20px;
+    overflow:auto; scrollbar-width:thin; background-image:repeating-linear-gradient(0deg, transparent 0 31px, rgba(90,120,160,.12) 31px 32px), linear-gradient(180deg,var(--paper),var(--paper2)); }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid rgba(43,36,24,.5); padding-bottom:8px; margin-bottom:12px; }
+  .head .t { font:700 13px 'Special Elite',monospace; letter-spacing:.2em; color:var(--red); }
+  .head h1 { margin:2px 0 0; font-family:'Reem Kufi',sans-serif; font-size:28px; }
+  .head .code { font:700 14px 'Special Elite',monospace; color:var(--muted); text-align:left; }
+  .sec { margin:0 0 14px; opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; }
+  .sec.in { opacity:1; transform:none; }
+  .sec h3 { margin:0 0 6px; display:flex; align-items:center; gap:8px; font-family:'Reem Kufi',sans-serif; font-size:19px; color:#3a2c14; }
+  .sec h3 .n { width:26px; height:26px; border-radius:50%; background:#2b2418; color:var(--paper); display:inline-flex; align-items:center; justify-content:center; font:700 13px sans-serif; }
+  .sec p { margin:0; font-size:14.5px; line-height:1.85; color:#3b3324; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 6px; }
+  .chips span { font-size:12px; padding:2px 10px; border-radius:99px; border:1px solid rgba(43,36,24,.35); color:#4a3d27; }
+  .clues { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:8px; }
+  .clue { background:rgba(255,255,255,.42); border:1px solid rgba(43,36,24,.18); border-radius:8px; padding:8px 10px; font-size:12.5px; line-height:1.7;
+    opacity:0; transform:scale(.96); transition:opacity .35s, transform .35s; }
+  .clue.in { opacity:1; transform:none; }
+  .clue b { display:block; font-size:13.5px; color:#2b2418; }
+  .clue .m { color:#6a5530; }
+  .clue .sg { margin-top:4px; font-weight:700; font-size:12px; }
+  .clue .sg.ok { color:#1f7a52; } .clue .sg.no { color:var(--red); }
+  .quote { border-right:4px solid #2b2418; padding:4px 12px; font-style:italic; margin-top:6px; background:rgba(255,255,255,.3); border-radius:4px; }
+  .verdict { display:flex; align-items:center; gap:12px; padding:10px 14px; border:2px dashed var(--red); border-radius:10px; background:rgba(179,38,47,.06); }
+  .verdict .g { font-size:30px; }
+  .verdict b { font-size:16px; color:var(--red); display:block; }
+  .typing::after { content:"▌"; animation:blink .8s steps(1) infinite; color:var(--red); }
+  @keyframes blink { 50% { opacity:0; } }
+  @media (max-width: 900px) { #folder { grid-template-columns:1fr; overflow:auto; } .side { border-radius:14px 14px 0 0; flex-direction:row; flex-wrap:wrap; justify-content:center; }
+    .photo { width:150px; height:190px; } #stamp { top:80px; font-size:32px; } }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div id="wrap">
+  <div id="folder">
+    <div class="tab">CASE CLOSED</div>
+    <div class="side">
+      <div class="clip"></div>
+      <div class="photo"><div class="img" id="p-img"></div><div class="cap" id="p-cap"></div></div>
+      <h2 id="p-name"></h2><div class="role" id="p-role"></div><div class="meth" id="p-meth"></div>
+      <div class="score" id="score"></div>
+      <div id="stamp">مُدان</div>
+    </div>
+    <div class="page">
+      <div class="head"><div><div class="t">TAYF · FORENSICS REPORT</div><h1 id="h-title"></h1></div><div class="code" id="h-code"></div></div>
+      <div class="sec" id="s1"><h3><span class="n">1</span>القضية</h3><div class="chips" id="c-meta"></div><p id="c-story"></p></div>
+      <div class="sec" id="s2"><h3><span class="n">2</span>الأدلة</h3><div class="clues" id="c-clues"></div></div>
+      <div class="sec" id="s3"><h3><span class="n">3</span>السبب: كيف عملها؟</h3><p id="c-modus"></p><p class="quote" id="c-quote"></p></div>
+      <div class="sec" id="s4"><h3><span class="n">4</span>الحكم</h3><div class="verdict"><span class="g">⚖️</span><div><b>مُدان بـ<span id="c-crime"></span></b><span id="c-sent"></span></div></div></div>
+    </div>
+  </div>
+</div>
+<script>
+/*__REPORT__*/
+(() => {
+  const R = window.REPORT, $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const code = 'TAYF-' + String(R.case.id).padStart(2, '0');
+  $('#h-title').textContent = `${R.case.icon} ${R.case.title}`;
+  $('#h-code').innerHTML = `${code}<br>القضية رقم ${R.case.id}`;
+  $('#c-meta').innerHTML = [`📍 ${R.case.place}`, `🕒 ${R.case.time}`, `📡 ${R.case.freq}`, `📏 ${R.case.dist}`].map((x) => `<span>${esc(x)}</span>`).join('');
+  $('#c-story').textContent = R.case.story;
+  $('#c-clues').innerHTML = R.clues.map((c) => `<div class="clue"><b>${c.icon} ${esc(c.title)}</b>${esc(c.reading)}
+      <div class="m">← ${esc(c.meaning)}</div>${c.sign ? `<div class="sg ${c.sign.match ? 'ok' : 'no'}">${c.sign.match ? '✔' : '✖'} ${esc(c.sign.q)} ${esc(c.sign.a)}</div>` : ''}</div>`).join('')
+    || '<p>ما فتحت أدلة بهالقضية.</p>';
+  $('#c-modus').innerHTML = `<b>${esc(R.culprit.method)} (${esc(R.culprit.english)}):</b> ${esc(R.culprit.modus)}<br><b>البصمة اللي فضحته:</b> ${esc(R.culprit.tell)}`;
+  $('#c-quote').textContent = `«${R.story}» — د. محمد رسمي`;
+  $('#c-crime').textContent = ' ' + R.culprit.method;
+  $('#p-img').innerHTML = R.culprit.photo ? '' : R.culprit.avatar;
+  if (R.culprit.photo) $('#p-img').style.backgroundImage = `url("${R.culprit.photo}")`;
+  $('#p-cap').textContent = code;
+  $('#p-name').textContent = R.culprit.name;
+  $('#p-role').textContent = R.culprit.role;
+  $('#p-meth').textContent = `${R.culprit.method}`;
+  const s = R.score;
+  $('#score').innerHTML = `<div class="stars">${[0, 1, 2].map((k) => `<span class="${k < s.stars ? 'on' : ''}">★</span>`).join('')}</div>
+    <div><b>${s.points}</b>نقطة</div><div><b>${'❤️'.repeat(s.hearts)}${'🖤'.repeat(s.maxHearts - s.hearts)}</b>المحاولات</div>
+    <div><b>${s.wrong}</b>اتهامات غلط</div><div><b>${s.hint ? 'نعم' : 'لا'}</b>تلميح</div>`;
+
+  // the AudioContext "thunk" of the stamp (if sound is allowed)
+  function thud() {
+    try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(), g = a.createGain();
+      o.frequency.setValueAtTime(140, a.currentTime); o.frequency.exponentialRampToValueAtTime(40, a.currentTime + .25);
+      g.gain.setValueAtTime(.6, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .3);
+      o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .3); } catch { /* no sound: fine */ }
+  }
+  async function typeInto(el, text, ms = 22) {
+    el.textContent = ''; el.classList.add('typing');
+    for (const ch of text) { el.textContent += ch; await wait(ms); }
+    el.classList.remove('typing');
+  }
+  async function play() {
+    await wait(150);
+    $('#folder').classList.add('in');
+    await wait(900);
+    $('#s1').classList.add('in'); await wait(900);
+    $('#s2').classList.add('in');
+    for (const c of document.querySelectorAll('.clue')) { await wait(260); c.classList.add('in'); }
+    await wait(600);
+    const pageEl = $('.page');
+    const show = (id) => { // scroll only the report page (never the whole frame) so the new part is in view
+      const el = $(id); el.classList.add('in');
+      const bottom = el.offsetTop + el.offsetHeight + 12 - pageEl.clientHeight;
+      if (bottom > pageEl.scrollTop) pageEl.scrollTo({ top: bottom, behavior: 'smooth' });
+    };
+    show('#s3'); await wait(1100);
+    show('#s4');
+    await typeInto($('#c-sent'), R.sentence);
+    await wait(400);
+    $('#stamp').classList.add('in'); setTimeout(thud, 300);
+    await wait(500);
+    $('#score').classList.add('in');
+  }
+  if (document.fonts?.ready) document.fonts.ready.then(play); else play();
+})();
+</script>
+</body>
+</html>

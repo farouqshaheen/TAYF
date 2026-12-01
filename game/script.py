@@ -96,19 +96,21 @@ LINES: dict[str, str] = {
     "brief_l7": "بث مباراة الجامعة المباشر صار يرجف ويتقطّع، مع إنو الكاميرا ما تحركت من مكانها. حلّها قبل الشوط الثاني!",
     "brief_l8": "آخر قضية وأصعبها: امتحان الشبكات الإلكتروني بلّش، والإشارة نزلت على كل الطلاب! الآثار خفيفة هالمرة، فركّز منيح يا محقق.",
     # ---------- level reveals (end with the catchphrase) ----------
-    "reveal_l1": "برافو! الجاني هو رامي. كان قاعد بآخر القاعة مشغّل سماعة بلوتوث وراوتر جيب على نفس القناة. الإشارة ضلّت قوية، بس الضوضاء غرّقت البث! وأخيراً مسكته لهالحيوان!",
-    "reveal_l2": "برافو! الجاني هو أبو سليم. شال الراوتر لآخر المختبر عشان ينظّف مكانه ونسي يرجعه. المسافة زادت، والخسارة زادت معها حسب معادلة الفضاء الحر! وأخيراً مسكته لهالحيوان!",
-    "reveal_l3": "صح عليك! الجاني هو وليد. جابلي مروحة معدنية ضخمة هدية من الأنشطة، وكل لفة بتعكس الإشارة بزاوية جديدة. تلاشي سريع بامتياز! وأخيراً مسكته لهالحيوان!",
-    "reveal_l4": "أحسنت! الجاني هو المهندس فراس. صفّ شاحنة المعدات قدام شباك المختبر شوي شوي، وسكّر خط الرؤية مع الوقت! وأخيراً مسكته لهالحيوان!",
-    "reveal_l5": "صح عليك! الجاني هو رامي مرة ثانية. شغّل بث مباشر من خمس تلفونات وهوتسبوت على نفس قناة المؤتمر، والضوضاء غطّت على كل اشي! وأخيراً مسكته لهالحيوان!",
-    "reveal_l6": "أحسنت! الجاني هو المهندس فراس. كان يركّب رفوف معدنية جديدة بالمكتبة صف ورا صف، وكل رف بيحجب خط الرؤية أكثر! وأخيراً مسكته لهالحيوان!",
-    "reveal_l7": "أحسنت! الجاني هو وليد. نظّم مسيرة باصات المشجعين حوالين الملعب، والانعكاسات من كل جهة خلّت الإشارة ترجف! وأخيراً مسكته لهالحيوان!",
-    "reveal_l8": "ما شاء الله! الجاني هو أبو سليم. فصل نقطة الوصول القريبة عشان يصلّح فيشها، فكل اللابتوبات صارت تتصل بنقطة بعيدة بآخر المبنى! وأخيراً مسكته لهالحيوان!",
+    "reveal_l1": "برافو! الجاني هو رامي. كان قاعد بآخر القاعة مشغّل سماعة بلوتوث وراوتر جيب على نفس القناة. الإشارة ضلّت قوية، بس الضوضاء غرّقت البث! وأخيراً مسكته لهالمجرم!",
+    "reveal_l2": "برافو! الجاني هو أبو سليم. شال الراوتر لآخر المختبر عشان ينظّف مكانه ونسي يرجعه. المسافة زادت، والخسارة زادت معها حسب معادلة الفضاء الحر! وأخيراً مسكته لهالمجرم!",
+    "reveal_l3": "صح عليك! الجاني هو وليد. جابلي مروحة معدنية ضخمة هدية من الأنشطة، وكل لفة بتعكس الإشارة بزاوية جديدة. تلاشي سريع بامتياز! وأخيراً مسكته لهالمجرم!",
+    "reveal_l4": "أحسنت! الجاني هو المهندس فراس. صفّ شاحنة المعدات قدام شباك المختبر شوي شوي، وسكّر خط الرؤية مع الوقت! وأخيراً مسكته لهالمجرم!",
+    "reveal_l5": "صح عليك! الجاني هو رامي مرة ثانية. شغّل بث مباشر من خمس تلفونات وهوتسبوت على نفس قناة المؤتمر، والضوضاء غطّت على كل اشي! وأخيراً مسكته لهالمجرم!",
+    "reveal_l6": "أحسنت! الجاني هو المهندس فراس. كان يركّب رفوف معدنية جديدة بالمكتبة صف ورا صف، وكل رف بيحجب خط الرؤية أكثر! وأخيراً مسكته لهالمجرم!",
+    "reveal_l7": "أحسنت! الجاني هو وليد. نظّم مسيرة باصات المشجعين حوالين الملعب، والانعكاسات من كل جهة خلّت الإشارة ترجف! وأخيراً مسكته لهالمجرم!",
+    "reveal_l8": "ما شاء الله! الجاني هو أبو سليم. فصل نقطة الوصول القريبة عشان يصلّح فيشها، فكل اللابتوبات صارت تتصل بنقطة بعيدة بآخر المبنى! وأخيراً مسكته لهالمجرم!",
     # ---------- clues ----------
     "clue_rssi": "هاد نبض الإشارة، يعني القدرة اللي واصلة للمستقبل. شوف إذا نزل، وكيف نزل: فجأة ولا شوي شوي؟",
     "clue_snr": "الـ SNR هو الفرق بين الإشارة والضوضاء. إذا نزل والإشارة ثابتة، في حدا عم يزعّق على القناة.",
     "clue_noise": "هاي أرضية الضوضاء. إذا ارتفعت، معناها في مصدر تشويش غريب دخل على الخط.",
     "clue_fluct": "هون شلت الاتجاه العام وضل التذبذب الصافي. إذا صارت الإشارة ترجف بعنف، فكّر بالانعكاسات.",
+    # after the last of the seven clues (3 s after its own explanation ends)
+    "all_clues": "شو يا محقق؟ هالمجرم أكل راسك! شايفك مرّيت على الأدلة السبعة كلها، وأتوقع صار عندك إجابة واضحة. يلا عالطاولة، وورّيني مين الجاني!",
     "clue_slope": "الميل بيحكيلك القصة كاملة: انحدار تدريجي ثابت غير عن قفزة وحدة.",
     "clue_packets": "الحزم المفقودة هي اللي حسّيت فيها أنا. بس انتبه، كل المشتبهين ممكن يسببوها.",
     "clue_qpsk": "هاي كوكبة QPSK. كل ما تفرفطت النقاط عن أماكنها، كل ما زادت أخطاء البتات.",
@@ -131,13 +133,72 @@ LINES: dict[str, str] = {
     "lab_verdict_normal": "الرابط سليم يا محقق، ما في ولا دليل على حادث. ارفع شدة الحادث وخلّينا نشوف مين بيظهر!",
 }
 
-CATCHPHRASE = "وأخيراً مسكته لهالحيوان!"
+# ---------------------------------------------------------------- cutscene conversations
+# Every film has a short conversation between the doctor and someone at the scene. The person is
+# never shown to be the culprit (some are innocent suspects, one is the culprit acting innocent),
+# so a film gives honest symptoms but never the answer. key: (speaker, text, voice style)
+# speakers: "doctor" or a guest key (rami, abu_salim, walid, firas, dean, commentator).
+DIALOGUE: dict[str, tuple[str, str, str]] = {
+    # 1 · lecture hall, live stream: the maintenance man runs in
+    "cs_l1_1": ("abu_salim", "دكتور! سمعت إنو البث وقع. والله ما لمست ولا كبل اليوم، أنا كنت بالطابق الثاني!",
+                "out of breath, defensive, a kind older working man"),
+    "cs_l1_2": ("doctor", "ولا يهمك يا أبو سليم، ما حدا اتّهمك. بس الغريب إنو الإشارة ضلّت مليانة… والصورة انهارت.",
+                "calm, reassuring, then puzzled"),
+    "cs_l1_3": ("abu_salim", "إشارة مليانة وما في بث؟ والله هاي أول مرة بسمع فيها!", "surprised, scratching his head"),
+    # 2 · the lab on CCTV, then the doctor's office: the activities officer brings complaints
+    "cs_l2_1": ("walid", "دكتور، عشرين طالب اشتكوا! الصفوف الأخيرة ما عندها نت أبداً.", "hurried, organised, a bit stressed"),
+    "cs_l2_2": ("doctor", "وقع مرة وحدة وضلّ ضعيف؟ ولا بيروح وبيرجع؟", "focused, asking a precise question"),
+    "cs_l2_3": ("walid", "مرة وحدة يا دكتور! وبعدها ولا تحسّن ولا شي.", "certain, slightly frustrated"),
+    # 3 · the department meeting, on a video call with the dean
+    "cs_l3_1": ("dean", "دكتور محمد؟ … دكتور، صوتك عم يقطّع. بتسمعني؟", "formal, a little impatient, on a bad call"),
+    "cs_l3_2": ("doctor", "بسمعك يا حضرة العميد، بس الصورة عم ترجف… لحظة لحظة!", "embarrassed, trying to fix it"),
+    "cs_l3_3": ("dean", "خلص يا دكتور، منكمّل بعدين. بس هاي ثالث مرة اليوم!", "displeased, cutting the meeting short"),
+    # 4 · grade night, rain: a student is still in the lab
+    "cs_l4_1": ("rami", "مسا الخير دكتور… أنا بس قاعد بخلّص مشروع التخرج، والله ما بعمل إشي.", "tired, a bit caught off guard, honest"),
+    "cs_l4_2": ("doctor", "بهالوقت يا رامي؟ طيب… لاحظت إشي غريب بالنت الليلة؟", "suspicious but kind, late at night"),
+    "cs_l4_3": ("rami", "آه! النت عم يذبل شوي شوي من ساعة، كأنو حدا عم يطفّيه بالتدريج.", "thoughtful, describing what he saw"),
+    # 5 · the conference, breaking news: the organiser panics
+    "cs_l5_1": ("walid", "دكتور، ثلاثمية ضيف عم يستنوا! أنا رتّبت كل إشي، والراوتر جنب المنصة!", "panicking, fast"),
+    "cs_l5_2": ("doctor", "شايف يا وليد؟ الإشارة قوية… ومع هيك العرض عم يقطّع.", "calm, analytical, pointing at the screen"),
+    "cs_l5_3": ("walid", "يعني المشكلة مش بالراوتر؟ طيب وين؟!", "confused, desperate"),
+    # 6 · the library at dusk, horror: the maintenance man is scared
+    "cs_l6_1": ("abu_salim", "دكتور، أنا بشتغل هون من عشرين سنة… المكتبة صارت مسكونة، والله سمعت أصوات!",
+                "whispering, genuinely scared"),
+    "cs_l6_2": ("doctor", "مسكونة يا أبو سليم؟ الأشباح ما بتضعّف الواي فاي. في تفسير علمي، وبدنا نلاقيه.",
+                "amused, warm, a small chuckle"),
+    "cs_l6_3": ("abu_salim", "الله يسمع منك… بس من الظهر للمسا النت بيموت شوي شوي.", "unconvinced, worried"),
+    # 7 · the stadium, sports broadcast: the commentator, then the contractor on site
+    "cs_l7_1": ("commentator", "يا سلام! هجمة خطيرة على المرمى… لحظة يا جماعة، الصورة عم ترجف! وين البث؟!",
+                "energetic sports commentator, shouting, then confused"),
+    "cs_l7_2": ("firas", "دكتور، أنا مقاول التجديدات هون. الكاميرا ثابتة، ما حدا قرّب عليها، شفتها بعيوني.",
+                "serious, confident, a practical engineer"),
+    "cs_l7_3": ("doctor", "ثابتة والبث بيرجف؟ يعني إشي حوالين الإشارة عم يتغيّر بسرعة… مش الكاميرا.", "thinking aloud, sharp"),
+    "cs_l7_4": ("firas", "المهم يرجع البث قبل الشوط الثاني يا دكتور، الجمهور ما برحم.", "pressing, practical"),
+    # 8 · the final exam, countdown: a student whispers
+    "cs_l8_1": ("rami", "دكتور! الامتحان علّق عندي وعند كل اللي حواليّ… والوقت عم يمشي!", "whispering urgently, stressed"),
+    "cs_l8_2": ("doctor", "ولا حرف زيادة يا رامي، ارجع على كرسيك. الوقت رح ينضاف للكل.", "firm teacher in an exam hall, low voice"),
+    "cs_l8_3": ("rami", "حاضر دكتور… بس والله مش أنا هالمرة!", "nervous half-laugh, defensive"),
+    # the opening film: the dean calls, the sabotage is everywhere
+    "cs_pro_1": ("dean", "دكتور محمد، هاي مش صدفة. المحاضرات، الاجتماعات، المكتبة… كل إشي بيعلق!",
+                 "formal, worried, building pressure"),
+    "cs_pro_2": ("doctor", "عارف يا حضرة العميد. والأرقام بتحكي إنو في حدا عم يخرّب، مش عطل عادي.",
+                 "serious, determined"),
+    "cs_pro_3": ("dean", "بدي اسمه قبل آخر الفصل يا دكتور. جيب أحسن محقق عندك.", "firm, ending the call"),
+    # the closing film: every case solved, the doctor back in his office
+    "cs_fin_1": ("dean", "دكتور! ولا انقطاع من أسبوع كامل. شو السر؟", "delighted, surprised"),
+    "cs_fin_2": ("doctor", "السر مش عندي يا حضرة العميد… السر عند المحقق.", "proud, warm, a small smile"),
+    "cs_fin_3": ("rami", "دكتور… جيت أعتذر. وعد ما بعيدها، والسماعات صارت بالدرج!", "embarrassed, sincere, a little funny"),
+    "cs_fin_4": ("doctor", "مقبولة يا رامي… بس محاضرة بكرا بالصف الأول!", "amused, fatherly, laughing a little"),
+}
+LINES.update({key: text for key, (_who, text, _style) in DIALOGUE.items()})
+
+CATCHPHRASE = "وأخيراً مسكته لهالمجرم!"
 
 # Doctor body language for each family of lines (consumed by the 3D viewer).
 GESTURES = {
     "game_welcome": "wave", "brief": "think", "clue": "explain", "hint": "think",
     "wrong": "shake", "reveal": "celebrate", "game_over": "shake", "campaign_won": "celebrate",
-    "lab_welcome": "wave", "lab_verdict": "present",
+    "lab_welcome": "wave", "lab_verdict": "present", "all_clues": "present",
 }
 
 

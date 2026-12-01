@@ -17,6 +17,7 @@ import streamlit.components.v1 as components
 from game import engine
 from game.script import SUSPECT_KEYS, SUSPECT_PROFILES, SUSPECTS
 from ui.brand import logo_mark_svg
+from ui.portraits import portrait_url
 
 DESK_HTML = pathlib.Path(__file__).with_name("desk.html")
 DESK_HEIGHT = 560
@@ -35,7 +36,7 @@ def desk_data(run: engine.LevelRun) -> dict:
     suspects = []
     for name in SUSPECTS:
         p = SUSPECT_PROFILES[name]
-        suspects.append({"key": SUSPECT_KEYS[name], "name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"],
+        suspects.append({"key": SUSPECT_KEYS[name], "name": p["name"], "role": p["role"], "avatar": p["avatar"], "photo": portrait_url(name), "color": p["color"],
                          "english": p["english"], "method": p["method"], "modus": p["modus"], "tell": p["tell"], "state": _state(run, name)})
     return {"mode": run.status, "hearts": run.hearts, "maxHearts": engine.START_HEARTS,
             "case": {"id": lv["id"], "title": lv["title"]}, "suspects": suspects}

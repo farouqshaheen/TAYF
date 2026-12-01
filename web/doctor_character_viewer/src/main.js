@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 import { createCutscenePlayer } from './cutscene.js';
-import { buildDoctor } from './doctor_rig.js';
+import { buildCharacter } from './doctor_rig.js';
+import { profileFor } from './characters.js';
 import { act, CLIPS, POSES } from './doctor_anim.js';
 import { pose } from './doctor_pose.js';
 import { mountPoseLab } from './pose_lab.js';
@@ -36,7 +37,7 @@ const speakIcon = speakButton.querySelector('.btn-icon');
 const progressBar = $('#speech-progress span');
 const meterBars = [...document.querySelectorAll('#speaking-indicator i')];
 const cameraButtons = [...document.querySelectorAll('#camera-bar [data-view]')];
-const waveButton = $('#wave-button');
+const fullscreenButton = $('#fullscreen-button');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const deg = THREE.MathUtils.degToRad;
 
@@ -68,8 +69,24 @@ function setDialogue(text) {
 function showAllWords(on = true) {
   wordSpans.forEach((span) => { span.classList.toggle('on', on); span.classList.remove('now'); });
 }
-function revealWords(progress) {
-  const count = Math.min(wordSpans.length, Math.floor(progress * wordSpans.length * 1.04) + 1);
+/* When each word is said, measured from the clip (tools/word_timings.py): the text appears WITH the voice. */
+let timings = {};
+fetch(new URL('./assets/audio/timings.json', document.baseURI).href)
+  .then((r) => (r.ok ? r.json() : {})).then((t) => { timings = t || {}; }).catch(() => {});
+const clipKey = (src) => (/([\w-]+)\.mp3(?:$|\?)/.exec(src || '') || [])[1] || '';
+/** How many words have been said `seconds` into the clip (null: no timing for this clip). */
+function wordsSaid(src, seconds, total) {
+  const t = timings[clipKey(src)];
+  if (!t || !t.w || t.w.length !== total) return null;
+  let n = 0;
+  while (n < t.w.length && t.w[n] <= seconds + 0.06) n += 1;
+  return n;
+}
+window.__tayfWordsSaid = wordsSaid; // shared with the cutscene subtitles
+
+function revealWords(progress, seconds = null) {
+  const timed = seconds === null ? null : wordsSaid(audioSrc, seconds, wordSpans.length);
+  const count = timed ?? Math.min(wordSpans.length, Math.floor(progress * wordSpans.length * 1.04) + 1);
   wordSpans.forEach((span, index) => {
     span.classList.toggle('on', index < count);
     span.classList.toggle('now', index === count - 1);
@@ -140,6 +157,7 @@ function setSpeakingState() {
   speakIcon.textContent = '■';
   status.textContent = 'يتحدث د. محمد…';
   showAllWords(false);
+  speechText.classList.add('live');
 }
 
 function resetSpeechState() {
@@ -150,6 +168,7 @@ function resetSpeechState() {
   speakIcon.textContent = '▶';
   status.textContent = idleStatus;
   progressBar.style.width = '0%';
+  speechText.classList.remove('live');
   showAllWords(true);
   meterBars.forEach((bar) => { bar.style.height = '4px'; });
 }
@@ -176,12 +195,31 @@ function speakWithBrowserVoice() {
   window.speechSynthesis.speak(utterance);
 }
 
+/* A second line he says 3 s after the current one ends (e.g. after the last clue: "شو يا محقق…"). */
+let followup = null;
+let followupTimer = null;
+function cancelFollowup() { followup = null; window.clearTimeout(followupTimer); followupTimer = null; }
+function lineEnded() {
+  resetSpeechState();
+  if (!followup) return;
+  const next = followup;
+  followup = null;
+  followupTimer = window.setTimeout(() => {
+    followupTimer = null;
+    setDialogue(next.text);
+    setAudio(next.audio);
+    currentGesture = next.gesture || 'explain';
+    if (currentGesture !== 'explain') triggerGesture(currentGesture);
+    playDialogue();
+  }, 3000);
+}
+
 function playDialogue({ fromUser = false } = {}) {
   if (!audioSrc) { if (fromUser) speakWithBrowserVoice(); return Promise.resolve(); }
   ensureAnalyser();
   audioContext?.resume?.();
   audioPlayer.currentTime = 0;
-  audioPlayer.onended = resetSpeechState;
+  audioPlayer.onended = lineEnded;
   audioPlayer.onerror = () => { resetSpeechState(); if (fromUser) speakWithBrowserVoice(); };
   return audioPlayer.play().then(setSpeakingState).catch(() => {
     resetSpeechState();
@@ -312,6 +350,11 @@ const VIEWS = {
   inc_b: { position: new THREE.Vector3(0.05, 1.42, 3.7), target: new THREE.Vector3(0, 1.22, 0) },
   talk_a: { position: new THREE.Vector3(1.05, 1.5, 3.45), target: new THREE.Vector3(0, 1.37, 0) },
   talk_b: { position: new THREE.Vector3(0.18, 1.45, 2.75), target: new THREE.Vector3(0, 1.38, 0) },
+  // a conversation (the guest stands at x≈1, turned toward the doctor): two-shot, then a single on each
+  two_a: { position: new THREE.Vector3(0.55, 1.32, 4.9), target: new THREE.Vector3(0.55, 1.15, 0.15) },
+  two_b: { position: new THREE.Vector3(0.5, 1.38, 4.0), target: new THREE.Vector3(0.5, 1.22, 0.15) },
+  g_single: { position: new THREE.Vector3(-0.2, 1.52, 2.05), target: new THREE.Vector3(1.0, 1.42, 0.35) },
+  d_single: { position: new THREE.Vector3(0.95, 1.5, 2.15), target: new THREE.Vector3(0.05, 1.42, 0) },
 };
 const easeSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2; // gentle "dolly" ease for slow moves
 camera.position.set(0.9, 2.2, 7.5);
@@ -407,7 +450,7 @@ function applyBodyLanguage(time, delta) {
   speechEnergy += (raw - speechEnergy) * Math.min(1, delta * 14);
   if (speechActive) {
     meterBars.forEach((bar, i) => { bar.style.height = `${4 + speechEnergy * 13 * (0.55 + 0.45 * Math.sin(time * 19 + i * 1.7))}px`; });
-    if (audioSrc && audioPlayer.duration) revealWords(audioPlayer.currentTime / audioPlayer.duration);
+    if (audioSrc && audioPlayer.duration) revealWords(audioPlayer.currentTime / audioPlayer.duration, audioPlayer.currentTime);
   }
   if (!rig) return;
   // talking hands follow the voice (or a forced "explain"), eased so they rise and settle softly
@@ -427,6 +470,14 @@ function applyBodyLanguage(time, delta) {
   const t = reducedMotion ? 0 : time;
   const performance = labPose || act(t, actions, { talk: easeInOut(THREE.MathUtils.clamp(talkLevel, 0, 1)), level: reducedMotion ? 0 : speechEnergy });
   rig.update({ pose: performance, gaze: labPose ? new THREE.Vector2() : gaze });
+  if (guest) {
+    // the guest: same rig and pose system, his own stance loop, hands that follow his own voice
+    const talking = !guestAudio.paused && !guestAudio.ended;
+    guest.talk += ((talking ? 1 : 0) - guest.talk) * Math.min(1, delta * 2.2);
+    guest.actions = guest.actions.filter((a) => time - a.at <= (CLIPS[a.clip]?.duration ?? 0) + 0.05);
+    const level = talking ? 0.45 + 0.35 * Math.abs(Math.sin(time * 7.3) * Math.sin(time * 3.1)) : 0;
+    guest.rig.update({ pose: act(time + 7, guest.actions, { idle: CLIPS.guest_idle, talk: guest.talk, level }), gaze: guest.gaze });
+  }
 }
 
 /* ---------------- environment animation ---------------- */
@@ -462,57 +513,137 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDown = null;
 renderer.domElement.tabIndex = 0;
-renderer.domElement.setAttribute('aria-label', 'مجسم الدكتور. انقر عليه ليحيّيك، واسحب للتدوير، واستخدم أزرار الزوايا للتقريب.');
-renderer.domElement.addEventListener('pointerdown', (e) => { if (e.button === 0) pointerDown = { x: e.clientX, y: e.clientY }; });
-renderer.domElement.addEventListener('pointercancel', () => { pointerDown = null; });
-renderer.domElement.addEventListener('pointerup', (event) => {
-  if (!pointerDown || !characterRoot) return;
-  const moved = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
-  pointerDown = null;
-  if (moved > 6) return;
-  const b = renderer.domElement.getBoundingClientRect();
-  pointer.set(((event.clientX - b.left) / b.width) * 2 - 1, -((event.clientY - b.top) / b.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObject(characterRoot, true)[0];
-  if (!hit) return;
-  triggerGesture(hit.point.y > 1.5 ? 'nod' : 'wave');
-  status.textContent = hit.point.y > 1.5 ? 'أهلاً يا محقق!' : 'مرحباً بالمحقق 👋';
-  window.setTimeout(() => { if (!speechActive) status.textContent = idleStatus; }, 2400);
-});
-renderer.domElement.addEventListener('dblclick', () => goToView(activeView === 'face' ? 'full' : 'face'));
-renderer.domElement.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerGesture('wave'); }
-});
-waveButton?.addEventListener('click', () => triggerGesture('wave'));
-
-/* ---------- gesture buttons: make the doctor do any move on demand ---------- */
-const gestureButtons = [...document.querySelectorAll('#gesture-bar [data-gesture]')];
-function flashButton(button, seconds) {
-  button.classList.add('is-active');
-  window.setTimeout(() => button.classList.remove('is-active'), seconds * 1000);
+renderer.domElement.setAttribute('aria-label', 'مجسم الدكتور. اسحب للتدوير، واستخدم زر «عرض كامل» لتشوفه على الشاشة كاملة.');
+/* ---------- full screen: see the doctor life-size, without the page around him ----------
+ * Inside the game the viewer lives in an iframe served from the same origin, so the whole
+ * frame goes full screen; on the stand-alone page the document does. Esc (or the button) exits. */
+const fsTarget = () => { try { return window.frameElement || document.documentElement; } catch (e) { return document.documentElement; } };
+const fsDoc = () => { try { return window.frameElement ? window.parent.document : document; } catch (e) { return document; } };
+// "window mode": when the browser refuses real full screen, the view still fills the whole window
+let windowMode = false;
+const frameStyle = {};
+function setWindowMode(on) {
+  windowMode = on;
+  try {
+    const frame = window.frameElement;
+    if (frame) {
+      if (on) {
+        for (const k of ['position', 'inset', 'width', 'height', 'zIndex', 'background']) frameStyle[k] = frame.style[k];
+        Object.assign(frame.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '2147483000', background: '#050a12' });
+      } else Object.assign(frame.style, frameStyle);
+    }
+  } catch (e) { /* cross-origin parent: the frame stays as it is */ }
+  syncFullscreen();
 }
-gestureButtons.forEach((button) => button.addEventListener('click', () => {
-  const name = button.dataset.gesture;
-  labPose = null;
-  triggerGesture(name);
-  flashButton(button, CLIPS[name]?.duration || 2);
-}));
+function isFullscreen() { return windowMode || Boolean(fsDoc().fullscreenElement || document.fullscreenElement); }
+function syncFullscreen() {
+  const on = isFullscreen();
+  assistant.classList.toggle('is-fullscreen', on);
+  fullscreenButton.querySelector('.fs-label').textContent = on ? 'رجوع' : 'عرض كامل';
+  fullscreenButton.querySelector('.fs-icon').textContent = on ? '✕' : '⛶';
+  fullscreenButton.setAttribute('aria-label', on ? 'اطلع من العرض الكامل' : 'اعرض الدكتور على الشاشة كاملة');
+  window.setTimeout(() => { resize(); goToView(on ? 'half' : 'full', 1.0); }, 60);
+}
+async function toggleFullscreen() {
+  if (windowMode) { setWindowMode(false); return; }
+  if (fsDoc().fullscreenElement || document.fullscreenElement) {
+    await (fsDoc().exitFullscreen?.() ?? document.exitFullscreen()).catch(() => {});
+    return;
+  }
+  try {
+    await fsTarget().requestFullscreen({ navigationUI: 'hide' });
+  } catch (error) {
+    setWindowMode(true); // real full screen not allowed here: fill the window instead
+  }
+}
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && windowMode) setWindowMode(false); });
+try { if (window.frameElement) window.parent.addEventListener('keydown', (e) => { if (e.key === 'Escape' && windowMode) setWindowMode(false); }); } catch (e) { /* ignore */ }
+fullscreenButton?.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', syncFullscreen);
+try { if (window.frameElement) window.parent.document.addEventListener('fullscreenchange', syncFullscreen); } catch (e) { /* cross-origin */ }
 
 /* ---------------- load ---------------- */
 let modelReady = false;
 let pendingEvent = null;
 const loader = new GLTFLoader();
+
+/* ---------------- cutscene guests: a second character, built and moved exactly like the doctor ---------------- */
+const guestCache = new Map();
+const guestAudio = new Audio();
+guestAudio.preload = 'auto';
+let guest = null; // { key, rig, actions, talk, gaze }
+// the guest stands outside the doctor's key light: give them their own soft key from the camera side
+const guestKey = new THREE.DirectionalLight(0xffe9d2, 0);
+guestKey.position.set(-0.4, 2.6, 3.4);
+scene.add(guestKey, guestKey.target);
+function loadGuest(key) {
+  if (!guestCache.has(key)) {
+    const prof = profileFor(key);
+    guestCache.set(key, prof.key !== key ? Promise.resolve(null) : new Promise((resolve) => {
+      loader.load(new URL(`./assets/${prof.model}?v=${__MODEL_VERSION__}`, document.baseURI).href,
+        (gltf) => resolve(buildCharacter(gltf, prof)), undefined, () => resolve(null));
+    }));
+  }
+  return guestCache.get(key);
+}
+function guestLeave() {
+  guestAudio.pause();
+  if (guest) scene.remove(guest.rig.root);
+  guest = null;
+  guestKey.intensity = 0;
+  if (characterRoot) characterRoot.rotation.y = 0;
+}
+/** Bring a guest in beside the doctor (false if they have no 3D model yet: the film shows their card). */
+async function guestEnter(key) {
+  guestLeave();
+  const r = await loadGuest(key);
+  if (!r) return false;
+  r.root.position.set(1.0, 0, 0.38);
+  r.root.rotation.y = -0.78;            // turned toward the doctor
+  r.root.traverse((n) => { if (n.isMesh) n.visible = true; });
+  scene.add(r.root);
+  guestKey.target.position.set(1.0, 1.1, 0.38);
+  guestKey.intensity = 1.9;
+  guest = { key, rig: r, actions: [], talk: 0, gaze: new THREE.Vector2(0, 0) };
+  if (characterRoot) characterRoot.rotation.y = 0.32;  // the doctor turns a little toward him
+  return true;
+}
+/** One line of a conversation: who speaks, the clip, and an optional gesture. Resolves when it ends. */
+function sayLine(who, audio, text, gesture, alive) {
+  const seconds = Math.max(2.4, (text || '').split(/\s+/).length * 0.42);
+  if (who === 'doctor') {
+    setDialogue(text);
+    setAudio(audio);
+    if (gesture) triggerGesture(gesture);
+    if (!audioSrc) return new Promise((r) => window.setTimeout(r, seconds * 1000));
+    return playDialogue().then(() => (speechActive ? waitForSpeechEnd(alive) : new Promise((r) => window.setTimeout(r, seconds * 1000))));
+  }
+  if (guest && gesture && CLIPS[gesture]) guest.actions.push({ clip: gesture, at: clock.elapsedTime });
+  if (!/^assets\/audio\/[\w-]+\.mp3$/.test(audio || '')) return new Promise((r) => window.setTimeout(r, seconds * 1000));
+  guestAudio.src = audio;
+  guestAudio.currentTime = 0;
+  return new Promise((resolve) => {
+    const done = () => { guestAudio.onended = null; resolve(); };
+    guestAudio.onended = done;
+    guestAudio.onerror = done;
+    guestAudio.play().catch(() => window.setTimeout(done, seconds * 1000));
+    const limit = window.setInterval(() => { if (!alive()) { guestAudio.pause(); window.clearInterval(limit); done(); } }, 200);
+    guestAudio.addEventListener('ended', () => window.clearInterval(limit), { once: true });
+  });
+}
+// ?character=rami shows a suspect, built and animated exactly like the doctor
+const profile = profileFor(new URLSearchParams(window.location.search).get('character'));
 loader.load(
-  new URL(`./assets/doctor_mohammad_suit.glb?v=${__MODEL_VERSION__}`, document.baseURI).href,
+  new URL(`./assets/${profile.model}?v=${__MODEL_VERSION__}`, document.baseURI).href,
   (gltf) => {
-    rig = buildDoctor(gltf);
+    rig = buildCharacter(gltf, profile);
     const character = rig.root;
     character.traverse((node) => {
       if (node.isMesh && node.material?.map) node.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
     });
     scene.add(character);
     characterRoot = character;
-    idleStatus = 'انقر على الدكتور ليحيّيك · انقر مرتين للتقريب';
+    idleStatus = 'اسحب لتلف حوالين الدكتور · ⛶ للعرض الكامل';
     status.textContent = idleStatus;
     loading.hidden = true;
     goToView('full', reducedMotion ? 0 : 2.0);
@@ -536,7 +667,7 @@ loader.load(
 
 /* ---------------- cutscenes ---------------- */
 const assistant = document.querySelector('#assistant');
-const chromeEls = ['#nameplate', '#camera-bar', '#status', '#gesture-bar'].map((sel) => document.querySelector(sel));
+const chromeEls = ['#nameplate', '#camera-bar', '#status', '#fullscreen-button'].map((sel) => document.querySelector(sel));
 const ambient = () => [ringInner, ringOuter, ringFar, pulse, dial, waveLine, particles];
 let lastCutsceneId = null;
 let pendingCutscene = null;
@@ -565,13 +696,23 @@ const cutscenePlayer = createCutscenePlayer(stage, {
   },
   gesture: (name) => triggerGesture(name),
   explain: (on) => { forcedExplain = Boolean(on); },
-  silence: () => stopSpeech(),
+  silence: () => { stopSpeech(); guestLeave(); },
   setChrome: (visible) => {
     controls.enabled = visible; // a cutscene is a video: no dragging the camera mid-scene
     if (visible) gazeOverride = null;
     chromeEls.forEach((el) => { if (el) el.style.visibility = visible ? '' : 'hidden'; });
     ambient().forEach((obj) => { obj.visible = visible; });
     assistant.classList.toggle('cut-running', !visible);
+  },
+  guestEnter,
+  guestLeave,
+  guestGesture: (name) => { if (guest && CLIPS[name]) guest.actions.push({ clip: name, at: clock.elapsedTime }); },
+  say: (who, audio, text, gesture, alive) => sayLine(who, audio, text, gesture, alive),
+  clipTime: (who) => {
+    const a = who === 'doctor' ? audioPlayer : guestAudio;
+    const src = who === 'doctor' ? audioSrc : a.getAttribute('src') || '';
+    return { src, t: a.currentTime || 0, d: Number.isFinite(a.duration) ? a.duration : 0,
+      playing: Boolean(src) && !a.paused && !a.ended, ended: a.ended };
   },
   speak: async (my, alive) => {
     assistant.classList.remove('cut-running'); // reveal the speech bubble for the doctor's line
@@ -593,15 +734,32 @@ function startCutscene(data) {
   });
 }
 
-/* ---------------- events (from Streamlit or URL) ---------------- */
+/* ---------------- events (from Streamlit or URL) ----------------
+ * A line is said ONCE. Streamlit may rebuild this frame (another layout, another screen) and send the same
+ * line again: the serials already spoken are kept for the browser tab, so he does not repeat himself. */
+const SAID = 'tayf-said';
+function alreadySaid(serial) {
+  try { return serial && JSON.parse(window.sessionStorage.getItem(SAID) || '[]').includes(String(serial)); } catch { return false; }
+}
+function markSaid(serial) {
+  if (!serial || serial === 'url') return;
+  try {
+    const list = JSON.parse(window.sessionStorage.getItem(SAID) || '[]').filter((s) => s !== String(serial));
+    list.push(String(serial));
+    window.sessionStorage.setItem(SAID, JSON.stringify(list.slice(-300)));
+  } catch { /* private mode: fine, the in-frame check still works */ }
+}
 function runEvent(evt) {
   stopSpeech();
+  cancelFollowup();
+  if (evt.followup && evt.followup.text) followup = evt.followup;
   setDialogue(evt.text);
   setAudio(evt.audio);
   currentGesture = evt.gesture || 'explain';
-  if (evt.cutscene) { startCutscene(evt.cutscene); return; } // the cutscene speaks the line at its end
+  if (evt.cutscene) { markSaid(evt.serial); startCutscene(evt.cutscene); return; } // the cutscene speaks the line at its end
   if (currentGesture !== 'explain') triggerGesture(currentGesture);
-  if (evt.autoplay !== false && autoplayWanted) playDialogue();
+  if (alreadySaid(evt.serial)) { cancelFollowup(); return; } // heard already: show the words, stay quiet
+  if (evt.autoplay !== false && autoplayWanted) { markSaid(evt.serial); playDialogue(); }
   else if (evt.audio) speakButton.classList.add('attention');
 }
 function receiveEvent(evt) {
@@ -628,8 +786,11 @@ window.addEventListener('message', (message) => {
     startCutscene(args.cutscene); // "replay the scene": same line, new cutscene id
     return;
   }
+  const fu = args.followup;
+  const followupEvt = fu && fu.text ? { text: fu.text, gesture: fu.gesture,
+    audio: /^assets\/audio\/[\w-]+\.mp3$/.test(fu.audio || '') ? fu.audio : '' } : null;
   receiveEvent({ text: args.text, audio, gesture: args.gesture, serial: args.serial, autoplay: args.autoplay,
-    cutscene: args.cutscene || null });
+    cutscene: args.cutscene || null, followup: followupEvt });
 });
 if (inStreamlit) toStreamlit('streamlit:componentReady', { apiVersion: 1 });
 
@@ -796,8 +957,48 @@ window.__tayfDoctor = {
   hold(name, at = 1.2) { heldGesture = name ? { name, at } : null; if (!name) actions = []; },
   setPose(p) { labPose = p ? pose(p) : null; },
   get actions() { return actions; },
+  get POSES() { return POSES; },
   get loaded() { return Boolean(characterRoot); },
   get running() { return Boolean(loopRunning); },
   get lastFrameAgo() { return performance.now() - lastFrameAt; },
   snapshot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); },
+  /** A clean picture of the character for the game's case file and jail film: transparent background,
+   *  no floor or holograms, the same lights and materials as the live viewer. kind: 'bust' | 'full'. */
+  portrait({ kind = 'bust', width = 640, height = 800, poseName = 'rest', yaw = 0.18 } = {}) {
+    const hidden = [floorGroup, ...ambient()].filter((o) => o && o.visible);
+    hidden.forEach((o) => { o.visible = false; });
+    const fog = scene.fog;
+    scene.fog = null;
+    labPose = pose(POSES[poseName] || POSES.rest);
+    applyBodyLanguage(clock.elapsedTime, 0);
+    characterRoot.updateMatrixWorld(true);
+    const cam = new THREE.PerspectiveCamera(22, width / height, 0.05, 30);
+    const fit = (span) => (span / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    let target;
+    let dist;
+    if (kind === 'full') {
+      // the bind-pose box is wider than the posed figure (arms out), so frame by height only
+      const box = new THREE.Box3().setFromObject(characterRoot);
+      const head = rig.head.getWorldPosition(new THREE.Vector3());
+      target = new THREE.Vector3(head.x, (box.min.y + box.max.y) / 2, head.z);
+      dist = fit((box.max.y - box.min.y) * 1.06);
+    } else {
+      // the Head bone sits at the base of the skull: frame head and shoulders around a point just below the chin
+      target = rig.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.0, 0));
+      dist = fit(0.78);
+    }
+    cam.position.set(target.x + Math.sin(yaw) * dist, target.y + 0.03, target.z + Math.cos(yaw) * dist);
+    cam.lookAt(target);
+    const ratio = renderer.getPixelRatio();
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    renderer.render(scene, cam);
+    const data = renderer.domElement.toDataURL('image/png');
+    renderer.setPixelRatio(ratio);
+    resize();
+    scene.fog = fog;
+    hidden.forEach((o) => { o.visible = true; });
+    labPose = null;
+    return data;
+  },
 };

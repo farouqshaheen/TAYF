@@ -4,13 +4,17 @@ from __future__ import annotations
 from html import escape
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from components.doctor import doctor_stage
 from game import engine
-from game.cutscenes import cutscene_payload
+from game.cutscenes import cutscene_payload, story_payload
 from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
+from ui.case_map import render_case_map
+from ui.case_report import render_report
 from ui.desk import render_desk
 from ui.jail import render_jail
+from ui.portraits import portrait_url
 from ui.theme import confetti_html, section
 from visualization.clue_charts import CHARTS
 
@@ -39,6 +43,8 @@ def _to_map() -> None:
 
 def _begin() -> None:
     engine.start_investigation(_run())
+    # RSSI opens by itself at the start: take the detective to its chart and draw it like any other clue
+    st.session_state["focus_clue"] = "rssi"
 
 
 def _skip_cutscene() -> None:
@@ -52,7 +58,8 @@ def _replay_cutscene() -> None:
 
 
 def _unlock(clue: str) -> None:
-    engine.unlock_clue(_run(), clue)
+    if engine.unlock_clue(_run(), clue):
+        st.session_state["focus_clue"] = clue  # take the detective to its chart, drawn while the doctor explains
 
 
 def _hint() -> None:
@@ -70,22 +77,25 @@ def stars_html(n: int, total: int = 3) -> str:
 
 
 # ---------------------------------------------------------------- pieces
-def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None):
-    # Stay silent while the opening film is on screen; he greets normally afterwards.
+def _doctor(text: str, key: str, gesture: str, serial: str, cutscene: dict | None = None, followup: str | None = None,
+            quiet: bool = False):
+    # Stay silent while the title screen is on top (or when `quiet`); he speaks normally afterwards.
     return doctor_stage(text=text, line_key=key, gesture=gesture, serial=serial, height=DOCTOR_HEIGHT,
-                        key="doctor_game", cutscene=cutscene, autoplay=not st.session_state.get("intro_active", False))
+                        key="doctor_game", cutscene=cutscene, followup=followup,
+                        autoplay=not (quiet or st.session_state.get("intro_active", False)))
 
 
 def _hud(run: engine.LevelRun) -> None:
     lv = run.level
     diff, dot = engine.difficulty_label(lv["severity"])
     hearts = "❤️" * run.hearts + "🖤" * (engine.START_HEARTS - run.hearts)
-    steps = "".join(f'<i class="{"done" if level["id"] < lv["id"] else ("now" if level["id"] == lv["id"] else "")}"></i>' for level in LEVELS)
+    solved = progress().stars
+    steps = "".join(f'<i class="{"now" if level["id"] == lv["id"] else ("done" if level["id"] in solved else "")}"></i>' for level in LEVELS)
     st.markdown(
         f'''<div class="hud">
           <div class="hud-case"><div class="num">{lv["icon"]}</div><div><b>المستوى {lv["id"]} · {escape(lv["title"])}</b>
           <span>{escape(lv["place"])} · {escape(lv["time"])} · {dot} {diff}</span></div></div>
-          <div class="hud-steps" title="تقدّمك بالمستويات">{steps}</div>
+          <div class="hud-steps" title="القضايا اللي حلّيتها">{steps}</div>
           <div class="hud-stats">
             <div class="stat"><small>المحاولات</small><b class="hearts">{hearts}</b></div>
             <div class="stat gold"><small>نقاط القضية</small><b>{run.live_points if run.status != "solved" else run.points}</b></div>
@@ -137,6 +147,11 @@ def _board(run: engine.LevelRun, df) -> None:
 
 def _lineup(run: engine.LevelRun) -> None:
     section("غرفة الاتهام", "THE DESK")
+    if run.status == "investigating" and not run.studied_all:
+        left = "، ".join(f'{engine.CLUES[c][1]} {escape(engine.CLUES[c][0])}' for c in run.missing_clues)
+        st.markdown(f'<div class="desk-locked"><div class="lock">🕵️</div><b>مستعجل يا محقق؟</b>'
+                    f'<p>الطاولة مفتوحة وبتقدر تتّهم هلّق، بس الاتهام الغلط بكلّفك قلب. نصيحتي: ارجع للأدلة اللي ما فتحتها: '
+                    f'{left}</p></div>', unsafe_allow_html=True)
     if run.status == "investigating":
         st.caption("ملفات المشتبهين قدامك على الطاولة: افتح الملف، اقرأ بصمته، وختّم عليه لما تكون متأكد. "
                    "الاتهام الغلط بكلّفك قلب و100 نقطة.")
@@ -144,10 +159,16 @@ def _lineup(run: engine.LevelRun) -> None:
 
 
 def _notebook(run: engine.LevelRun, df) -> None:
-    st.markdown('<div class="kicker">دفتر المحقق</div><h3 style="margin:.2rem 0 .6rem">افتح الأدلة وقارن 🔍</h3>', unsafe_allow_html=True)
-    if run.level.get("tutorial"):
-        st.markdown('<div class="tip">💡 <b>أول قضية؟</b> كل دليل بتفتحه بيعبّي <b>لوحة المطابقة</b> تحت: '
-                    'المشتبه اللي بصمته بتعارض الأدلة بينشطب ❌، واللي بيضل لحاله هو الجاني. جرّب <b>الضوضاء</b> 🔊 أول.</div>',
+    done, total = len(run.unlocked), len(engine.CLUES)
+    st.markdown(f'<div class="kicker">دفتر المحقق</div><h3 style="margin:.2rem 0 .6rem">مرّ على كل الأدلة 🔍 '
+                f'<span class="chip">{done}/{total}</span></h3>', unsafe_allow_html=True)
+    if run.studied_all:
+        st.markdown('<div class="tip">✅ <b>درست كل الأدلة!</b> شوف <b>لوحة المطابقة</b> تحت، وبعدين روح على الطاولة واتّهم.</div>',
+                    unsafe_allow_html=True)
+    else:
+        st.markdown(f'<div class="tip">📚 افتح كل دليل واسمع شرح الدكتور عليه: كل واحد بيعلّمك إشي عن الإشارة. '
+                    f'غرفة الاتهام مفتوحة، بس الأحسن تخلّص الـ{total} قبل ما تتّهم (ضايلك {total - done}). '
+                    'وكل دليل بيعبّي <b>لوحة المطابقة</b>: المشتبه اللي بصمته بتعارضه بينشطب ❌.</div>',
                     unsafe_allow_html=True)
     keys = list(engine.CLUES)
     for row in range(0, len(keys), 2):
@@ -174,71 +195,90 @@ def _notebook(run: engine.LevelRun, df) -> None:
 def _evidence_charts(run: engine.LevelRun, df) -> None:
     section("لوحة الأدلة", "EVIDENCE")
     opened = [c for c in engine.CLUES if c in run.unlocked]
+    focus = st.session_state.pop("focus_clue", None)
     for row in range(0, len(opened), 2):
         cols = st.columns(2, gap="medium")
         for col, clue in zip(cols, opened[row:row + 2]):
-            with col:
+            with col, st.container(key=f"ev_{clue}"):
                 st.plotly_chart(CHARTS[clue](df), config=PLOT_CONFIG, width="stretch", key=f"chart_{run.level['key']}_{clue}")
+    if focus in opened:
+        _trace_chart(focus)
+
+
+_TRACE_JS = """<script>
+(() => {
+  // Scroll the page to the evidence just opened, then draw its signal left to right for as long as the
+  // doctor's explanation lasts (the length is read from the clip itself), with a glowing scan line.
+  const doc = window.parent.document;
+  const box0 = () => doc.querySelector('.st-key-ev___CLUE__');
+  let tries = 0;
+  const audio = new Audio('/app/static/doctor_character/assets/audio/clue___CLUE__.mp3');
+  let seconds = 6;
+  audio.addEventListener('loadedmetadata', () => { if (isFinite(audio.duration) && audio.duration > 1) seconds = audio.duration; });
+  audio.load();
+  function go() {
+    const box = box0();
+    const plot = box && box.querySelector('.js-plotly-plot .cartesianlayer .mlayer');
+    if (!plot) { if (tries++ < 200) setTimeout(go, 100); return; } // the first chart can take a while to render
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => draw(box), 500);
+  }
+  function draw(box) {
+    // the traces (scatterlayer / barlayer … all "mlayer"), revealed left to right
+    const layers = [...box.querySelectorAll('.cartesianlayer .mlayer')];
+    layers.forEach((l) => { l.style.transition = 'none'; l.style.clipPath = 'inset(0 100% 0 0)'; });
+    box.style.position = 'relative';
+    const area = (box.querySelector('.bglayer .bg') || layers[0]).getBoundingClientRect();
+    const host = box.getBoundingClientRect();
+    const scan = doc.createElement('div');
+    scan.style.cssText = `position:absolute;z-index:5;pointer-events:none;width:3px;border-radius:2px;
+      top:${area.top - host.top}px;height:${area.height}px;left:${area.left - host.left}px;
+      background:linear-gradient(180deg,transparent,#3ddbc4,transparent);box-shadow:0 0 14px 4px rgba(61,219,196,.55);
+      transition:left ${seconds}s linear, opacity .5s`;
+    box.appendChild(scan);
+    void box.offsetWidth;
+    requestAnimationFrame(() => {
+      layers.forEach((l) => { l.style.transition = `clip-path ${seconds}s linear`; l.style.clipPath = 'inset(0 0 0 0)'; });
+      scan.style.left = `${area.right - host.left}px`;
+    });
+    setTimeout(() => { scan.style.opacity = '0'; setTimeout(() => scan.remove(), 600);
+      layers.forEach((l) => { l.style.clipPath = ''; l.style.transition = ''; }); }, seconds * 1000 + 300);
+  }
+  setTimeout(go, 150);
+})();
+</script>"""
+
+
+def _trace_chart(clue: str) -> None:
+    components.html(_TRACE_JS.replace("__CLUE__", clue), height=0)
 
 
 # ---------------------------------------------------------------- screens
-def _level_map() -> None:
-    prog = progress()
-    title, icon = engine.rank_for(prog.total_stars)
-    if prog.all_solved and not prog.finale_seen:
-        line_key, serial = "campaign_won", "finale"
-    else:
-        line_key, serial = "game_welcome", "welcome"
-    left, right = st.columns([1, 1.35], gap="large")
-    with left:
-        _doctor(LINES[line_key], line_key, "celebrate" if line_key == "campaign_won" else "wave", serial)
-    with right:
-        banner = confetti_html(50) if prog.all_solved else ""
-        st.markdown(
-            f'''<div class="panel intro">{banner}
-              <div class="kicker">TAYF · WIRELESS FORENSICS GAME</div>
-              <div class="title-xl">مين <span class="gold">مخرّب</span> على شبكة<br>الدكتور محمد رسمي؟</div>
-              <p class="lead">ثمان قضايا، كل وحدة إلها قصة ومكان وجاني مختلف، وكل مستوى أصعب من اللي قبله.
-              افتح الأدلة، قارن، واتّهم الجاني الصح لتفتح المستوى اللي بعده.</p>
-              <div class="map-stats">
-                <div><small>النجوم</small><b>⭐ {prog.total_stars}/{engine.MAX_STARS}</b></div>
-                <div><small>القضايا المحلولة</small><b>{prog.solved}/{len(LEVELS)}</b></div>
-                <div><small>رتبتك</small><b>{icon} {title}</b></div>
-              </div>
-            </div>''',
-            unsafe_allow_html=True,
-        )
-        st.write("")
-        nxt = prog.next_level
-        if nxt:
-            lv = next(level for level in LEVELS if level["id"] == nxt)
-            label = "🎮 ابدأ من المستوى الأول" if nxt == 1 else f"▶ كمّل: المستوى {nxt} · {lv['title']}"
-            st.button(label, key="continue", type="primary", on_click=_play, args=(nxt,), width="stretch")
-        else:
-            st.markdown('<div class="tip">🏆 حلّيت كل القضايا! بتقدر تعيد أي مستوى لتجمع ⭐⭐⭐.</div>', unsafe_allow_html=True)
-            prog.finale_seen = True
+def _replay_story(kind: str) -> None:
+    st.session_state[f"story_{kind}_seen"] = False
+    st.session_state["story_round"] = st.session_state.get("story_round", 0) + 1
+    if kind == "finale":
+        progress().finale_seen = False
 
-    section("خريطة القضايا", "LEVELS")
-    for row in range(0, len(LEVELS), 4):
-        cols = st.columns(4, gap="small")
-        for col, lv in zip(cols, LEVELS[row:row + 4]):
-            with col:
-                unlocked = prog.is_unlocked(lv["id"])
-                got = prog.stars.get(lv["id"], 0)
-                diff, dot = engine.difficulty_label(lv["severity"])
-                state = "done" if got else ("open" if unlocked else "locked")
-                story = escape(lv["story"]) if unlocked else "🔒 حلّ القضية اللي قبلها لتفتح هالملف."
-                st.markdown(
-                    f'''<div class="level {state}"><div class="lv-top"><span class="lv-num">المستوى {lv["id"]}</span>
-                    <span class="lv-diff">{dot} {diff}</span></div>
-                    <div class="lv-icon">{lv["icon"] if unlocked else "🔒"}</div>
-                    <b>{escape(lv["title"])}</b><div class="lv-place">📍 {escape(lv["place"])}</div>
-                    <p>{story}</p><div class="lv-stars">{stars_html(got)}</div></div>''',
-                    unsafe_allow_html=True,
-                )
-                label = "🔁 أعد اللعب" if got else ("▶ العب" if unlocked else "🔒 مقفل")
-                st.button(label, key=f"play_{lv['id']}", on_click=_play, args=(lv["id"],), disabled=not unlocked,
-                          type="primary" if (unlocked and not got) else "secondary", width="stretch")
+
+def _set_mode(campaign: bool) -> None:
+    progress().campaign = campaign
+
+
+def _level_map() -> None:
+    """The case map, full screen like a game's world map (free / campaign switch, films and menu on it)."""
+    prog = progress()
+    # just solved a case: the pin walks from it to the next unsolved case (once), and, when the detective
+    # pressed "next case", that case starts by itself at the end of the walk
+    auto_to = st.session_state.pop("auto_next", None)
+    travel = prog.last_solved if prog.last_solved and st.session_state.get("map_travel_done") != prog.last_solved else None
+    if travel:
+        st.session_state["map_travel_done"] = travel
+    target = auto_to or prog.next_after(prog.last_solved)
+    if target and not prog.is_unlocked(target):
+        target = prog.next_level
+    render_case_map(prog, _play, on_mode=_set_mode, on_replay=_replay_story, travel_from=travel, target=target,
+                    auto=bool(auto_to and travel))
 
 
 def _briefing(run: engine.LevelRun) -> None:
@@ -263,15 +303,103 @@ def _briefing(run: engine.LevelRun) -> None:
     c2.button("🗺️ خريطة القضايا", key="back_brief", on_click=_to_map, width="stretch")
 
 
+def _arrest_seen() -> None:
+    st.session_state[f"arrest_seen_{_run().run_id}"] = True
+
+
+def _arrest_fullscreen(run: engine.LevelRun) -> None:
+    """The moment you catch him: the arrest film takes over the whole screen (the doctor's voice tells the story)."""
+    st.markdown(
+        """<style>
+          .st-key-arrest_full { position: fixed !important; inset: 0; z-index: 999990; margin: 0 !important;
+            background: radial-gradient(ellipse at center, #0b1220 0%, #020409 80%); padding: 0 !important; gap: 0 !important;
+            animation: arrest-in .45s ease-out both; }
+          .st-key-arrest_full .stElementContainer:has(iframe), .st-key-arrest_full iframe {
+            width: 100vw !important; height: calc(100vh - 70px) !important; max-height: calc(100vh - 70px) !important; }
+          .st-key-arrest_full iframe { border: 0; display: block; }
+          .st-key-arrest_full .stElementContainer:has(.stButton) { display: flex; justify-content: center; padding: 10px 0 14px; }
+          .st-key-arrest_full .stButton { width: min(440px, 92vw); }
+          .st-key-arrest_full .stButton button { font-size: 1.05rem; padding: .7rem 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+          html, body { overflow: hidden !important; }
+          @keyframes arrest-in { from { opacity: 0; } to { opacity: 1; } }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    with st.container(key="arrest_full"):
+        render_jail(run, height=860)
+        st.button("▶ افتح ملف القضية", key="arrest_continue", type="primary", on_click=_arrest_seen, width="stretch")
+
+
+def _report_next() -> None:
+    """From the closed file straight on to the next case: the map walks there and starts it."""
+    prog = progress()
+    st.session_state[f"report_seen_{_run().run_id}"] = True
+    st.session_state["auto_next"] = prog.next_after(_run().level["id"])
+    st.session_state["run"] = None
+
+
+def _report_map() -> None:
+    st.session_state[f"report_seen_{_run().run_id}"] = True
+    st.session_state["run"] = None
+
+
+def _report_stay() -> None:
+    st.session_state[f"report_seen_{_run().run_id}"] = True
+
+
+def _report_fullscreen(run: engine.LevelRun) -> None:
+    """After the arrest film: the culprit's closed file fills the screen (case, evidence, reason, verdict)."""
+    st.markdown(
+        """<style>
+          .st-key-report_full { position: fixed !important; inset: 0; z-index: 999985; margin: 0 !important; padding: 0 !important;
+            gap: 0 !important; background: #070b14; animation: arrest-in .45s ease-out both; }
+          .st-key-report_full .stElementContainer:has(iframe), .st-key-report_full iframe {
+            width: 100vw !important; height: 100vh !important; max-height: 100vh !important; }
+          .st-key-report_full iframe { border: 0; display: block; }
+          .st-key-report_btns { position: fixed !important; z-index: 999986; left: 50%; bottom: 16px; transform: translateX(-50%);
+            width: min(760px, 94vw); display: flex !important; flex-direction: row !important; gap: 10px !important; }
+          .st-key-report_btns > div { flex: 1; }
+          .st-key-report_btns .stButton button { box-shadow: 0 10px 30px rgba(0,0,0,.5); padding: .6rem 1rem; }
+          html, body { overflow: hidden !important; }
+          @keyframes arrest-in { from { opacity: 0; } to { opacity: 1; } }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    prog = progress()
+    nxt = prog.next_after(run.level["id"])
+    with st.container(key="report_full"):
+        render_report(run)
+        with st.container(key="report_btns"):
+            if nxt:
+                title = next(lv["title"] for lv in LEVELS if lv["id"] == nxt)
+                st.button(f"▶ القضية التالية: {nxt} · {title}", key="report_next", type="primary", on_click=_report_next,
+                          width="stretch")
+            elif not prog.finale_seen:
+                st.button("🎬 حلّيت كل القضايا! شوف الخاتمة", key="report_finale", type="primary", on_click=_report_map,
+                          width="stretch")
+            st.button("🗺️ خريطة القضايا", key="report_map", on_click=_report_map, width="stretch")
+            st.button("📋 النتيجة والأدلة", key="report_stay", on_click=_report_stay, width="stretch")
+
+
+def _face(suspect: str) -> str:
+    """The culprit's picture (from their 3D model), or their emoji until one is made."""
+    url = portrait_url(suspect)
+    p = SUSPECT_PROFILES[suspect]
+    if url:
+        return f'<img class="mugshot" src="{url}" alt="{escape(p["name"])}" style="--accent:{p["color"]}">'
+    return f'<div class="big">{p["avatar"]}</div>'
+
+
 def _solved(run: engine.LevelRun) -> None:
-    render_jail(run)
+    render_jail(run, still=True)  # the film itself played full screen at the arrest
     p = SUSPECT_PROFILES[run.culprit]
     story = run.event.text.replace(CATCHPHRASE, "").strip() if run.event else ""
-    has_next = run.level["id"] < len(LEVELS)
+    nxt = progress().next_after(run.level["id"])
+    has_next = nxt is not None
     st.markdown(
         f'''<div class="reveal">{confetti_html(30)}
           <div class="kicker">تم القبض على الجاني · المستوى {run.level["id"]}</div>
-          <div class="big">{p["avatar"]}</div>
+          {_face(run.culprit)}
           <h2>{escape(p["name"])} · {escape(p["role"])}</h2>
           <div class="chip" style="margin-top:4px">{escape(p["method"])} · {p["english"]}</div>
           <div class="lv-stars big-stars">{stars_html(run.stars)}</div>
@@ -285,10 +413,11 @@ def _solved(run: engine.LevelRun) -> None:
     )
     st.write("")
     if has_next:
-        st.button(f"▶ المستوى التالي: {LEVELS[run.level['id']]['title']}", key="next", type="primary",
-                  on_click=_play, args=(run.level["id"] + 1,), width="stretch")
-    st.button("🗺️ خريطة القضايا", key="map_after_win", on_click=_to_map,
-              type="secondary" if has_next else "primary", width="stretch")
+        st.button(f"▶ القضية التالية: {nxt}", key="next", type="primary", on_click=_report_next, width="stretch")
+    elif progress().all_solved and not progress().finale_seen:
+        st.button("🎬 حلّيت القضية الأخيرة! شوف الخاتمة", key="to_finale", type="primary", on_click=_to_map, width="stretch")
+    else:
+        st.button("🗺️ خريطة القضايا", key="map_after_win", on_click=_to_map, type="primary", width="stretch")
 
 
 def _lost(run: engine.LevelRun) -> None:
@@ -296,7 +425,7 @@ def _lost(run: engine.LevelRun) -> None:
     st.markdown(
         f'''<div class="reveal" style="border-color:rgba(255,90,106,.5);background:linear-gradient(150deg,rgba(255,90,106,.14),rgba(17,26,46,.9) 55%)">
           <div class="kicker" style="color:var(--crimson)">خلصت المحاولات</div>
-          <div class="big">{p["avatar"]}</div>
+          {_face(run.culprit)}
           <h2 style="color:var(--crimson)">الجاني كان: {escape(p["name"])} ({escape(p["role"])})</h2>
           <p class="quote">بصمته: {escape(p["tell"])} — {escape(p["modus"])}</p>
         </div>''',
@@ -325,6 +454,40 @@ def _cutscene_side(run: engine.LevelRun, payload: dict) -> None:
     st.caption("💡 بنهاية المشهد بيفتح ملف القضية تلقائياً.")
 
 
+# ---------------------------------------------------------------- the story films
+STORY = {
+    "prologue": ("game_welcome", "wave", "🎬 الحكاية", "قبل ما تبلّش",
+                 "شو صاير بالجامعة؟ ومين الدكتور محمد رسمي؟ تابع المشهد، وبآخره الدكتور بيسلّمك القضايا."),
+    "finale": ("campaign_won", "celebrate", "🏆 الخاتمة", "كل القضايا انحلّت",
+               "الجناة الأربعة انمسكوا والشبكة رجعت. شوف شو صار بعدها بمكتب الدكتور."),
+}
+
+
+def _story_done(kind: str) -> None:
+    st.session_state[f"story_{kind}_seen"] = True
+    if kind == "finale":
+        progress().finale_seen = True
+
+
+def _story_film(kind: str) -> None:
+    """The opening film (once a session, after START) or the closing film (every case solved)."""
+    line_key, gesture, kicker, title, lead = STORY[kind]
+    payload = story_payload(kind, f"story-{st.session_state.setdefault('story_round', 0)}")
+    left, right = st.columns([2.6, 1], gap="medium")
+    with left:
+        value = _doctor(LINES[line_key], line_key, gesture, f"story-{kind}", cutscene=payload)
+    with right:
+        st.markdown(f'''<div class="casefile" style="min-height:0"><div class="icon">{payload["icon"]}</div>
+              <div class="kicker">{kicker}</div><h2>{escape(title)}</h2><p class="lead">{escape(lead)}</p></div>''',
+                    unsafe_allow_html=True)
+        st.write("")
+        st.button("⏭ تخطّي المشهد" if kind == "prologue" else "⏭ تخطّي وارجع للخريطة", key=f"skip_{kind}",
+                  on_click=_story_done, args=(kind,), type="primary", width="stretch")
+    if isinstance(value, dict) and value.get("cutscene_done") == payload["id"]:
+        _story_done(kind)
+        st.rerun()
+
+
 # ---------------------------------------------------------------- entry
 def render_game() -> None:
     flash = st.session_state.pop("flash", None)
@@ -332,7 +495,13 @@ def render_game() -> None:
         st.toast(flash)
     run = _run()
     if run is None:
-        _level_map()
+        prog = progress()
+        if not st.session_state.get("intro_active") and not st.session_state.get("story_prologue_seen"):
+            _story_film("prologue")
+        elif prog.all_solved and not prog.finale_seen:
+            _story_film("finale")
+        else:
+            _level_map()
         return
 
     _hud(run)
@@ -350,9 +519,13 @@ def render_game() -> None:
             st.rerun()
         return
 
+    if run.status == "solved" and not st.session_state.get(f"arrest_seen_{run.run_id}"):
+        _arrest_fullscreen(run)
+    elif run.status == "solved" and not st.session_state.get(f"report_seen_{run.run_id}"):
+        _report_fullscreen(run)
     left, right = st.columns([1, 1.35], gap="large")
     with left:
-        _doctor(ev.text, ev.key, ev.gesture, ev.serial)
+        _doctor(ev.text, ev.key, ev.gesture, ev.serial, followup=ev.followup)
     with right:
         {"briefing": _briefing, "investigating": lambda r: _notebook(r, df), "solved": _solved,
          "lost": _lost}[run.status](run)

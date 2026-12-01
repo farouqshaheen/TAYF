@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { armFK, clampPose } from './doctor_pose.js';
+import { PROFILES } from './characters.js';
 
 /* =====================================================================
  * Dr. Mohammad Rasmi — the ORIGINAL scanned body, with new arms (v5)
@@ -66,10 +67,16 @@ function keepOutOfTorso(p, margin) {
   const B = (p.z > 0 ? zf : zb) + margin;
   const q = Math.abs(p.x / A) ** SUPER + Math.abs(p.z / B) ** SUPER;
   if (q < 1) {
-    // push straight out to the front (or back) surface, keeping the hand's sideways position:
-    // hands meeting in front of the belly stay together instead of being shoved apart
-    const zz = B * Math.max(0, 1 - Math.abs(p.x / A) ** SUPER) ** (1 / SUPER);
-    p.z = (p.z >= 0 ? 1 : -1) * zz;
+    if (Math.abs(p.x) < 0.6 * A) {
+      // in front of (or behind) the belly: push straight out, keeping the sideways position,
+      // so hands meeting in front stay together instead of being shoved apart
+      const zz = B * Math.max(0, 1 - Math.abs(p.x / A) ** SUPER) ** (1 / SUPER);
+      p.z = (p.z >= 0 ? 1 : -1) * zz;
+    } else {
+      // beside the body: push outward from the centre (a hanging hand moves out, not backward)
+      const k = q ** (-1 / SUPER);
+      p.x *= k; p.z *= k;
+    }
   }
   return p;
 }
@@ -243,22 +250,26 @@ const BONE_NAMES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
   'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
   'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand'];
 const ARM_BONES = ['Shoulder', 'Arm', 'ForeArm', 'Hand'];
-const HEIGHT = 1.85;
 const CLOTH_UV = [0.615, 0.049]; // a texel block of plain jacket cloth in the repainted atlas
-const BADGE = [0.085, 0.728, -0.028]; // a point on the old uniform badge (mesh units, +X = front)
-const ARM_STRETCH = 1.45; // the scan's arms are short (shoulder→wrist ≈ 0.40 m; a 1.85 m man needs ≈ 0.57 m)
+// (the doctor's scan has short arms: shoulder→wrist ≈ 0.40 m where a 1.85 m man needs ≈ 0.57 m → profile.armStretch 1.45)
 // where the pose library assumes the shoulder joint is, and its arm reach
 const POSE_SHOULDER = (sx) => V(sx * 0.2, 0.351, -0.012);
 const POSE_REACH = 0.295 + 0.262;
 
 export function buildDoctor(gltf) {
+  return buildCharacter(gltf, PROFILES.doctor);
+}
+
+/** Any character made like the doctor (same 23 Mixamo bones). `profile` (characters.js) only says what is
+ *  different about this model: height, colours, and which repairs its scan needs. */
+export function buildCharacter(gltf, profile = PROFILES.doctor) {
   const mats = {
-    skin: new THREE.MeshPhysicalMaterial({ color: 0xc9855f, roughness: 0.6, sheen: 0.25, sheenColor: new THREE.Color(0xffc9a8) }),
+    skin: new THREE.MeshPhysicalMaterial({ color: profile.skin, roughness: 0.6, sheen: 0.25, sheenColor: new THREE.Color(0xffc9a8) }),
     nail: new THREE.MeshStandardMaterial({ color: 0xdcaa90, roughness: 0.3 }),
-    shirt: new THREE.MeshStandardMaterial({ color: 0xeef1f5, roughness: 0.62 }),
+    shirt: new THREE.MeshStandardMaterial({ color: profile.cuff, roughness: 0.62 }),
   };
   const root = new THREE.Group();
-  root.name = 'doctor';
+  root.name = profile.key;
   const character = gltf.scene;
   root.add(character);
 
@@ -269,13 +280,15 @@ export function buildDoctor(gltf) {
     node.receiveShadow = true;
     node.frustumCulled = false;
     if (node.material) node.material.envMapIntensity = 0.9;
+    // generated models often leave metalness unset, and glTF's default is 1 (metal): cloth and skin are matte
+    if (node.material && profile.matte) { node.material.metalness = 0; node.material.roughness = 0.82; }
     if (node.isSkinnedMesh && !skinned) skinned = node;
   });
   const bones = {};
   BONE_NAMES.forEach((name) => {
     bones[name] = character.getObjectByName(`mixamorig${name}`) ?? character.getObjectByName(`mixamorig:${name}`) ?? null;
   });
-  bones.Head?.scale.setScalar(0.93);
+  bones.Head?.scale.setScalar(profile.headScale);
 
   // ---- cut the scanned (flat, spread) hands out of the mesh
   {
@@ -300,7 +313,8 @@ export function buildDoctor(gltf) {
 
   // ---- the old uniform's badge: a small separate shell (≈25 vertices) stuck on his left breast.
   //      Find that loose piece by welding vertices by position, and delete it; the chest under it is intact.
-  {
+  if (profile.badge) {
+    const BADGE = profile.badge;
     const geo = skinned.geometry;
     const pos = geo.attributes.position;
     const keyOf = (v) => `${Math.round(pos.getX(v) * 1e5)},${Math.round(pos.getY(v) * 1e5)},${Math.round(pos.getZ(v) * 1e5)}`;
@@ -338,7 +352,7 @@ export function buildDoctor(gltf) {
   // ---- shoulders that follow the arm. The scan binds the shoulder cap to the chest, so when the arm
   //      comes down from the T pose the cap stays up and forms a ledge over the sleeve. Blend the
   //      skin weights around each shoulder joint toward the upper-arm bone, like a hand-made rig.
-  {
+  if (profile.shoulderBlend) {
     character.updateMatrixWorld(true);
     const geo = skinned.geometry;
     const pos = geo.attributes.position;
@@ -377,7 +391,7 @@ export function buildDoctor(gltf) {
   //      Measure every sleeve vertex against the arm's real bone axis (shoulder > elbow > wrist, bind
   //      pose) and even out the sleeve's THICKNESS along that axis. Only the distance from the axis
   //      changes, never the axis itself, so the sleeve cannot tear.
-  {
+  if (profile.sleeveSmooth) {
     character.updateMatrixWorld(true);
     const geo = skinned.geometry;
     const pos = geo.attributes.position;
@@ -496,7 +510,8 @@ export function buildDoctor(gltf) {
   }
 
   // ---- lengthen the arms in the bind (T) pose: sleeves stretch as one piece, then re-bind
-  {
+  if (profile.armStretch !== 1) {
+    const ARM_STRETCH = profile.armStretch;
     character.updateMatrixWorld(true);
     const geo = skinned.geometry;
     const pos = geo.attributes.position;
@@ -542,7 +557,7 @@ export function buildDoctor(gltf) {
   //      which shows as a ledge across the upper arm. Cut it away below the shoulder cap and grow a
   //      smooth tailored sleeve in its place: skinned to the same arm bones, textured from a patch of
   //      plain jacket cloth in the same atlas, so it shares the body's material and colour exactly.
-  {
+  if (profile.newSleeves) {
     character.updateMatrixWorld(true);
     const geo = skinned.geometry;
     const pos = geo.attributes.position;
@@ -668,7 +683,7 @@ export function buildDoctor(gltf) {
   // ---- fit to 1.85 m, feet on the floor, head over the origin
   const bounds = new THREE.Box3().setFromObject(character);
   const size = bounds.getSize(new THREE.Vector3());
-  const scale = HEIGHT / Math.max(size.y, 0.01);
+  const scale = profile.height / Math.max(size.y, 0.01);
   character.scale.setScalar(scale);
   character.position.set(0, -bounds.min.y * scale, 0);
   root.updateMatrixWorld(true);
@@ -738,6 +753,17 @@ export function buildDoctor(gltf) {
     keepOutOfTorso(wp, sx < 0 ? 0.1 : 0.085);
     if (wp.distanceToSquared(before) > 1e-6) {
       const ik = twoBone(s, arm.L1, arm.L2, toWorld(wp), elbow.clone().sub(s));
+      elbow = ik.elbow;
+      wrist = ik.wrist;
+    }
+    // ...and an elbow pressed into his side swings out a little (same wrist, elbow bent outward)
+    const ep = toPose(elbow);
+    const eBefore = ep.clone();
+    keepOutOfTorso(ep, 0.05);
+    if (ep.distanceToSquared(eBefore) > 1e-6) {
+      const out = new THREE.Vector3(sx, 0, 0).applyQuaternion(qChest);
+      const pole = elbow.clone().sub(s).addScaledVector(out, 0.25 + 4 * ep.distanceTo(eBefore));
+      const ik = twoBone(s, arm.L1, arm.L2, wrist, pole);
       elbow = ik.elbow;
       wrist = ik.wrist;
     }

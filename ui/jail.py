@@ -13,6 +13,7 @@ import streamlit.components.v1 as components
 
 from game import engine
 from game.script import CATCHPHRASE, SENTENCES, SUSPECT_PROFILES
+from ui.portraits import portrait_url
 
 JAIL_HTML = pathlib.Path(__file__).with_name("jail.html")
 JAIL_HEIGHT = 430
@@ -25,13 +26,15 @@ def jail_data(run: engine.LevelRun) -> dict:
         story = story.removeprefix(opener).strip()
     return {"level": run.level["id"], "name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"],
             "method": p["method"], "english": p["english"], "story": story, "sentence": SENTENCES[run.culprit],
-            "key": run.culprit}
+            "key": run.culprit, "full": portrait_url(run.culprit, "full"),
+            "bust": portrait_url(run.culprit, "bust")}
 
 
-def render_jail(run: engine.LevelRun) -> None:
+def render_jail(run: engine.LevelRun, height: int = JAIL_HEIGHT, still: bool = False) -> None:
+    """The arrest film; `still` shows only its closing frame (the film was already watched full screen)."""
     page = JAIL_HTML.read_text(encoding="utf-8")
     kit = pathlib.Path(__file__).with_name("pixel_kit.js")
     if kit.exists():  # the pixel version draws the jail with its sprites
         page = page.replace("/*__KIT__*/", kit.read_text(encoding="utf-8"), 1)
-    page = page.replace("/*__JAIL__*/", "window.JAIL=" + json.dumps(jail_data(run), ensure_ascii=False) + ";", 1)
-    components.html(page, height=JAIL_HEIGHT, scrolling=False)
+    page = page.replace("/*__JAIL__*/", "window.JAIL=" + json.dumps({**jail_data(run), "still": still}, ensure_ascii=False) + ";", 1)
+    components.html(page, height=height, scrolling=False)
