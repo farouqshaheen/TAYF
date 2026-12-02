@@ -258,3 +258,20 @@ def test_an_incident_after_a_talk_is_not_played_on_black():
                   if any(b["t"] == "incident" and i and bs[i - 1]["t"] == "talk"
                          for bs in [cutscene_payload(lv["id"], "t")["beats"]] for i, b in enumerate(bs))]
     assert after_talk                                         # the case is real (6 and 7 today)
+
+
+def test_titles_and_cards_show_the_incident_instead_of_black():
+    """A title or a card used to sit on an empty black frame; now the case's place shows behind it, already broken."""
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parent.parent / "web" / "doctor_character_viewer" / "src"
+    src = (root / "cutscene.js").read_text(encoding="utf-8")
+    css = (root / "style.css").read_text(encoding="utf-8")
+    for beat in ("title", "card"):
+        body = re.search(rf"async {beat}\(b, data, my\) \{{(.*?)\n    \}},", src, re.S).group(1)
+        assert "showBehind(data)" in body and "hideBehind()" in body, beat
+    behind = re.search(r"function showBehind\(data\) \{(.*?)\n  \}", src, re.S).group(1)
+    assert "incidentProps(data, true, [el])" in behind and "cs-screen-alert" in behind   # the place is shown broken
+    # the cards and the title let it show through (no opaque black of their own)
+    assert re.search(r"#cut-card \{[^}]*background: radial-gradient\(ellipse at center, rgba\(", css)
+    assert re.search(r"\.ct-presents \{[^}]*background: rgba\(", css)

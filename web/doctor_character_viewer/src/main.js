@@ -755,8 +755,8 @@ function startCutscene(data) {
   filmLine = { text: dialogue, audio: audioSrc };
   filmWaiting(true);
   if (!modelReady) { pendingCutscene = data; return; }
-  // lift the curtain once the film's own opening (title card / black card) covers the stage
-  window.setTimeout(() => { curtain.classList.add('lift'); window.setTimeout(() => { filmWaiting(false); curtain.classList.remove('lift'); }, 450); }, 1500);
+  // lift the curtain as soon as the film's own opening (a title or card over the incident) covers the stage
+  window.setTimeout(() => { curtain.classList.add('lift'); window.setTimeout(() => { filmWaiting(false); curtain.classList.remove('lift'); }, 450); }, 400);
   cutscenePlayer.play(data, (how) => {
     goToView('full', 1.2);
     toStreamlit('streamlit:setComponentValue', { value: { cutscene_done: data.id, how }, dataType: 'json' });

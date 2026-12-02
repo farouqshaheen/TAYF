@@ -456,6 +456,7 @@ export function createCutscenePlayer(stage, hooks) {
     <canvas id="cut-grain" width="200" height="120"></canvas>
     <div id="cut-progress"><div class="cp-chapter"><b>▶</b><span></span></div>
       <div class="cp-track"></div></div>
+    <div id="cut-behind"></div>
     <div id="cut-title">
       <span class="ct-presents">طيف · TAYF يقدّم</span>
       <span class="ct-kicker"></span><b class="ct-name"></b><span class="ct-meta"></span><i class="ct-line"></i>
@@ -721,13 +722,14 @@ export function createCutscenePlayer(stage, hooks) {
     stopMatch = () => { clearInterval(flickerT); prevStop(); stopMatch = prevStop; };
   }
 
-  function incidentProps(data, phase) {
-    const q = (sel) => layer.querySelector(sel) || front.querySelector(sel);
+  function incidentProps(data, phase, roots = [layer, front]) {
+    const q = (sel) => roots.map((r) => r.querySelector(sel)).find(Boolean);
+    const all = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
     if (data.prop === 'router' && q('#cs-router')) q('#cs-router').style.transform = phase ? 'translateX(430px)' : '';
     if (data.prop === 'truck' && q('#cs-truck')) q('#cs-truck').setAttribute('transform', phase ? 'translate(0 0)' : 'translate(1100 0)');
     if (data.prop === 'fan' && q('#cs-fan-blades animateTransform')) q('#cs-fan-blades animateTransform').setAttribute('dur', phase ? '0.25s' : '1.4s');
-    if (data.prop === 'shelves') layer.querySelectorAll('.cs-shelf').forEach((el, i) => { el.style.transitionDelay = `${i * 0.7}s`; el.style.opacity = phase ? '1' : '0'; });
-    if (data.prop === 'phones') front.querySelectorAll('.cs-phone').forEach((el, i) => { el.style.transitionDelay = `${(i % 5) * 0.12}s`; el.style.opacity = phase ? '1' : '0'; });
+    if (data.prop === 'shelves') all('.cs-shelf').forEach((el, i) => { el.style.transitionDelay = `${i * 0.7}s`; el.style.opacity = phase ? '1' : '0'; });
+    if (data.prop === 'phones') all('.cs-phone').forEach((el, i) => { el.style.transitionDelay = `${(i % 5) * 0.12}s`; el.style.opacity = phase ? '1' : '0'; });
     if (data.prop === 'buses') {
       const a = q('#cs-bus-a'); const b = q('#cs-bus-b');
       if (a && b) { a.setAttribute('transform', phase ? 'translate(1100 0)' : 'translate(-200 0)'); b.setAttribute('transform', phase ? 'translate(-260 0)' : 'translate(1100 0)'); }
@@ -779,6 +781,24 @@ export function createCutscenePlayer(stage, hooks) {
     }
   }
 
+  /* No empty black in a film: behind a title or a card, the case's place shows already broken (its incident),
+   * dark and soft so the words stay on top. The closing film (calm, in the office) shows the office. */
+  function showBehind(data) {
+    const el = $('#cut-behind');
+    const calm = !data.scene || data.scene === 'office';
+    const s = buildScene(data, calm ? 'office' : 'scene');
+    el.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${s.bg}${s.fg}</svg>`;
+    el.dataset.incident = calm ? '' : (data.incident || '');
+    if (!calm) {
+      incidentProps(data, true, [el]);
+      el.querySelector('#cs-screen-alert')?.setAttribute('opacity', '1');
+      const content = el.querySelector('#cs-screen-content'); if (content) content.style.opacity = '.25';
+      el.querySelector('#cs-nosignal')?.setAttribute('opacity', '1');
+    }
+    el.classList.add('show');
+  }
+  function hideBehind() { $('#cut-behind').classList.remove('show'); }
+
   /* the broadcast is lost: colour bars, rolling snow and «انقطع البث» over the whole frame (subtitles stay on top) */
   let nosigTimer = null;
   async function noSignal(my, ms) {
@@ -809,6 +829,7 @@ export function createCutscenePlayer(stage, hooks) {
     look(null);
     $('#cut-guest').classList.remove('show', 'speaking');
     $('#cut-card').classList.remove('show');
+    hideBehind();
     $('#cut-title').className = '';
     $('#cut-fade').style.transition = 'none';
     $('#cut-fade').style.opacity = '0';
@@ -931,6 +952,7 @@ export function createCutscenePlayer(stage, hooks) {
   const BEATS = {
     async title(b, data, my) {
       layer.innerHTML = '';
+      showBehind(data);
       $('#cut-title').className = b.style ? `ct-${b.style}` : '';
       $('#cut-title .ct-presents').textContent = b.presents || 'طيف · TAYF يقدّم';
       $('#cut-title .ct-kicker').textContent = b.kicker || `القضية رقم ${data.level} ${data.icon}`;
@@ -945,6 +967,7 @@ export function createCutscenePlayer(stage, hooks) {
       await wait(2900, my);
       await dip(my, 380);
       ui.classList.remove('title-on');
+      hideBehind();
     },
     async office(b, data, my) {
       showScene(data, 'office');
@@ -1007,8 +1030,10 @@ export function createCutscenePlayer(stage, hooks) {
       await cut(b.cut || 'dip', my);
       layer.innerHTML = '';
       front.hidden = true;
+      showBehind(data);
       reveal(b.cut, 300);
       await card(b.text, my, b.hold || 1300);
+      hideBehind();
     },
     async talk(b, data, my) {
       // a conversation: the guest stands beside the doctor (in 3D when they have a model, else on a call card)

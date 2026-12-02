@@ -168,7 +168,7 @@ button { font: inherit; }
 .cut-bar.top { top: 0; } .cut-bar.bottom { bottom: 0; }
 
 #cut-title { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background: radial-gradient(ellipse at center, #10192b 0%, #030509 75%); opacity: 0; transition: opacity .6s; text-align: center; padding: 0 20px; }
+  background: radial-gradient(ellipse at center, rgba(16, 25, 43, .62) 0%, rgba(3, 5, 9, .5) 85%); opacity: 0; transition: opacity .6s; text-align: center; padding: 0 20px; }
 #cut-ui.title-on #cut-title { opacity: 1; }
 .ct-kicker { color: #f2c46d; font-size: 13px; letter-spacing: .14em; font-weight: 700; }
 .ct-name { font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; font-size: clamp(26px, 7vw, 46px); color: #f5f0e6; text-shadow: 0 0 30px rgba(242, 196, 109, .35); }
@@ -263,7 +263,7 @@ button { font: inherit; }
 @keyframes whip-pan { 0% { filter: blur(0); transform: translateX(0); } 45% { filter: blur(14px); transform: translateX(-8%); } 55% { filter: blur(14px); transform: translateX(8%); } 100% { filter: blur(0); transform: translateX(0); } }
 
 /* cold open */
-.ct-presents { position: absolute; inset: 0; display: grid; place-items: center; color: #b9c6d8; letter-spacing: .4em; font-size: 12px; opacity: 0; transition: opacity .7s; background: #000; }
+.ct-presents { position: absolute; inset: 0; display: grid; place-items: center; color: #b9c6d8; letter-spacing: .4em; font-size: 12px; opacity: 0; transition: opacity .7s; background: rgba(0, 0, 0, .55); }
 #cut-ui.presents-on #cut-title { opacity: 1; }
 #cut-ui.presents-on .ct-presents { opacity: 1; }
 #cut-ui.presents-on .ct-kicker, #cut-ui.presents-on .ct-name, #cut-ui.presents-on .ct-meta { opacity: 0; }
@@ -357,7 +357,7 @@ button { font: inherit; }
 #cut-guest .live { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 10px; color: #3ddbc4; }
 
 /* an interstitial text card ("قبل ساعة…") */
-#cut-card { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #04070d; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#cut-card { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(4, 7, 13, .72) 0%, rgba(4, 7, 13, .4) 70%); opacity: 0; transition: opacity .35s; pointer-events: none; }
 #cut-card.show { opacity: 1; }
 #cut-card b { font: 700 clamp(18px, 3.4vw, 30px) 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; color: #f2c46d; letter-spacing: .02em; }
 
@@ -475,3 +475,14 @@ body.fill #stage.cutscene { max-width: calc(100vh * 16 / 9); border-radius: 0; b
 
 /* a film owns the whole stage: a solid black behind its backdrop, so a flicker darkens the shot instead of showing the page under it */
 #stage.cutscene { background: #000; }
+
+/* behind a title or a card: the case's place, already broken (never an empty black screen) */
+#cut-behind { position: absolute; inset: 0; z-index: 3; opacity: 0; transition: opacity .6s; pointer-events: none; overflow: hidden; }
+#cut-behind.show { opacity: 1; transition: none; }   /* in at once (nothing under it may show), out softly */
+#cut-behind svg { width: 100%; height: 100%; display: block; filter: blur(2px) brightness(.68) saturate(.85);
+  animation: behind-drift 16s ease-in-out infinite alternate; }
+#cut-behind[data-incident='noise'] svg, #cut-behind[data-incident='flicker'] svg {
+  animation: behind-drift 16s ease-in-out infinite alternate, behind-flick 1.3s steps(1) infinite; }
+@keyframes behind-drift { from { transform: scale(1.06) translateX(1%); } to { transform: scale(1.12) translateX(-1.5%); } }
+@keyframes behind-flick { 0%, 100% { filter: blur(2px) brightness(.68) saturate(.85); } 23% { filter: blur(3px) brightness(.4) saturate(.6); }
+  31% { filter: blur(1.5px) brightness(.8) saturate(.9) hue-rotate(-12deg); } 64% { filter: blur(3px) brightness(.48) saturate(.7); } }
