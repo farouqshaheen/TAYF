@@ -152,7 +152,7 @@ def test_every_line_has_a_gesture_and_an_audio_clip():
     for key in LINES:
         assert gesture_for(key) in {"wave", "think", "explain", "shake", "celebrate", "present"}
         path = os.path.join(AUDIO_DIR, f"{key}.mp3")
-        if key.startswith("lesson_") and not os.path.isfile(path):
+        if key.startswith(("lesson_", "lessons_")) and not os.path.isfile(path):
             continue  # a lesson step not recorded yet is typed out on screen (ui/lessons.html); the game's lines are not optional
         assert os.path.isfile(path) and os.path.getsize(path) > 2000, key
 

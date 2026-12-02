@@ -6,8 +6,8 @@ the clue that convicted the culprit.
 
     path_loss     الفقد بالمسار (Friis, FSPL)              ← أبو سليم «الغايب»
     interference  التداخل (SNR, SINR, Shannon)            ← رامي «الشبح»
-    fast_fading   الخفوت السريع (multipath, Doppler, Tc)  ← وليد «المرتجف»
-    slow_fading   الخفوت البطيء (shadowing, log-distance) ← م. فراس «الظل»
+    fast_fading   التلاشي السريع (multipath, Doppler, Tc)  ← وليد «المرتجف»
+    slow_fading   التلاشي البطيء (shadowing, log-distance) ← م. فراس «الظل»
 Opened from the closed case file («افهم الظاهرة») or from the map («دروس الإشارة»).
 """
 from __future__ import annotations

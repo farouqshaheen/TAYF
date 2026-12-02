@@ -145,7 +145,7 @@ function hallScene(data) {
     ${Array.from({ length: 5 }, (_, i) => `<ellipse cx="${120 + i * 190}" cy="74" rx="70" ry="9" fill="#e6f2ff" opacity=".16"/>`).join('')}
     ${screenBox(60, 70, 330, 200, data.screen)}
     ${rect(800, 120, 120, 250, '#1a2638', 'rx="4"')}${rect(905, 245, 8, 22, '#f2c46d', 'rx="3"')}
-    ${sign(860, 168, `قاعة ${data.door}`)}
+    ${sign(860, 168, /^قاعة/.test(data.door || '') ? data.door : `قاعة ${data.door}`)}
     ${rect(0, 470, 1000, 150, '#0c1420')}
     ${data.prop === 'speaker' ? `<g id="cs-prop">${rect(860, 430, 46, 30, '#22222e', 'rx="10"')}<circle cx="883" cy="445" r="9" fill="#8b7cf6"/><circle cx="883" cy="445" r="30" fill="url(#g-glow)" opacity="0"/></g>` : ''}`;
   const fg = heads(478, 11);

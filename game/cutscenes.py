@@ -212,7 +212,7 @@ def film(level_id: int) -> dict:
 # The opening film (once, after START) sets up the story; the closing film plays when every case is
 # solved. A beat may carry "set": fields that change for that beat only (another place, another symptom),
 # which is how the opening montage jumps between places.
-_HALL = {"scene": "hall", "prop": "speaker", "screen": "بث مباشر · محاضرة الشبكات", "door": "قاعة 322أ", "incident": "noise",
+_HALL = {"scene": "hall", "prop": "speaker", "screen": "بث مباشر · محاضرة الشبكات", "door": "322أ", "incident": "noise",
          "scene_time": "2:15 م"}
 _LIBRARY = {"scene": "library", "prop": "shelves", "screen": "قاعدة بيانات المكتبة", "door": "مكتبة الجامعة", "incident": "fade",
             "scene_time": "4:40 م"}

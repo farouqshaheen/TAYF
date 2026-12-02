@@ -4284,7 +4284,7 @@ void main() {
     ${Array.from({length:5},(n,s)=>`<ellipse cx="${120+s*190}" cy="74" rx="70" ry="9" fill="#e6f2ff" opacity=".16"/>`).join("")}
     ${Hi(60,70,330,200,i.screen)}
     ${Ae(800,120,120,250,"#1a2638",'rx="4"')}${Ae(905,245,8,22,"#f2c46d",'rx="3"')}
-    ${_f(860,168,`قاعة ${i.door}`)}
+    ${_f(860,168,/^قاعة/.test(i.door||"")?i.door:`قاعة ${i.door}`)}
     ${Ae(0,470,1e3,150,"#0c1420")}
     ${i.prop==="speaker"?`<g id="cs-prop">${Ae(860,430,46,30,"#22222e",'rx="10"')}<circle cx="883" cy="445" r="9" fill="#8b7cf6"/><circle cx="883" cy="445" r="30" fill="url(#g-glow)" opacity="0"/></g>`:""}`,t=xf(478,11);return{bg:e,fg:t}}function Wh(i,e=!1){const t=Array.from({length:4},(r,a)=>`${Ae(40+a*240,420,200,14,"#2c3a4c")}${Ae(70+a*240,366,70,52,"#0f1a26",'rx="4" stroke="#3ddbc4" stroke-opacity=".3"')}${Ae(76+a*240,372,58,40,e?"#123047":"#16405a")}`).join(""),n=`${Ae(0,0,1e3,620,e?"url(#g-night)":"url(#g-cool)")}
     ${e?mf(660,60,260,190,"g-night"):`${Ae(60,60,300,170,"#e9eef4",'rx="6"')}
