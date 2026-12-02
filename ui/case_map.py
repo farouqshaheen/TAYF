@@ -20,6 +20,7 @@ import streamlit.components.v1 as components
 from game import engine
 from game.script import LEVELS, LINES, SUSPECT_PROFILES, SUSPECTS
 from ui.portraits import portrait_url
+from ui.sfx import with_sfx
 
 MAP_HTML = pathlib.Path(__file__).with_name("case_map.html")
 
@@ -58,18 +59,10 @@ def cast_data(prog: engine.Progress) -> list[dict]:
              "photo": f"/app/static/characters/{pic.name}" if pic.exists() else "", "emoji": "👨‍🏫", "note": "المشرف"}]
     for suspect in SUSPECTS:
         p = SUSPECT_PROFILES[suspect]
-        cases = [lv["id"] for lv in LEVELS if lv["culprit"] == suspect]
-        solved = sum(1 for i in cases if i in prog.stars)
-        # one file per suspect, closed only when EVERY case against him is solved: no "caught, then free again"
-        if solved == len(cases):
-            status, note, photo = "convicted", "مُدان 🔒", portrait_url(suspect, "jail_bust") or portrait_url(suspect, "bust")
-        elif solved:
-            status, note, photo = "open", f"ملفه مفتوح · {solved}/{len(cases)}", portrait_url(suspect, "bust")
-        else:
-            status, note, photo = "suspect", "مشتبه به", portrait_url(suspect, "bust")
+        # every suspect stays «مشتبه به» for the whole game: no counts, no «مُدان», nothing that tells the
+        # detective how many cases each one has or who is left (catching three must not give away the fourth)
         cast.append({"key": suspect, "name": p["name"], "role": p["role"], "color": p["color"], "emoji": p["avatar"],
-                     "photo": photo, "note": note, "status": status, "method": p["method"],
-                     "cases": f"متهم بـ {len(cases)} قضايا · حلّيت {solved}"})
+                     "photo": portrait_url(suspect, "bust"), "note": "مشتبه به", "status": "suspect", "method": p["method"]})
     return cast
 
 
@@ -91,17 +84,22 @@ def map_data(prog: engine.Progress, travel_from: int | None, target: int | None,
     return {"levels": levels, "next": nxt, "from": travel_from, "auto": bool(auto and travel_from and nxt and lessons_seen),
             "lessonsSeen": lessons_seen, "coach": coach_data(), "cast": cast_data(prog),
             "rankInfo": engine.rank_progress(prog.total_stars), "brand": "/app/static/brand/tayf_mark.svg",
-            "mode": "campaign" if prog.campaign else "free", "finaleOpen": LEVELS[-1]["id"] in prog.stars, "solved": prog.solved, "total": len(LEVELS),
+            "mode": "campaign" if prog.campaign else "free", "finaleOpen": LEVELS[-1]["id"] in prog.stars,
+            "certOpen": LEVELS[-1]["id"] in prog.stars,
+            # the restaurant shuts once its owner (Abu Salim) has been caught (he solved it, so nothing is given away)
+            "abuCaught": any(lv["culprit"] == "الغايب" and lv["id"] in prog.stars for lv in LEVELS), "solved": prog.solved, "total": len(LEVELS),
             "stars": prog.total_stars, "maxStars": engine.MAX_STARS, "rank": f"{icon} {title}"}
 
 
 def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on_mode: Callable[[bool], None],
                     on_replay: Callable[[str], None], on_lessons: Callable[[], None] | None = None,
                     on_lessons_skip: Callable[[], None] | None = None, lessons_seen: bool = True,
+                    on_certificate: Callable[[], None] | None = None,
+                    on_saboteur: Callable[[], None] | None = None,
                     travel_from: int | None = None, target: int | None = None, auto: bool = False) -> None:
     page = MAP_HTML.read_text(encoding="utf-8")
     data = map_data(prog, travel_from, target, auto, lessons_seen)
-    page = page.replace("/*__MAP__*/", "window.MAP=" + json.dumps(data, ensure_ascii=False) + ";", 1)
+    page = with_sfx(page.replace("/*__MAP__*/", "window.MAP=" + json.dumps(data, ensure_ascii=False) + ";", 1))
     st.markdown(_FULL, unsafe_allow_html=True)
     with st.container(key="map_full"):
         components.html(page, height=900, scrolling=False)
@@ -116,5 +114,10 @@ def render_case_map(prog: engine.Progress, on_play: Callable[[int], None], *, on
                 st.button("lessons", key="btn_lessons", on_click=on_lessons)
             if on_lessons_skip:
                 st.button("skip lessons", key="btn_lessons_skip", on_click=on_lessons_skip)
+            if on_saboteur:
+                st.button("saboteur", key="btn_saboteur", on_click=on_saboteur)
+            if on_certificate:
+                st.button("certificate", key="btn_certificate", on_click=on_certificate,
+                          disabled=LEVELS[-1]["id"] not in prog.stars)
             st.button("finale", key="replay_finale", on_click=on_replay, args=("finale",),
                       disabled=LEVELS[-1]["id"] not in prog.stars)

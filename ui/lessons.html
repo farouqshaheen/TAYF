@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root { --gold:#f2c46d; --gold2:#d9963a; --teal:#3ddbc4; --crimson:#ff5a6a; --violet:#8b7cf6; --text:#e8eef6; --soft:#b9c6d8; --muted:#8193ab; }
@@ -13,6 +14,9 @@
   header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-left:150px; }
   header .t small { display:block; color:var(--gold); font-size:11px; letter-spacing:.22em; font-weight:700; }
   header .t b { font-family:'Reem Kufi',sans-serif; font-size:24px; }
+  .ride { font:700 13px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; border:0; border-radius:12px; padding:9px 14px; color:#06121a;
+    background:linear-gradient(135deg,#a8fff1,var(--teal)); box-shadow:0 0 18px rgba(61,219,196,.35); animation:ridepulse 2.4s ease-in-out infinite; }
+  @keyframes ridepulse { 50% { box-shadow:0 0 28px rgba(61,219,196,.6); } }
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-inline-start:auto; }
   .tabs button { font:600 13px 'IBM Plex Sans Arabic',sans-serif; color:var(--soft); cursor:pointer; padding:8px 12px; border-radius:12px;
     background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); transition:all .2s; }
@@ -28,6 +32,7 @@
   .bubble { position:relative; flex:1; padding:12px 14px; border-radius:14px; background:linear-gradient(145deg, rgba(14,35,47,.96), rgba(8,17,27,.97));
     border:1px solid rgba(61,219,196,.35); font-size:15px; line-height:1.85; min-height:96px; }
   .bubble .who { color:var(--teal); font-size:12px; font-weight:700; }
+  .bubble .who b { color:#fff; font:700 14.5px 'Reem Kufi','IBM Plex Sans Arabic',sans-serif; }
   .bubble .w { opacity:0; transition:opacity .18s; }
   .bubble .play { float:left; margin:-2px 0 4px 6px; font:700 12px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; color:#062a26;
     background:var(--teal); border:0; border-radius:99px; padding:4px 11px; }
@@ -67,6 +72,39 @@
   .dots i.on { background:var(--gold); }
   .hide { display:none !important; }
   .fade { animation:fade .45s ease both; } @keyframes fade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  /* interactive equations: every symbol lights its part of the animation */
+  .sym { cursor:help; border-radius:4px; padding:0 1px; transition:background .15s, box-shadow .15s; }
+  .sym:hover, .sym.lit { background:rgba(242,196,109,.22); box-shadow:0 0 0 1px rgba(242,196,109,.55); }
+  .symtip { min-height:22px; font-size:12.5px; color:var(--gold); margin:2px 0 4px; }
+  .symtip:empty::before { content:'👆 مرّر الماوس (أو اضغط) على أي رمز بالمعادلة وشوف شو بيمثّل بالرسمة'; color:var(--muted); }
+  /* the quiz */
+  .quiz .qq { padding:9px 10px; border-radius:11px; background:rgba(0,0,0,.25); margin-top:8px; }
+  .quiz .qq p { margin:0 0 6px; font-size:13.5px; line-height:1.7; }
+  .quiz .opts { display:flex; flex-wrap:wrap; gap:6px; }
+  .quiz .opts button { font:600 12.5px 'IBM Plex Sans Arabic',sans-serif; color:var(--text); cursor:pointer; padding:6px 11px; border-radius:9px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); transition:all .15s; }
+  .quiz .opts button:hover:not(:disabled) { border-color:var(--gold); }
+  .quiz .opts button:disabled { cursor:default; opacity:.55; }
+  .quiz .opts button.ok { opacity:1; color:#04211d; background:var(--teal); border-color:var(--teal); }
+  .quiz .opts button.no { opacity:1; color:#fff; background:rgba(255,90,106,.75); border-color:var(--crimson); }
+  .quiz .why { font-size:12.5px; color:var(--soft); margin-top:6px; line-height:1.75; }
+  .quiz .why b { color:var(--teal); } .quiz .why b.no { color:var(--crimson); }
+  .quiz .res { margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-weight:700; }
+  .quiz .res .score { font:700 18px 'JetBrains Mono',monospace; color:var(--gold); }
+  .btn { font:700 12.5px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; border-radius:9px; padding:7px 12px; color:var(--text);
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); }
+  .btn.gold { color:#1a1206; background:linear-gradient(135deg,#ffe3a3,var(--gold) 40%,var(--gold2)); border-color:transparent; }
+  /* the knowledge map side */
+  .kmap .big { display:flex; gap:10px; }
+  .kmap .big div { flex:1; padding:9px; border-radius:11px; background:rgba(0,0,0,.28); text-align:center; font-size:12px; color:var(--muted); }
+  .kmap .big b { display:block; font:700 22px 'JetBrains Mono',monospace; color:var(--gold); }
+  .kmap .bar { height:8px; border-radius:4px; background:rgba(255,255,255,.08); margin:10px 0 4px; overflow:hidden; }
+  .kmap .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); border-radius:4px; transition:width .6s; }
+  .kmap .row { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:13px; }
+  .kmap .row .nm { flex:1; } .kmap .row .sc { font-family:'JetBrains Mono',monospace; color:var(--soft); }
+  .kmap .row .dots3 i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-inline-start:3px; background:rgba(255,255,255,.14); }
+  .kmap .row .dots3 i.on { background:var(--gold); box-shadow:0 0 8px rgba(242,196,109,.7); }
+  .tabs button.map.on { background:linear-gradient(135deg,#a8fff1,var(--teal)); }
   @media (max-width: 900px) { main { grid-template-columns:1fr; grid-template-rows:auto 320px; } header { padding-left:0; } }
 </style>
 </head>
@@ -75,14 +113,17 @@
   <header>
     <img src="/app/static/brand/tayf_mark.svg" alt="TAYF" style="width:44px;height:44px;filter:drop-shadow(0 0 12px rgba(242,196,109,.35))">
     <div class="t"><small>TAYF · طيف · درس الإشارة</small><b id="title"></b></div>
+    <button class="ride" id="ride">🎥 رحلة بعيون الإشارة</button>
     <div class="tabs" id="tabs"></div>
   </header>
   <main>
     <section class="side">
-      <div class="doc"><img id="docimg" alt="د. محمد"><div class="bubble"><button class="play" id="play">🔊 اسمع</button><div class="who">د. محمد رسمي · بيشرح</div><div id="say"></div></div></div>
-      <div class="card fade" id="eqcard"><h4 id="eqtitle"></h4><div id="eqs"></div><div class="legend" id="legend"></div></div>
+      <div class="doc"><img id="docimg" alt="د. محمد رسمي"><div class="bubble"><button class="play" id="play">🔊 اسمع</button><div class="who"><b>د. محمد رسمي</b> · صاحب الشبكة · بيشرح</div><div id="say"></div></div></div>
+      <div class="card fade" id="eqcard"><h4 id="eqtitle"></h4><div id="eqs"></div><div class="symtip" id="symtip"></div><div class="legend" id="legend"></div></div>
       <div class="card calc fade" id="calc"></div>
       <div class="card clue fade" id="clue"></div>
+      <div class="card quiz fade hide" id="quiz"></div>
+      <div class="card kmap fade hide" id="kmap"></div>
     </section>
     <section class="stage">
       <canvas id="cv"></canvas>
@@ -91,10 +132,12 @@
     </section>
   </main>
 </div>
+<script>/*__SFX__*/</script>
 <script>
 /*__LESSON__*/
 (() => {
   const L = window.LESSON || { topic: 'path_loss', freq: 2400, dist: 80 };
+  const SFX = window.TAYF_SFX || new Proxy({}, { get: () => () => {} }); // the shared sound effects (ui/sfx.py)
   const $ = (s) => document.querySelector(s);
   const C = { teal: '#3ddbc4', gold: '#f2c46d', crimson: '#ff5a6a', violet: '#8b7cf6', text: '#e8eef6', soft: '#b9c6d8', muted: '#8193ab' };
   const c0 = 299792458;
@@ -103,6 +146,7 @@
   $('#docimg').src = L.doctor || '';
 
   /* ================= the four lessons ================= */
+  const Y = (k, cls, html) => `<span class="sym ${cls}" data-s="${k}">${html}</span>`; // a symbol that lights its part of the animation
   const LESSONS = {
     path_loss: {
       tab: 'الفقد بالمسار', en: 'Path Loss', who: 'أبو سليم · الغايب',
@@ -114,10 +158,11 @@
         { say: 'وبالأدلة: RSSI و SNR نزلوا مع بعض بقفزة وحدة، والضوضاء ما تغيرت. هاي بصمة الفقد بالمسار. لهالمجرم!', cap: 'البصمة بالأدلة', eq: 2, calc: true, clue: true },
       ],
       eqs: [
-        '<span class="k">S</span> = <span class="v">P<sub>t</sub></span> / (4π <span class="r">d</span>²)',
-        '<span class="v">P<sub>r</sub></span> = P<sub>t</sub> G<sub>t</sub> G<sub>r</sub> ( λ / 4π<span class="r">d</span> )²',
-        'FSPL(dB) = 20·log₁₀(<span class="r">d</span><sub>km</sub>) + 20·log₁₀(<span class="k">f</span><sub>MHz</sub>) + 32.44',
+        `${Y('S', 'k', 'S')} = ${Y('Pt', 'v', 'P<sub>t</sub>')} / (4π ${Y('d', 'r', 'd')}²)`,
+        `${Y('Pr', 'v', 'P<sub>r</sub>')} = ${Y('Pt', '', 'P<sub>t</sub>')} ${Y('Gt', '', 'G<sub>t</sub>')} ${Y('Gr', '', 'G<sub>r</sub>')} ( ${Y('lam', '', 'λ')} / 4π${Y('d', 'r', 'd')} )²`,
+        `${Y('FSPL', '', 'FSPL')}(dB) = 20·log₁₀(${Y('d', 'r', 'd')}<sub>km</sub>) + 20·log₁₀(${Y('f', 'k', 'f')}<sub>MHz</sub>) + 32.44`,
       ],
+      tips: { S: 'S: كثافة القدرة، قديش طاقة بتوصل لكل متر مربع (الدائرة 4πd²)', Pt: 'Pt: قدرة الإرسال، طالعة من الراوتر', Pr: 'Pr: القدرة اللي بتوصل للابتوب، وهي RSSI', Gt: 'Gt: كسب هوائي المرسل', Gr: 'Gr: كسب هوائي المستقبل', lam: 'λ = c/f: طول الموجة، المسافة بين كل موجتين', d: 'd: المسافة بين المرسل والمستقبل', f: 'f: التردد، كل ما يعلى الفقد بيزيد', FSPL: 'FSPL: فقد الفضاء الحر بالديسيبل، شوفه على المنحنى' },
       legend: '<b>P<sub>t</sub></b> قدرة الإرسال · <b>P<sub>r</sub></b> القدرة المستلمة · <b>G</b> كسب الهوائيات · <b>λ = c/f</b> طول الموجة · <b>d</b> المسافة · <b>f</b> التردد',
       clue: '🔍 <b>البصمة:</b> RSSI و SNR بينزلوا <b>مع بعض بقفزة وحدة</b> وبيضلّوا واطيين، والضوضاء ثابتة. المسافة كبرت → الفقد بالمسار.',
     },
@@ -131,10 +176,11 @@
         { say: 'وهاي بالزبط بصمة رامي: الإشارة قوية والضوضاء طالعة، فالبث بيوقع. لهالمجرم!', cap: 'البصمة بالأدلة', eq: 2, calc: true, clue: true },
       ],
       eqs: [
-        '<span class="v">SNR</span> = <span class="k">S</span> / <span class="r">N</span>',
-        '<span class="v">SINR</span> = <span class="k">S</span> / ( <span class="r">I</span> + <span class="r">N</span> )',
-        'C = B · log₂( 1 + <span class="v">SINR</span> )',
+        `${Y('SNR', 'v', 'SNR')} = ${Y('S', 'k', 'S')} / ${Y('N', 'r', 'N')}`,
+        `${Y('SINR', 'v', 'SINR')} = ${Y('S', 'k', 'S')} / ( ${Y('I', 'r', 'I')} + ${Y('N', 'r', 'N')} )`,
+        `${Y('C', '', 'C')} = ${Y('B', '', 'B')} · log₂( 1 + ${Y('SINR', 'v', 'SINR')} )`,
       ],
+      tips: { S: 'S: الإشارة اللي بدنا إياها، طالعة من الراوتر', N: 'N: الضوضاء الحرارية، الوشوشة اللي دايماً موجودة', I: 'I: التداخل، الجهاز التاني اللي على نفس القناة', SNR: 'SNR: نسبة الإشارة للضوضاء', SINR: 'SINR: نسبة الإشارة للتداخل والضوضاء، هاد اللي بيقرر الجودة', C: 'C: أقصى سرعة بيانات (سعة شانون)، بتمشي مع SINR', B: 'B: عرض النطاق، عرض "الطريق" اللي بتمشي فيه الإشارة' },
       legend: '<b>S</b> قدرة الإشارة · <b>I</b> قدرة التداخل · <b>N</b> الضوضاء الحرارية · <b>B</b> عرض النطاق · <b>C</b> أقصى سرعة بيانات (بت/ثانية)',
       clue: '🔍 <b>البصمة:</b> RSSI <b>ثابت وقوي</b>، بس أرضية الضوضاء <b>ارتفعت</b> و SNR <b>انهار</b>. في حدا بيبث على نفس القناة → تداخل.',
     },
@@ -148,10 +194,11 @@
         { say: 'بصمة وليد: المتوسط تقريباً ثابت، بس التذبذب حوالين المتوسط تضاعف. مراوح ومسيرات وباصات بتتحرك. لهالمجرم!', cap: 'البصمة بالأدلة', eq: 2, calc: true, clue: true },
       ],
       eqs: [
-        'r(t) = Σ a<sub>i</sub> · e<sup>j(2π f<sub>D,i</sub> t + φ<sub>i</sub>)</sup>',
-        '<span class="k">f<sub>D</sub></span> = <span class="v">v</span> · f / c',
-        'T<sub>c</sub> ≈ 0.423 / <span class="k">f<sub>D</sub></span>',
+        `${Y('r', '', 'r(t)')} = Σ ${Y('a', '', 'a<sub>i</sub>')} · e<sup>j(2π ${Y('fD', '', 'f<sub>D,i</sub>')} t + ${Y('phi', '', 'φ<sub>i</sub>')})</sup>`,
+        `${Y('fD', 'k', 'f<sub>D</sub>')} = ${Y('v', 'v', 'v')} · ${Y('f', '', 'f')} / ${Y('c', '', 'c')}`,
+        `${Y('Tc', '', 'T<sub>c</sub>')} ≈ 0.423 / ${Y('fD', 'k', 'f<sub>D</sub>')}`,
       ],
+      tips: { r: 'r(t): الإشارة اللي بتوصل، مجموع كل المسارات (السهم الأبيض)', a: 'aᵢ: قوة كل مسار، طول كل سهم ملوّن', phi: 'φᵢ: طور كل مسار، اتجاه كل سهم', fD: 'f_D: انزياح دوبلر، جاي من الأشياء اللي بتتحرك', v: 'v: سرعة المروحة والباص والمسيّرة', f: 'f: تردد الإشارة', c: 'c: سرعة الضوء، 3×10⁸ m/s', Tc: 'Tc: زمن التماسك، قديش الإشارة بتضل ثابتة قبل ما ترجف' },
       legend: '<b>a<sub>i</sub>, φ<sub>i</sub></b> سعة وطور كل مسار · <b>f<sub>D</sub></b> انزياح دوبلر · <b>v</b> سرعة الحركة · <b>T<sub>c</sub></b> زمن التماسك (قديش الإشارة بتضل ثابتة)',
       clue: '🔍 <b>البصمة:</b> المتوسط <b>تقريباً ثابت</b>، بس <b>التذبذب الصافي</b> حوالين خط الاتجاه <b>تضاعف</b>. أشياء بتتحرك وبتعكس → تلاشي سريع.',
     },
@@ -165,15 +212,29 @@
         { say: 'بصمة فراس: ميل سالب ثابت مع الوقت، الإشارة بتذبل شوي شوي لحد ما تنقطع. لهالمجرم!', cap: 'البصمة بالأدلة', eq: 2, calc: true, clue: true },
       ],
       eqs: [
-        'L<sub>total</sub> = L<sub>path</sub> + Σ L<sub>obstacle</sub>',
-        'PL(d) = PL(d₀) + 10·<span class="k">n</span>·log₁₀(d/d₀) + <span class="r">X<sub>σ</sub></span>',
-        '<span class="r">X<sub>σ</sub></span> ~ 𝒩(0, σ²) ,  σ ≈ 4–10 dB',
+        `${Y('Ltot', '', 'L<sub>total</sub>')} = ${Y('Lpath', '', 'L<sub>path</sub>')} + Σ ${Y('Lobs', '', 'L<sub>obstacle</sub>')}`,
+        `${Y('PL', '', 'PL(d)')} = PL(d₀) + 10·${Y('n', 'k', 'n')}·log₁₀(${Y('d', '', 'd')}/${Y('d0', '', 'd₀')}) + ${Y('X', 'r', 'X<sub>σ</sub>')}`,
+        `${Y('X', 'r', 'X<sub>σ</sub>')} ~ 𝒩(0, σ²) ,  ${Y('sigma', '', 'σ')} ≈ 4–10 dB`,
       ],
+      tips: { Ltot: 'L_total: كل الفقد اللي بيوصل للابتوب', Lpath: 'L_path: فقد المسافة لحاله، بدون عوائق', Lobs: 'L_obstacle: اللي بياكله كل عائق من الإشارة', PL: 'PL(d): الفقد على المسافة d', n: 'n: أُس الفقد، 2 بالفضاء الحر و 3–4 جوّا المباني', d: 'd: المسافة بين المرسل والمستقبل', d0: 'd₀: مسافة مرجعية قريبة من المرسل', X: 'X_σ: التظليل العشوائي، العوائق اللي بتتغير', sigma: 'σ: قديش التظليل بيتغير، عادة 4–10 dB' },
       legend: '<b>n</b> أُس الفقد (2 فضاء حر، 3–4 داخل المباني) · <b>d₀</b> مسافة مرجعية · <b>X<sub>σ</sub></b> التظليل العشوائي (log-normal)',
       clue: '🔍 <b>البصمة:</b> <b>ميل سالب ثابت</b> مع الزمن: النزول <b>تدريجي</b>، مش قفزة ولا رجفة. عائق بيكبر → تلاشي بطيء (تظليل).',
     },
   };
   const ORDER = ['path_loss', 'interference', 'fast_fading', 'slow_fading'];
+  // every lesson ends with a short quiz (no recording: the doctor's words are typed out)
+  ORDER.forEach((k) => LESSONS[k].steps.push({ quiz: true, cap: 'اختبار سريع',
+    say: 'يلا يا محقق، تلات أسئلة سريعة. كل جواب صح بيضوّي عقدة بخريطة معرفتك.' }));
+
+  /* ================= what the detective has learned (kept in this browser) ================= */
+  const QUIZ = L.quiz || {}, CONCEPTS = L.concepts || {};
+  const STORE = 'tayf.knowledge.v1';
+  let K = { learned: {}, best: {} };
+  try { K = Object.assign(K, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* private mode */ }
+  const saveK = () => { try { localStorage.setItem(STORE, JSON.stringify(K)); } catch (e) { /* ignore */ } };
+  const allConcepts = () => ORDER.flatMap((k) => CONCEPTS[k] || []);
+  const litCount = () => allConcepts().filter((c) => K.learned[c.key]).length;
+  const points = () => ORDER.reduce((n, k) => n + (K.best[k] || 0) * 10, 0);
 
   /* ================= calculators (live numbers from the case) ================= */
   const f0 = L.freq || 2400, d0 = Math.max(5, Math.round((L.dist || 0.08) * 1000));
@@ -218,12 +279,97 @@
   };
 
   /* ================= state + UI ================= */
-  let topic = LESSONS[L.topic] ? L.topic : 'path_loss';
+  let topic = LESSONS[L.topic] || L.topic === 'map' ? L.topic : 'path_loss';
   let step = 0, t0 = performance.now(), sayTimer = null;
-  $('#tabs').innerHTML = ORDER.map((k) => `<button data-t="${k}">${LESSONS[k].tab}<small>${LESSONS[k].en}</small></button>`).join('');
-  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { topic = b.dataset.t; step = 0; render(); } };
-  $('#next').onclick = () => { const n = LESSONS[topic].steps.length; if (step < n - 1) { step += 1; render(); } };
-  $('#prev').onclick = () => { if (step > 0) { step -= 1; render(); } };
+  let picked = [];          // this attempt's answers on the open quiz
+  let hl = null, pinned = false, A = {};   // the hovered equation symbol, and where each symbol sits on the canvas
+  const go = (t, st = 0) => { topic = t; step = st; picked = []; render(); };
+  $('#tabs').innerHTML = ORDER.map((k) => `<button data-t="${k}">${LESSONS[k].tab}<small>${LESSONS[k].en}</small></button>`).join('')
+    + '<button data-t="map" class="map">🧠 خريطة معرفتك<small>Knowledge Map</small></button>';
+  $('#ride').onclick = () => {
+    const b = window.parent.document.querySelector(`.st-key-btn_ride_${topic} button`);
+    if (!b) { SFX.locked(); say('الرحلة مش جاهزة على هالنسخة من اللعبة. سكّر اللعبة وشغّلها من جديد، وبعدها جرّب الزر.', null); return; }
+    SFX.start(); setTimeout(() => b.click(), 220);
+  };
+  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { SFX.page(); go(b.dataset.t); } };
+
+  /* ---- interactive equations ---- */
+  function light(k) {
+    hl = k;
+    document.querySelectorAll('#eqs .sym').forEach((el) => el.classList.toggle('lit', el.dataset.s === k));
+    const tips = (LESSONS[topic] && LESSONS[topic].tips) || {};
+    $('#symtip').textContent = k ? (tips[k] || '') : '';
+  }
+  $('#eqs').addEventListener('mouseover', (e) => { const el = e.target.closest('.sym'); if (el && !pinned) light(el.dataset.s); });
+  $('#eqs').addEventListener('mouseleave', () => { if (!pinned) light(null); });
+  $('#eqs').addEventListener('click', (e) => {
+    const el = e.target.closest('.sym'); if (!el) return;
+    if (pinned && hl === el.dataset.s) { pinned = false; light(null); } else { pinned = true; light(el.dataset.s); SFX.click(); }
+  });
+
+  /* ---- the quiz ---- */
+  function quiz() {
+    const qs = QUIZ[topic] || [], cs = CONCEPTS[topic] || [];
+    let html = `<h4>🎯 اختبار سريع · ${LESSONS[topic].tab}</h4>`;
+    qs.forEach((q, i) => {
+      const p = picked[i];
+      html += `<div class="qq"><p>${i + 1}. ${q.q}</p><div class="opts">${q.options.map((o, j) => {
+        const cls = p === undefined ? '' : (j === q.answer ? 'ok' : (j === p ? 'no' : ''));
+        return `<button data-i="${i}" data-o="${j}" class="${cls}" ${p === undefined ? '' : 'disabled'}>${o}</button>`;
+      }).join('')}</div>${p === undefined ? '' : `<div class="why">${p === q.answer ? '<b>✔ صح!</b>' : '<b class="no">✘ مش هيك.</b>'} ${q.why}</div>`}</div>`;
+    });
+    const done = qs.length && picked.filter((x) => x !== undefined).length === qs.length;
+    if (done) {
+      const right = qs.filter((q, i) => picked[i] === q.answer).length;
+      html += `<div class="res"><span class="score">${right}/${qs.length}</span><span>+${right * 10} نقطة معرفة</span>
+        <button class="btn" data-act="again">🔁 عيد الاختبار</button><button class="btn gold" data-act="map">🧠 خريطة معرفتك</button></div>`;
+    }
+    const box = $('#quiz');
+    box.innerHTML = html;
+    box.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.act === 'again') { SFX.click(); picked = []; quiz(); return; }
+      if (b.dataset.act === 'map') { SFX.page(); go('map'); return; }
+      const i = Number(b.dataset.i), o = Number(b.dataset.o), q = qs[i];
+      if (!q || picked[i] !== undefined) return;
+      picked[i] = o;
+      (o === q.answer ? SFX.right : SFX.wrong)();
+      if (o === q.answer && cs[i]) K.learned[cs[i].key] = true;
+      if (picked.filter((x) => x !== undefined).length === qs.length) {
+        const right = qs.filter((qq, k) => picked[k] === qq.answer).length;
+        K.best[topic] = Math.max(K.best[topic] || 0, right);
+        if (right === qs.length) setTimeout(() => SFX.perfect(), 450);
+        say(right === qs.length ? 'ممتاز يا محقق! تلاتة من تلاتة. هيك إنت جاهز لهالظاهرة بأي قضية.'
+          : right ? `${right} من ${qs.length}. منيح، بس اقرأ التفسير تحت كل غلطة، وعيد الاختبار لما تكون جاهز.`
+            : 'ولا وحدة… مش مشكلة. ارجع لخطوات الدرس، وبعدين جرّب مرة تانية.', null);
+      }
+      saveK();
+      quiz();
+    };
+  }
+
+  /* ---- the knowledge map (side card; the tree itself is drawn on the canvas) ---- */
+  function kmap() {
+    const n = litCount(), all = allConcepts().length || 1;
+    $('#kmap').innerHTML = `<h4>🧠 خريطة معرفتك</h4>
+      <div class="big"><div><b>${n}/${all}</b>مفاهيم ضاوية</div><div><b>${points()}</b>نقاط المعرفة</div></div>
+      <div class="bar"><i style="width:${(100 * n) / all}%"></i></div>
+      ${ORDER.map((k) => `<div class="row"><span class="nm">${LESSONS[k].tab}</span>
+        <span class="dots3">${(CONCEPTS[k] || []).map((c) => `<i class="${K.learned[c.key] ? 'on' : ''}" title="${c.name}"></i>`).join('')}</span>
+        <span class="sc">${K.best[k] === undefined ? '—' : `${K.best[k]}/3`}</span>
+        <button class="btn ${K.best[k] === undefined ? 'gold' : ''}" data-quiz="${k}">${K.best[k] === undefined ? 'اختبرني' : 'عيد'}</button></div>`).join('')}
+      <div class="legend" style="margin-top:8px">اضغط على أي عقدة بالخريطة لتفتح الخطوة اللي بتشرحها.</div>`;
+    $('#kmap').onclick = (e) => { const b = e.target.closest('[data-quiz]'); if (b) { SFX.go(); go(b.dataset.quiz, LESSONS[b.dataset.quiz].steps.length - 1); } };
+  }
+  function mapSay() {
+    const n = litCount(), all = allConcepts().length;
+    if (!n) return 'هاي خريطة معرفتك. كل ما تجاوب صح باختبار آخر الدرس، بتضوي عقدة. لسّا كلها طافية، فبلّش بدرس الفقد بالمسار.';
+    if (n === all) return 'كل الخريطة ضاوية! إنت فاهم الظواهر الأربعة، وجاهز لأي قضية.';
+    const weak = ORDER.map((k) => [k, (CONCEPTS[k] || []).filter((c) => !K.learned[c.key]).length]).sort((a, b) => b[1] - a[1])[0][0];
+    return `ضوّيت ${n} من ${all}. أكثر إشي لسّا طافي عندك: ${LESSONS[weak].tab}. ارجعله واختبر حالك.`;
+  }
+  $('#next').onclick = () => { const n = LESSONS[topic].steps.length; if (step < n - 1) { SFX.next(); step += 1; render(); } };
+  $('#prev').onclick = () => { if (step > 0) { SFX.prev(); step -= 1; render(); } };
 
   /* ---- the doctor's voice: each step is a recorded line; its words appear as they are said ---- */
   const voice = new Audio();
@@ -268,13 +414,25 @@
     const box = $('#calc');
     box.innerHTML = CALCS[topic]().html;
     box.querySelectorAll('input[type=range]').forEach((r) => {
-      r.oninput = () => { state[r.dataset.k] = Number(r.value); const keep = r.dataset.k; calc(); box.querySelector(`[data-k="${keep}"]`)?.focus(); };
+      r.oninput = () => { SFX.hover(); state[r.dataset.k] = Number(r.value); const keep = r.dataset.k; calc(); box.querySelector(`[data-k="${keep}"]`)?.focus(); };
     });
   }
   function render() {
+    pinned = false; light(null);
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === topic));
+    const isMap = topic === 'map';
+    $('#ride').classList.toggle('hide', isMap);
+    ['#eqcard', '#calc', '#clue', '#quiz'].forEach((q) => $(q).classList.toggle('hide', isMap));
+    $('#kmap').classList.toggle('hide', !isMap);
+    $('.steps').classList.toggle('hide', isMap);
+    if (isMap) {
+      $('#title').textContent = 'خريطة معرفتك · Knowledge Map';
+      $('#cap').textContent = 'كل عقدة ضاوية = مفهوم فهمته';
+      say(mapSay(), null); kmap(); t0 = performance.now();
+      return;
+    }
     const les = LESSONS[topic], s = les.steps[step];
     $('#title').textContent = `${les.tab} · ${les.en}`;
-    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === topic));
     $('#cap').textContent = `${step + 1}/${les.steps.length} · ${s.cap}`;
     $('#dots').innerHTML = les.steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
     $('#next').classList.toggle('hide', step === les.steps.length - 1);
@@ -285,11 +443,14 @@
     $('#eqtitle').textContent = eqn ? '📐 المعادلة' : '📐 الفكرة';
     $('#eqs').innerHTML = les.eqs.slice(0, Math.max(1, eqn + 1)).map((e, i) => `<div class="eq ${i < eqn ? 'small' : ''}">${e}</div>`).join('');
     $('#legend').innerHTML = les.legend;
+    $('#eqcard').classList.toggle('hide', !!s.quiz);
     $('#calc').classList.toggle('hide', !s.calc);
     if (s.calc) calc();
     $('#clue').classList.toggle('hide', !s.clue);
     $('#clue').innerHTML = `${les.clue}<br><span style="color:var(--muted)">الجاني بهالبصمة: ${les.who}</span>`;
-    ['#eqcard', '#calc', '#clue'].forEach((q) => { const el = $(q); el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); });
+    $('#quiz').classList.toggle('hide', !s.quiz);
+    if (s.quiz) quiz();
+    ['#eqcard', '#calc', '#clue', '#quiz'].forEach((q) => { const el = $(q); el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); });
     t0 = performance.now();
   }
 
@@ -346,6 +507,10 @@
         ctx.fillStyle = C.gold; ctx.font = '700 13px JetBrains Mono'; ctx.textAlign = 'center'; ctx.fillText('4πd²', tx, ty - r - 8);
       }
       router(tx, ty); laptop(rx, ty + 40);
+      const ring = 80 + 60 * (0.5 + 0.5 * Math.sin(t));
+      Object.assign(A, { Pt: [tx, ty, 32], Gt: [tx, ty - 26, 18], Pr: [rx, ty + 28, 32], Gr: [rx, ty + 14, 18],
+        d: [(tx + rx) / 2, ty + 78, 30], S: step >= 1 ? [tx, ty - ring, 24] : [tx + 80, ty, 24], lam: [tx + 150, ty, 26], f: [tx + 150, ty, 26],
+        FSPL: step >= 2 ? [W * 0.74, H * 0.18, 44] : [W * 0.26, H * 0.1, 30] });
       // the distance arrow
       ctx.strokeStyle = C.soft; ctx.beginPath(); ctx.moveTo(tx, ty + 70); ctx.lineTo(rx, ty + 70); ctx.stroke();
       ctx.fillStyle = C.soft; ctx.font = '700 12px JetBrains Mono'; ctx.textAlign = 'center'; ctx.fillText(`d = ${Math.round(dist)} m`, (tx + rx) / 2, ty + 88);
@@ -364,6 +529,8 @@
       // background noise: little grey specks
       for (let i = 0; i < 60; i += 1) { const x = (Math.sin(i * 91.7 + t * 3) * 0.5 + 0.5) * W, y = (Math.cos(i * 47.3 + t * 2.3) * 0.5 + 0.5) * H; ctx.fillStyle = 'rgba(180,190,210,.18)'; ctx.fillRect(x, y, 2, 2); }
       router(tx, ty, C.teal, 'S'); laptop(rx, ry + 30, C.gold, 'Rx');
+      Object.assign(A, { S: [tx, ty, 32], N: [W * 0.5, H * 0.66, 40], I: [jx, jy, 34], SNR: [W * 0.81, H * 0.82, 40], SINR: [W * 0.81, H * 0.82, 40],
+        C: [W * 0.81, H * 0.82, 40], B: [(tx + rx) / 2, ty, 36] });
       const strength = step >= 3 ? (state.I + 110) / 70 : (step >= 1 ? 0.6 : 0);
       if (step >= 1) { // the jammer on the same channel
         for (let k = 0; k < 6; k += 1) {
@@ -394,6 +561,9 @@
         ctx.fillStyle = C.soft; ctx.font = '600 11px IBM Plex Sans Arabic'; ctx.textAlign = 'center'; ctx.fillText(['🌀 مروحة', '🚌 باص', '🚁 مسيّرة'][i], x, y - 10);
       });
       router(tx, ty); laptop(rx, ry + 30);
+      Object.assign(A, { r: step >= 1 ? [W * 0.2, H * 0.78, 40] : [rx, ry + 20, 32], a: step >= 1 ? [W * 0.2, H * 0.78, 40] : [W * 0.45, H * 0.12, 30],
+        phi: step >= 1 ? [W * 0.2, H * 0.78, 40] : [W * 0.45, H * 0.12, 30], fD: [refl[0][0], refl[0][1], 30], v: [refl[1][0], refl[1][1], 30],
+        f: [(tx + rx) / 2, ty, 26], c: [(tx + rx) / 2, ty, 26], Tc: step >= 2 ? [W * 0.68, H * 0.77, 44] : [rx, ry + 20, 32] });
       if (step >= 1) { // the phasors adding up at the receiver
         const cx = W * 0.2, cy = H * 0.78, R = 30;
         let x = cx, y = cy;
@@ -419,14 +589,80 @@
         ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.strokeRect(x - 16, ty - h / 2 + (1 - slide) * 140, 32, h);
       }
       router(tx, ty); laptop(rx, ry + 30);
+      Object.assign(A, { Ltot: [rx, ry + 20, 32], Lpath: [(tx + rx) / 2, ty - 70, 26], Lobs: [tx + (rx - tx) * 0.4, ty, 46], PL: [rx, ry + 20, 32],
+        n: [W * 0.5, H * 0.8, 40], d: [(tx + rx) / 2, ty - 70, 26], d0: [tx, ty, 30], X: [tx + (rx - tx) * 0.4, ty, 46], sigma: [tx + (rx - tx) * 0.4, ty, 46] });
       ctx.fillStyle = C.soft; ctx.font = '600 12px IBM Plex Sans Arabic'; ctx.textAlign = 'center'; ctx.fillText(`عوائق: ${n} · فقد إضافي ≈ ${n * 6} dB`, W / 2, H * 0.12);
       if (step >= 1) graph(W * 0.08, H * 0.7, W * 0.84, H * 0.2, (p) => 0.85 - p * 0.55 * (0.4 + blocked) + 0.03 * wob(p * 6 + t * 0.2, 1), C.gold, 'RSSI مع الوقت: ميل سالب ثابت');
     },
   };
 
+  /* the knowledge tree: the signal at the root, the four phenomena, three concepts under each */
+  let NODES = [];
+  DRAW.map = (t) => {
+    NODES = [];
+    const root = { x: W / 2, y: H * 0.1, r: 24, label: 'الإشارة اللاسلكية', lit: litCount() === allConcepts().length && litCount() > 0 };
+    const edge = (a, b, on) => {
+      ctx.save(); ctx.lineWidth = on ? 2.5 : 1.5; ctx.strokeStyle = on ? 'rgba(242,196,109,.8)' : 'rgba(255,255,255,.12)';
+      if (on) glow(C.gold, 10);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.bezierCurveTo(a.x, (a.y + b.y) / 2, b.x, (a.y + b.y) / 2, b.x, b.y); ctx.stroke(); ctx.restore();
+      if (on) { // a spark running along a lit branch
+        const p = (t * 0.45 + (a.x + b.x) * 0.001) % 1, q = 1 - p;
+        const my = (a.y + b.y) / 2;
+        const x = q ** 3 * a.x + 3 * q * q * p * a.x + 3 * q * p * p * b.x + p ** 3 * b.x;
+        const y = q ** 3 * a.y + 3 * q * q * p * my + 3 * q * p * p * my + p ** 3 * b.y;
+        ctx.save(); glow('#fff', 12); ctx.fillStyle = '#fff8e0'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+    };
+    const node = (n, col) => {
+      const pulse = n.lit ? 1 + 0.06 * Math.sin(t * 3 + n.x) : 1;
+      ctx.save();
+      if (n.lit) glow(col, 22);
+      ctx.fillStyle = n.lit ? col : '#111a2c'; ctx.strokeStyle = n.lit ? col : 'rgba(255,255,255,.22)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); noGlow();
+      ctx.direction = 'rtl'; ctx.textAlign = 'center';
+      ctx.fillStyle = n.lit ? C.text : C.muted; ctx.font = `${n.big ? 700 : 600} ${n.big ? 13 : 11.5}px IBM Plex Sans Arabic`;
+      ctx.fillText(n.label, n.x, n.y + n.r + 16);
+      if (n.icon) { ctx.font = `${n.r}px serif`; ctx.fillText(n.icon, n.x, n.y + n.r * 0.36); }
+      ctx.restore();
+    };
+    const icons = { path_loss: '📏', interference: '📡', fast_fading: '〰️', slow_fading: '🧱' };
+    const ph = ORDER.map((k, i) => {
+      const cs = CONCEPTS[k] || [];
+      return { k, x: W * (0.875 - i * 0.25), y: H * 0.34, r: 22, big: true, label: LESSONS[k].tab, icon: icons[k],
+        lit: cs.length > 0 && cs.every((c) => K.learned[c.key]), kids: cs };
+    });
+    ph.forEach((p) => {
+      edge(root, p, p.kids.some((c) => K.learned[c.key]));
+      p.kids.forEach((c, j) => {
+        const n = { x: p.x + (1 - j) * W * 0.07, y: H * (0.62 + j * 0.12), r: 13, label: c.name, lit: !!K.learned[c.key], topic: p.k, step: c.step };
+        edge(p, n, n.lit); node(n, C.teal); NODES.push(n);
+      });
+    });
+    ph.forEach((p) => { node(p, C.gold); NODES.push({ ...p, topic: p.k, step: 0 }); });
+    node(root, '#fff3c4');
+  };
+  cv.addEventListener('click', (e) => {
+    if (topic !== 'map') return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const hit = NODES.find((n) => (n.x - x) ** 2 + (n.y - y) ** 2 <= (n.r + 10) ** 2);
+    if (hit && hit.topic) { SFX.node(!!hit.lit); go(hit.topic, hit.step); }
+  });
+  cv.addEventListener('mousemove', (e) => {
+    if (topic !== 'map') { cv.style.cursor = ''; return; }
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    cv.style.cursor = NODES.some((n) => (n.x - x) ** 2 + (n.y - y) ** 2 <= (n.r + 10) ** 2) ? 'pointer' : '';
+  });
+
   function frame(now) {
     ctx.clearRect(0, 0, W, H);
-    DRAW[topic](Math.max(0, (now - t0) / 1000)); // rAF time can trail the step change by a frame
+    A = {};
+    const t = Math.max(0, (now - t0) / 1000); // rAF time can trail the step change by a frame
+    DRAW[topic](t);
+    if (hl && A[hl]) { // the part of the picture the hovered symbol stands for
+      const [x, y, r] = A[hl], k = 0.5 + 0.5 * Math.sin(t * 5);
+      ctx.save(); glow(C.gold, 18); ctx.strokeStyle = `rgba(242,196,109,${0.55 + 0.45 * k})`; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(x, y, r + 6 * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
     requestAnimationFrame(frame);
   }
   render();

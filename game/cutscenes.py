@@ -145,7 +145,7 @@ FILMS: dict[int, dict] = {
         {"t": "scene", "cut": "dip", "from": "high_a", "to": "est_b"},
         _talk("abu_salim", 6, 3, place="مكتبة الجامعة", time="5:40 م", cut="glitch"),
         {"t": "incident"},
-        {"t": "brief", "cut": "glitch", "from": "cut_talk", "to": "talk_b", "stamp": "👻 مين الشبح؟"},
+        {"t": "brief", "cut": "glitch", "from": "cut_talk", "to": "talk_b", "stamp": "🕯️ مين ساكن بالمكتبة؟"},
     ]},
     # 7 · a live match: whip-pans like a sports broadcast, a low "hero" shot
     7: {"look": "sports", "beats": [

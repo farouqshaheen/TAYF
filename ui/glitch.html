@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#f2c46d; --teal:#3ddbc4; --crimson:#ff5a6a; --text:#e8eef6; --soft:#b9c6d8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:transparent; overflow:hidden; font-family:'IBM Plex Sans Arabic',sans-serif; color:var(--text); }
+  .panel { position:absolute; inset:10px; border-radius:20px; padding:16px 18px; opacity:0; transform:scale(.85);
+    background:linear-gradient(160deg, rgba(40,10,18,.97), rgba(10,6,14,.98)); border:2px solid var(--crimson);
+    box-shadow:0 0 0 4px rgba(255,90,106,.15), 0 24px 70px rgba(0,0,0,.7); transition:opacity .4s, transform .4s cubic-bezier(.2,.9,.3,1.3); }
+  .panel.show { opacity:1; transform:none; }
+  .panel.shake { animation:shake .45s; } @keyframes shake { 20%, 60% { transform:translateX(-8px); } 40%, 80% { transform:translateX(8px); } }
+  .panel.ok { border-color:var(--teal); background:linear-gradient(160deg, rgba(8,40,36,.97), rgba(6,12,14,.98)); }
+  .alarm { display:flex; align-items:center; gap:8px; font:700 13px 'IBM Plex Sans Arabic'; color:var(--crimson); letter-spacing:.06em; }
+  .alarm i { width:10px; height:10px; border-radius:50%; background:var(--crimson); animation:blink .6s steps(2) infinite; } @keyframes blink { 50% { opacity:.2; } }
+  .doc { display:flex; gap:14px; align-items:center; margin-top:8px; }
+  .doc img { width:74px; height:74px; border-radius:50%; object-fit:cover; object-position:50% 18%; border:3px solid var(--crimson); background:#1a0c12; }
+  .doc .say { flex:1; font-size:15.5px; line-height:1.8; }
+  .doc .say b { display:block; font:700 19px 'Reem Kufi',sans-serif; color:#fff; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .opts button { font:700 14.5px 'IBM Plex Sans Arabic'; cursor:pointer; border-radius:12px; padding:11px 8px; color:var(--text);
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18); transition:transform .12s, background .15s; }
+  .opts button:hover { transform:translateY(-2px); background:rgba(255,90,106,.18); }
+  .opts button small { display:block; font-weight:600; font-size:11.5px; color:var(--soft); }
+  .opts button.no { opacity:.35; text-decoration:line-through; pointer-events:none; }
+  .hint { min-height:24px; margin-top:10px; font-size:13.5px; color:var(--gold); text-align:center; }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <div class="alarm"><i></i>SYSTEM BREACH · اختراق للواجهة</div>
+  <div class="doc"><img id="doc" alt="د. محمد رسمي"><div class="say" id="say"><b>🚨 حدا عم يشوّش على اللعبة نفسها!</b>
+    يا محقق، المخرّب الأخير هاجم شاشتك إنت. شوف شو صاير بالشاشة منيح، وقلّي: أي ظاهرة هاي؟</div></div>
+  <div class="opts" id="opts">
+    <button data-k="interference">📡 التداخل<small>Interference</small></button>
+    <button data-k="path_loss">📏 الفقد بالمسار<small>Path Loss</small></button>
+    <button data-k="fast_fading">〰️ التلاشي السريع<small>Fast Fading</small></button>
+    <button data-k="slow_fading">🧱 التلاشي البطيء<small>Slow Fading</small></button>
+  </div>
+  <div class="hint" id="hint"></div>
+</div>
+<script>/*__SFX__*/</script>
+<script>
+/*__GLITCH__*/
+(() => {
+  const G = window.GLITCH;
+  const SFX = window.TAYF_SFX || new Proxy({}, { get: () => () => {} });
+  const $ = (s) => document.querySelector(s);
+  const P = window.parent, D = P.document, root = D.documentElement;
+  const press = (key) => { const b = D.querySelector(`.st-key-${key} button`); if (b) b.click(); };
+  $('#doc').src = G.doctor;
+  const HINTS = {
+    interference: 'شوف: الشاشة مليانة تشويش وبقع، بس الضوء نفسه ما نزل. إشي بيزعّق فوق الإشارة…',
+    path_loss: 'شوف: الشاشة عتّمت مرة وحدة، بقفزة، وضلّت هيك. لا رجفة ولا نزول تدريجي…',
+    fast_fading: 'شوف: الشاشة بترجف وبترمش بسرعة حوالين نفس الإضاءة. في إشي بيتحرك وبيعكس…',
+    slow_fading: 'شوف: الشاشة عم تعتم شوي شوي مع الوقت، مش مرة وحدة. في إشي عم يكبر وبيحجب…',
+  };
+  let level = 1, running = true, t0 = performance.now();
+  const timers = [];
+
+  /* ---- the attack on the page itself ---- */
+  const style = D.createElement('style'); style.id = 'tayf-glitch-style';
+  style.textContent = `@keyframes tayf-tear { 0%,100% { clip-path:inset(0 0 0 0); } 20% { clip-path:inset(12% 0 70% 0); transform:translateX(-6px); }
+    40% { clip-path:inset(55% 0 20% 0); transform:translateX(5px); } }
+    .tayf-tear { animation:tayf-tear .25s steps(3) 1; }`;
+  const snow = D.createElement('canvas'); snow.id = 'tayf-glitch-snow';
+  snow.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:999960;pointer-events:none;opacity:0;mix-blend-mode:screen;transition:opacity .6s';
+  snow.width = 320; snow.height = 180;
+  // darkness is a black veil under the doctor's panel (a CSS filter or transform on the page would drag his
+  // fixed panel along with the page instead of keeping it in the middle of the screen)
+  const dim = D.createElement('div'); dim.id = 'tayf-glitch-dim';
+  dim.style.cssText = 'position:fixed;inset:0;z-index:999959;pointer-events:none;background:#000;opacity:0;transition:opacity .25s';
+  function start() {
+    D.head.appendChild(style); D.body.appendChild(snow); D.body.appendChild(dim);
+    if (G.kind === 'interference') snow.style.opacity = '.32';
+    if (G.kind === 'path_loss') { SFX.locked(); dim.style.opacity = '.58'; }
+    timers.push(setInterval(frame, 60));
+    timers.push(setInterval(scramble, 2600));
+    timers.push(setInterval(() => { if (G.kind === 'interference') SFX.wrong(); }, 3000));
+  }
+  function frame() {
+    if (!running) return;
+    const t = (performance.now() - t0) / 1000, k = level;
+    if (G.kind === 'interference' || k > 2) {   // the snow (always for interference; any attack once it gets worse)
+      const g = snow.getContext('2d'), img = g.createImageData(320, 180);
+      for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+      g.putImageData(img, 0, 0);
+      snow.style.opacity = String(Math.min(.6, (G.kind === 'interference' ? .3 : .12) + (k - 1) * .08));
+    }
+    let b = 1;
+    if (G.kind === 'fast_fading') {
+      const a = 3 * k;
+      D.body.style.position = 'relative';
+      D.body.style.left = `${((Math.random() - .5) * a).toFixed(1)}px`; D.body.style.top = `${((Math.random() - .5) * a).toFixed(1)}px`;
+      b = 0.75 + Math.random() * 0.4;
+    }
+    if (G.kind === 'slow_fading') b = Math.max(0.3, 1 - t * 0.02 * k);
+    if (G.kind === 'path_loss') b = Math.max(0.25, 0.42 - (k - 1) * 0.06);
+    dim.style.transition = G.kind === 'fast_fading' ? 'none' : 'opacity .25s';
+    dim.style.opacity = Math.max(0, 1 - b).toFixed(3);
+  }
+  const GLYPHS = '█▓▒░#@%&$?¿¡ΔΣΩ≈≠∞';
+  function scramble() {   // a few headings turn to garbage for a moment
+    if (!running) return;
+    const els = [...D.querySelectorAll('h1, h2, h3, .hud-case b, .kicker')].filter((e) => e.childElementCount === 0 && e.textContent.trim());
+    els.sort(() => Math.random() - 0.5).slice(0, 2 + level).forEach((e) => {
+      const orig = e.textContent; e.textContent = [...orig].map((c) => (c === ' ' || Math.random() < .4 ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('');
+      e.classList.add('tayf-tear'); setTimeout(() => { e.textContent = orig; e.classList.remove('tayf-tear'); }, 380);
+    });
+  }
+  function stop() {
+    running = false; timers.forEach(clearInterval);
+    D.body.style.left = ''; D.body.style.top = ''; D.body.style.position = ''; snow.remove(); dim.remove(); style.remove();
+  }
+  window.addEventListener('pagehide', stop);
+
+  /* ---- the doctor's panel ---- */
+  const clicks = (on) => { if (window.frameElement) window.frameElement.style.pointerEvents = on ? 'auto' : 'none'; };
+  setTimeout(() => { start(); SFX.locked(); }, 9000);
+  setTimeout(() => { $('#panel').classList.add('show'); clicks(true); SFX.ring(); }, 12000);
+  document.querySelectorAll('#opts button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.k === G.kind) {
+      stop(); SFX.perfect();
+      const panel = $('#panel'); panel.classList.add('ok');
+      $('#say').innerHTML = '<b>✅ برافو! صلّحت الشاشة</b>عرفت البصمة من الأعراض بس، بدون ولا مخطط. هيك المحقق الحقيقي. يلا، كمّل القضية الأخيرة.';
+      $('#opts').style.display = 'none'; $('#hint').textContent = '';
+      setTimeout(() => { clicks(false); press('btn_glitch_fixed'); }, 2600);
+    } else {
+      SFX.wrong(); level = Math.min(4, level + 1); b.classList.add('no');
+      const panel = $('#panel'); panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+      $('#hint').textContent = `❌ لا، التخريب زاد! ${HINTS[G.kind]}`;
+    }
+  }));
+})();
+</script>
+</body>
+</html>

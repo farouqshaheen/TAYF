@@ -87,6 +87,21 @@
   .learn span { color:#f2c46d; }
   .typing::after { content:"▌"; animation:blink .8s steps(1) infinite; color:var(--red); }
   @keyframes blink { 50% { opacity:0; } }
+  /* 5: the doctor's audio report, like a short podcast episode */
+  .pod { display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:#2b2418; color:var(--paper); }
+  .pod img { width:58px; height:58px; border-radius:50%; object-fit:cover; object-position:50% 18%; border:2px solid #f2c46d; flex:0 0 auto; background:#1b160e; }
+  .pod .body { flex:1; min-width:0; }
+  .pod .top { display:flex; align-items:center; gap:8px; }
+  .pod .ep { font:700 11px 'Special Elite',monospace; color:#f2c46d; letter-spacing:.12em; }
+  .pod button { margin-inline-start:auto; font:700 12.5px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; border:0; border-radius:99px; padding:5px 13px;
+    color:#1a1206; background:linear-gradient(135deg,#ffe3a3,#f2c46d 40%,#d9963a); }
+  .pod .wave { display:flex; gap:2px; align-items:center; height:22px; margin:6px 0 4px; }
+  .pod .wave i { width:3px; border-radius:2px; background:#f2c46d; opacity:.35; height:20%; transition:height .12s; }
+  .pod.on .wave i { opacity:.95; animation:eq .9s ease-in-out infinite; }
+  @keyframes eq { 0%, 100% { height:18%; } 50% { height:100%; } }
+  .pod .tx { font-size:13.5px; line-height:1.85; color:#efe4c8; }
+  .pod .tx .w { opacity:.25; transition:opacity .15s; } .pod .tx .w.on { opacity:1; }
+  .pod .note { font-size:11.5px; color:#bfae86; }
   @media (max-width: 900px) { #folder { grid-template-columns:1fr; overflow:auto; } .side { border-radius:14px 14px 0 0; flex-direction:row; flex-wrap:wrap; justify-content:center; }
     .photo { width:150px; height:190px; } #stamp { top:80px; font-size:32px; } }
 </style>
@@ -111,6 +126,10 @@
       <div class="sec" id="s3"><h3><span class="n">3</span>السبب: كيف عملها؟</h3><p id="c-modus"></p><p class="quote" id="c-quote"></p></div>
       <div class="sec" id="s4"><h3><span class="n">4</span>الحكم</h3><div class="verdict"><span class="g">⚖️</span><div><b>مُدان بـ<span id="c-crime"></span></b><span id="c-sent"></span></div></div>
         <button class="learn" id="learn">📘 افهم الظاهرة بالمعادلات: <span id="learn-t"></span> ◀</button></div>
+      <div class="sec" id="s5"><h3><span class="n">5</span>تقرير الدكتور الصوتي 🎙️</h3>
+        <div class="pod" id="pod"><img id="pod-img" alt="د. محمد"><div class="body">
+          <div class="top"><span class="ep" id="pod-ep"></span><button id="pod-play">▶ اسمع التقرير</button></div>
+          <div class="wave" id="pod-wave"></div><div class="tx" id="pod-tx"></div><div class="note" id="pod-note"></div></div></div></div>
     </div>
   </div>
 </div>
@@ -147,6 +166,39 @@
     ${R.rank ? `<div class="rankline">${R.rank.icon} رتبتك: <b>${R.rank.title}</b>${R.rank.next ? ` · ضايلك ${R.rank.next.left}⭐ لـ${R.rank.next.title}` : ''}
       <div class="bar"><i id="rbar"></i></div></div>` : ''}`;
   $('#brand').src = R.brand || '';
+
+  /* ---- part 5: the doctor's audio report ---- */
+  const POD = R.podcast || { text: '' };
+  $('#pod-img').src = POD.doctor || '';
+  $('#pod-ep').textContent = `EPISODE ${String(R.case.id).padStart(2, '0')} · تقرير القضية`;
+  $('#pod-wave').innerHTML = Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 37) % 900}ms"></i>`).join('');
+  const podWords = (POD.text || '').split(/\s+/).filter(Boolean);
+  $('#pod-tx').innerHTML = podWords.map((w) => `<span class="w">${esc(w)}</span>`).join(' ');
+  const podSpans = [...document.querySelectorAll('#pod-tx .w')];
+  const podShow = (n) => podSpans.forEach((s, k) => s.classList.toggle('on', k < n));
+  const podVoice = new Audio();
+  let podTimer = null;
+  function podPlay() {
+    clearInterval(podTimer);
+    if (!POD.audio) { // not recorded yet: the words type out
+      $('#pod-note').textContent = 'التسجيل الصوتي لهالتقرير جاي قريباً، هلّق بتقرأه مكتوب.';
+      let i = 0; $('#pod').classList.add('on');
+      podTimer = setInterval(() => { podShow(++i); if (i >= podSpans.length) { clearInterval(podTimer); $('#pod').classList.remove('on'); } }, 140);
+      return;
+    }
+    if (!podVoice.paused) { podVoice.pause(); return; }
+    podVoice.src = POD.audio; podVoice.currentTime = 0; podShow(0);
+    podVoice.play().then(() => {
+      $('#pod').classList.add('on'); $('#pod-play').textContent = '⏸ وقّف';
+      podTimer = setInterval(() => {
+        const n = POD.w && POD.w.length === podSpans.length ? POD.w.filter((s) => s <= podVoice.currentTime + 0.06).length
+          : Math.floor((podVoice.currentTime / Math.max(podVoice.duration || 1, 0.1)) * podSpans.length) + 1;
+        podShow(n);
+        if (podVoice.ended || podVoice.paused) { clearInterval(podTimer); podShow(podSpans.length); $('#pod').classList.remove('on'); $('#pod-play').textContent = '▶ اسمع التقرير'; }
+      }, 60);
+    }).catch(() => { podShow(podSpans.length); $('#pod-note').textContent = 'اضغط «اسمع التقرير» ليشتغل الصوت.'; });
+  }
+  $('#pod-play').onclick = podPlay;
 
   // the AudioContext "thunk" of the stamp (if sound is allowed)
   function thud() {
@@ -187,6 +239,9 @@
       $('#promo-t').textContent = `${R.promotion.icon} صرت: ${R.promotion.to}`;
       $('#promo').classList.add('in'); setTimeout(thud, 250);
     }
+    await wait(900);
+    show('#s5');
+    if (POD.audio) podPlay(); // the doctor starts his report (the browser may want a click first)
   }
   if (document.fonts?.ready) document.fonts.ready.then(play); else play();
 })();

@@ -189,17 +189,85 @@ function libraryScene(data) {
   return { bg, fg };
 }
 
+/* the match in case 7: who plays, in which kit (their faces come from their portraits) */
+const PLAYERS = [
+  { key: 'rami', name: 'رامي', team: '#2f6fd6', num: 9 },
+  { key: 'walid', name: 'وليد', team: '#2f6fd6', num: 7 },
+  { key: 'firas', name: 'م. فراس', team: '#e8742a', num: 4 },
+  { key: 'abu_salim', name: 'أبو سليم', team: '#e8742a', num: 1, keeper: true },
+];
+
+function player(p) {
+  const shirt = p.keeper ? '#2a9d5c' : p.team;   // the keeper wears green
+  return `<g class="cs-player" id="cs-p-${p.key}">
+    <ellipse cx="0" cy="0" rx="15" ry="4" fill="rgba(0,0,0,.35)"/>
+    <line class="leg a" x1="-4" y1="-30" x2="-6" y2="-1" stroke="#1b1e26" stroke-width="5" stroke-linecap="round"/>
+    <line class="leg b" x1="4" y1="-30" x2="6" y2="-1" stroke="#1b1e26" stroke-width="5" stroke-linecap="round"/>
+    ${rect(-10, -38, 20, 10, '#f4f4f4', 'rx="2"')}
+    <line x1="-11" y1="-58" x2="-17" y2="-40" stroke="${shirt}" stroke-width="6" stroke-linecap="round"/>
+    <line x1="11" y1="-58" x2="17" y2="-40" stroke="${shirt}" stroke-width="6" stroke-linecap="round"/>
+    ${rect(-12, -64, 24, 28, shirt, 'rx="6"')}
+    ${text(0, -44, String(p.num), 12, '#fff', 'font-weight="700"')}
+    <clipPath id="cp-${p.key}"><circle cx="0" cy="-77" r="12"/></clipPath>
+    <circle cx="0" cy="-77" r="13" fill="#7a4e33" stroke="#fff" stroke-width="1.5"/>
+    <image href="/app/static/characters/${p.key}_bust.png" x="-17" y="-92" width="34" height="40" preserveAspectRatio="xMidYMin slice" clip-path="url(#cp-${p.key})"/>
+    ${rect(-30, -112, 60, 16, 'rgba(6,10,18,.75)', 'rx="8"')}${text(0, -100, p.name, 11.5, '#fff', 'font-weight="700"')}
+  </g>`;
+}
+
 function stadiumScene(data) {
-  const bus = (x, id) => `<g class="cs-bus" id="${id}" transform="translate(${x} 0)">${rect(0, 300, 170, 64, '#e8b84a', 'rx="10"')}
-    ${[0, 1, 2, 3, 4].map((i) => rect(10 + i * 31, 312, 24, 20, '#2b3c52', 'rx="3"')).join('')}<circle cx="36" cy="368" r="13" fill="#111"/><circle cx="134" cy="368" r="13" fill="#111"/></g>`;
+  const bus = (x, id) => `<g class="cs-bus" id="${id}" transform="translate(${x} 0)">${rect(0, 302, 170, 60, '#e8b84a', 'rx="10"')}
+    ${[0, 1, 2, 3, 4].map((i) => rect(10 + i * 31, 312, 24, 20, '#2b3c52', 'rx="3"')).join('')}<circle cx="36" cy="364" r="12" fill="#111"/><circle cx="134" cy="364" r="12" fill="#111"/></g>`;
+  const crowd = Array.from({ length: 3 }, (_, r) => Array.from({ length: 58 }, (_, i) => {
+    const x = 12 + i * 17 + (r % 2) * 8, y = 228 + r * 22;
+    return `<circle cx="${x}" cy="${y}" r="6.5" fill="${['#b5523b', '#3d6a8c', '#c9a14a', '#e8eef6', '#2f6fd6'][(i + r) % 5]}" opacity=".8" style="animation-delay:${((i * 7 + r * 3) % 10) / 20}s"/>`;
+  }).join('')).join('');
+  const goal = (x, flip) => `<g transform="translate(${x} 0) scale(${flip ? -1 : 1} 1)">
+    <rect x="0" y="440" width="26" height="62" fill="url(#g-net)" stroke="#f4f4f4" stroke-width="3"/>
+    <line x1="0" y1="440" x2="0" y2="505" stroke="#fff" stroke-width="4"/></g>`;
   const bg = `${rect(0, 0, 1000, 620, 'url(#g-night)')}
-    ${[120, 880].map((x) => `${rect(x - 4, 40, 8, 220, '#3a4454')}${rect(x - 40, 30, 80, 24, '#e6f2ff', 'rx="4"')}<ellipse cx="${x}" cy="60" rx="120" ry="60" fill="url(#g-lamp)"/>`).join('')}
-    ${rect(0, 210, 1000, 90, '#1a2232')}${Array.from({ length: 60 }, (_, i) => `<circle cx="${10 + i * 16.5}" cy="${230 + (i % 3) * 20}" r="5" fill="${['#b5523b', '#3d6a8c', '#c9a14a', '#e8eef6'][i % 4]}" opacity=".7"/>`).join('')}
-    ${bus(-200, 'cs-bus-a')}${bus(1100, 'cs-bus-b')}
-    ${rect(0, 370, 1000, 250, '#1f5a35')}${Array.from({ length: 6 }, (_, i) => rect(i * 180, 370, 90, 250, '#236640', 'opacity=".6"')).join('')}
-    ${screenBox(640, 400, 250, 130, data.screen)}`;
+    <defs><pattern id="g-net" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M7 0H0V7" fill="none" stroke="rgba(255,255,255,.35)"/></pattern></defs>
+    ${[70, 560].map((x) => `${rect(x - 4, 40, 8, 180, '#3a4454')}${rect(x - 40, 30, 80, 24, '#e6f2ff', 'rx="4"')}<ellipse cx="${x}" cy="60" rx="120" ry="60" fill="url(#g-lamp)"/>`).join('')}
+    ${rect(0, 212, 1000, 96, '#1a2232')}<g class="cs-crowd" id="cs-crowd">${crowd}</g>
+    ${rect(0, 298, 1000, 76, '#11161f')}${bus(-200, 'cs-bus-a')}${bus(1100, 'cs-bus-b')}
+    <polygon points="30,378 970,378 1060,620 -60,620" fill="#1f6b3c"/>
+    ${Array.from({ length: 8 }, (_, i) => `<polygon points="${30 + i * 117.5},378 ${88 + i * 117.5},378 ${-60 + (i + 0.5) * 140},620 ${-60 + i * 140},620" fill="#237a45" opacity=".55"/>`).join('')}
+    <polygon points="30,378 970,378 1060,620 -60,620" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <line x1="500" y1="378" x2="500" y2="620" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <ellipse cx="500" cy="478" rx="78" ry="26" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    ${goal(44, false)}${goal(956, true)}
+    <g id="cs-pitch">${PLAYERS.map(player).join('')}
+      <g id="cs-ball"><circle r="7" fill="#fff" stroke="#222" stroke-width="1.2"/><path d="M-3 -2 L0 -4 L3 -2 L2 2 L-2 2 Z" fill="#222"/></g></g>
+    <g id="cs-goaltext" opacity="0">${text(760, 360, '⚽ قووول!', 46, '#ffe08a', 'font-weight="800" stroke="#3a2a00" stroke-width="1.5"')}</g>
+    <g id="cs-savetext" opacity="0">${text(780, 360, '🧤 صدّها أبو سليم!', 34, '#bff7d8', 'font-weight="800" stroke="#0b2a18" stroke-width="1.2"')}</g>
+    ${screenBox(690, 46, 270, 150, data.screen)}
+    <g id="cs-nosignal" opacity="0">
+      ${['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].map((c, i) => rect(690 + i * (270 / 7), 46, 270 / 7 + 0.5, 110, c)).join('')}
+      ${rect(690, 156, 270, 40, '#111')}${text(825, 184, '📵 انقطع البث', 22, '#ff5a6a', 'font-weight="800"')}</g>`;
   const fg = `<g>${rect(60, 380, 14, 200, '#2b2b33')}${rect(30, 340, 120, 60, '#1b1e26', 'rx="8"')}<circle cx="150" cy="370" r="22" fill="#0e1218" stroke="#3ddbc4"/>${text(90, 334, 'الكاميرا الرئيسية', 13, '#c9d4e2')}</g>`;
   return { bg, fg };
+}
+
+/* the play, looped: Rami dribbles, gives it to Walid, gets it back, shoots… past Abu Salim in goal.
+   Each actor has keyframes [second, x, y] over a 10-second loop. */
+const PLAY = {   // on the right half of the pitch, so the doctor (centre stage) never hides the play
+  ball: [[0, 612, 506], [2, 690, 480], [2.8, 745, 541], [4.6, 820, 506], [5.3, 800, 457], [5.6, 806, 454], [6.3, 936, 472], [10, 936, 472]],
+  rami: [[0, 600, 502], [2, 682, 478], [3.5, 760, 446], [5.3, 795, 451], [6.6, 830, 453], [10, 815, 453]],
+  walid: [[0, 660, 565], [2.8, 738, 549], [4.6, 812, 515], [6.6, 850, 523], [10, 835, 528]],
+  firas: [[0, 862, 440], [2.8, 790, 500], [4.6, 815, 522], [6.6, 872, 503], [10, 860, 498]],
+  abu_salim: [[0, 902, 472], [5.6, 906, 462], [6.2, 920, 502], [7.2, 916, 506], [10, 902, 472]],
+};
+const GOAL_AT = 6.3, LOOP = 10;
+// after the goal, the same shot ends in Abu Salim's gloves
+const SAVE_BALL = [...PLAY.ball.filter((k) => k[0] <= 5.6), [6.2, 918, 492], [10, 912, 494]];
+function along(keys, t) {
+  for (let i = 1; i < keys.length; i += 1) {
+    if (t <= keys[i][0]) {
+      const [t0, x0, y0] = keys[i - 1], [t1, x1, y1] = keys[i], k = (t - t0) / Math.max(0.001, t1 - t0);
+      return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, Math.hypot(x1 - x0, y1 - y0) > 1];
+    }
+  }
+  const last = keys[keys.length - 1]; return [last[1], last[2], false];
 }
 
 function examScene(data) {
@@ -550,10 +618,58 @@ export function createCutscenePlayer(stage, hooks) {
     }, 60);
   }
 
-  function showScene(data, which) {
+  function showScene(data, which, offPitch = null) {
+    stopMatch();
     const scene = buildScene(data, which);
     layer.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.bg}</svg>`;
     front.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.fg}</svg>`;
+    if (data.scene === 'stadium' && which !== 'office') startMatch(offPitch);
+  }
+
+  /* the match: players and ball follow PLAY on a loop; a goal lights the crowd and the scoreboard */
+  // one match clock for the whole film: a new shot of the stadium carries on the same match (and its score)
+  let matchTimer = null, matchT0 = null, lastLoop = -1, goals = 1, firstGoalLoop = -1, streamCut = false;
+  const MATCH_SPEED = 1.4;
+  function stopMatch() { clearInterval(matchTimer); matchTimer = null; }
+  function endMatch() { stopMatch(); matchT0 = null; lastLoop = -1; goals = 1; firstGoalLoop = -1; streamCut = false; }
+  function startMatch(offPitch) {
+    if (matchT0 === null) matchT0 = performance.now();
+    const t0 = matchT0;
+    const off = layer.querySelector(`#cs-p-${offPitch}`); if (off) off.style.display = 'none'; // he is talking with the doctor
+    if (streamCut) { layer.querySelector('#cs-nosignal')?.setAttribute('opacity', '1'); layer.querySelector('#cs-screen-alert')?.setAttribute('opacity', '.8'); } // the stream stays down
+    matchTimer = setInterval(() => {
+      const el = (id) => layer.querySelector(id);
+      if (!el('#cs-pitch')) { stopMatch(); return; }
+      const T = ((performance.now() - t0) / 1000) * MATCH_SPEED, loop = Math.floor(T / LOOP), t = T % LOOP;
+      for (const p of PLAYERS) {
+        const g = el(`#cs-p-${p.key}`); if (!g) continue;
+        const [x, y, moving] = along(PLAY[p.key], t);
+        const sc = 0.95 + ((y - 378) / 242) * 0.6;           // nearer the camera, bigger
+        g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+        g.classList.toggle('idle', !moving);
+      }
+      const scored = goals > 1 && loop > firstGoalLoop;          // the goal is in; from now on Abu Salim saves it
+      const [bx, by] = along(scored ? SAVE_BALL : PLAY.ball, t), bsc = 0.95 + ((by - 378) / 242) * 0.6;
+      el('#cs-ball').setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)}) scale(${bsc.toFixed(3)}) rotate(${(T * 540) % 360})`);
+      // sort by depth so the nearer player is drawn in front
+      const pitch = el('#cs-pitch');
+      [...pitch.querySelectorAll('.cs-player')].sort((a, b) => a.transform.baseVal[0].matrix.f - b.transform.baseVal[0].matrix.f)
+        .forEach((g) => pitch.insertBefore(g, el('#cs-ball')));
+      const score = document.querySelector('.lk-score i'); if (score) score.textContent = `${goals} - 0`;
+      if (t >= GOAL_AT && lastLoop !== loop) {
+        lastLoop = loop;
+        if (goals === 1) {             // the one goal of the film
+          goals = 2; firstGoalLoop = loop;
+          el('#cs-goaltext').setAttribute('opacity', '1'); setTimeout(() => el('#cs-goaltext')?.setAttribute('opacity', '0'), 1800);
+          el('#cs-crowd')?.classList.remove('cheer'); void el('#cs-crowd')?.getBBox(); el('#cs-crowd')?.classList.add('cheer');
+          if (score) score.textContent = `${goals} - 0`;
+          sfx.swell();
+        } else {                       // every later shot: the keeper gets a hand to it
+          el('#cs-savetext').setAttribute('opacity', '1'); setTimeout(() => el('#cs-savetext')?.setAttribute('opacity', '0'), 1500);
+          sfx.impact();
+        }
+      }
+    }, 40);
   }
 
   function incidentProps(data, phase) {
@@ -598,6 +714,8 @@ export function createCutscenePlayer(stage, hooks) {
       }, 110);
       await wait(2000, my);
       if (screenAlert) screenAlert.setAttribute('opacity', '.8');
+      const bars = layer.querySelector('#cs-nosignal');
+      if (bars) { clearInterval(jitterTimer); setBars(0, 0); sfx.lost(); bars.setAttribute('opacity', '1'); streamCut = true; }
     } else {                                   // fade: slow, steady decline
       sfx.fadeDown();
       for (let n = 3; n >= 0; n -= 1) {
@@ -611,6 +729,7 @@ export function createCutscenePlayer(stage, hooks) {
 
   function reset() {
     clearInterval(jitterTimer);
+    endMatch();
     staticOn(0);
     grain(false);
     grade('');
@@ -831,7 +950,7 @@ export function createCutscenePlayer(stage, hooks) {
       staticOn(0);
       lookAlarm(false);
       $('#cut-signal').classList.remove('show');
-      showScene(data, b.where || 'scene');
+      showScene(data, b.where || 'scene', b.guest);
       front.hidden = false;
       grade(b.grade || 'talk');
       const g = data.guests[b.guest] || { name: b.guest };

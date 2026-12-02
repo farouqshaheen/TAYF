@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&family=Special+Elite&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#c1121f; --ink:#2b2418; --teal:#3ddbc4; --gold:#f2c46d; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family:'IBM Plex Sans Arabic',sans-serif; user-select:none; background:transparent; }
+  #board { position:absolute; inset:0; border-radius:16px; overflow:hidden; border:10px solid #5b3a1e;
+    box-shadow:inset 0 0 40px rgba(0,0,0,.45), 0 14px 30px rgba(0,0,0,.4);
+    background:#b07a46 radial-gradient(rgba(70,40,15,.35) 1px, transparent 1.5px) 0 0/7px 7px; }
+  #board::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 40%, rgba(255,220,160,.18), transparent 70%); pointer-events:none; }
+  .title { position:absolute; top:8px; right:14px; left:14px; display:flex; justify-content:space-between; align-items:center; z-index:4; }
+  .title b { font:700 18px 'Reem Kufi',sans-serif; color:#fff7e6; text-shadow:0 2px 4px rgba(0,0,0,.5); }
+  .title span { font-size:12.5px; color:#fff1d6; background:rgba(40,20,5,.45); padding:3px 10px; border-radius:99px; }
+  svg#strings { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
+  .row { position:absolute; left:16px; right:16px; display:flex; justify-content:space-around; gap:10px; z-index:2; }
+  .row.top { top:44px; } .row.bottom { bottom:16px; }
+  /* the clue cards */
+  .card { position:relative; width:22%; min-height:112px; padding:16px 10px 8px; background:#fdfaf0; color:var(--ink); border-radius:2px;
+    box-shadow:0 6px 12px rgba(0,0,0,.35); font-size:12.5px; line-height:1.55; text-align:center; cursor:grab; transition:transform .15s;
+    background-image:repeating-linear-gradient(#fdfaf0 0 21px, #d6e4f0 21px 22px); }
+  .card:nth-child(odd) { transform:rotate(-1.6deg); } .card:nth-child(even) { transform:rotate(1.4deg); }
+  .card:hover { transform:translateY(-3px) rotate(0); }
+  .card .t { font:700 13.5px 'Reem Kufi',sans-serif; display:block; }
+  .card .a { display:inline-block; margin-top:4px; font:700 22px 'Caveat','Reem Kufi',cursive; color:var(--red); }
+  .card.locked { background:#e8e1cf; color:#8a7c60; cursor:not-allowed; }
+  .card.locked .a { font:600 12px 'IBM Plex Sans Arabic'; color:#8a7c60; }
+  .card.sel { outline:3px solid var(--red); }
+  .pin { position:absolute; top:-7px; left:50%; width:16px; height:16px; margin-left:-8px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ff8a8a, #b01020 60%, #600); box-shadow:0 3px 4px rgba(0,0,0,.5); z-index:2; }
+  /* the suspects: Polaroids */
+  .pol { position:relative; width:22%; padding:8px 8px 6px; background:#fff; box-shadow:0 8px 16px rgba(0,0,0,.4); text-align:center; cursor:pointer; transition:transform .15s; }
+  .pol:nth-child(odd) { transform:rotate(1.8deg); } .pol:nth-child(even) { transform:rotate(-1.5deg); }
+  .pol.hover { transform:scale(1.04); box-shadow:0 0 0 4px var(--red), 0 8px 16px rgba(0,0,0,.4); }
+  .pol .ph { height:108px; background:#1c2234 center 14%/cover no-repeat; display:grid; place-items:center; font-size:46px; }
+  .pol b { display:block; font:700 15px 'Caveat','Reem Kufi',cursive; color:var(--ink); margin-top:4px; font-size:17px; }
+  .pol .fp { display:flex; justify-content:center; gap:3px; margin-top:3px; }
+  .pol .fp i { font-style:normal; font-size:10.5px; padding:1px 4px; border-radius:4px; background:#efe8d6; color:#5a4a2a; }
+  .pol .fp i.y { background:#2b2418; color:#fff; }
+  .pol .cnt { font-size:11px; color:#7a6a4a; margin-top:2px; }
+  .pol .x { position:absolute; inset:8px 8px auto 8px; height:108px; display:none; place-items:center; font:700 90px 'Caveat',cursive; color:var(--red);
+    text-shadow:0 2px 4px rgba(0,0,0,.4); }
+  .pol.out .x { display:grid; } .pol.out .ph { filter:grayscale(1) brightness(.6); }
+  .pol.win { box-shadow:0 0 0 5px var(--gold), 0 0 40px rgba(242,196,109,.8); animation:win 1s ease-in-out infinite; }
+  @keyframes win { 50% { box-shadow:0 0 0 5px var(--gold), 0 0 70px rgba(242,196,109,1); } }
+  .snap { position:absolute; z-index:5; font:700 14px 'IBM Plex Sans Arabic'; color:#fff; background:var(--red); padding:3px 10px; border-radius:8px;
+    pointer-events:none; animation:snap 1.3s ease forwards; white-space:nowrap; }
+  @keyframes snap { 0% { opacity:0; transform:translate(-50%, 0) scale(.7); } 20% { opacity:1; transform:translate(-50%, -10px) scale(1); } 100% { opacity:0; transform:translate(-50%, -34px); } }
+  /* the verdict strip */
+  #verdict { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; display:none; text-align:center; padding:12px 18px; border-radius:14px;
+    background:rgba(20,12,4,.88); color:#fff; box-shadow:0 14px 40px rgba(0,0,0,.6); border:2px solid var(--gold); width:min(460px, 86%); }
+  #verdict.show { display:block; animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both; } @keyframes pop { from { opacity:0; transform:translate(-50%,-50%) scale(.8); } }
+  #verdict b { display:block; font:700 18px 'Reem Kufi',sans-serif; color:var(--gold); }
+  #verdict button { margin-top:8px; font:700 15px 'IBM Plex Sans Arabic'; cursor:pointer; border:0; border-radius:10px; padding:9px 18px; color:#fff; background:var(--red); }
+  #hint { position:absolute; left:16px; right:16px; top:178px; z-index:2; text-align:center; font-size:13px; color:#fff6e0; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  #reset { position:absolute; left:12px; top:8px; z-index:4; font:600 11.5px 'IBM Plex Sans Arabic'; cursor:pointer; border:0; border-radius:99px; padding:3px 10px;
+    background:rgba(40,20,5,.5); color:#fff1d6; }
+</style>
+</head>
+<body>
+<div id="board">
+  <div class="title"><b>🧵 لوح الخيوط الحمرا</b><span id="status"></span></div>
+  <button id="reset">↺ فكّ الخيوط</button>
+  <div class="row top" id="signs"></div>
+  <div id="hint"></div>
+  <div class="row bottom" id="sus"></div>
+  <svg id="strings"></svg>
+  <div id="verdict"></div>
+</div>
+<script>/*__SFX__*/</script>
+<script>
+/*__BOARD__*/
+(() => {
+  const B = window.BOARD;
+  const SFX = window.TAYF_SFX || new Proxy({}, { get: () => () => {} });
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const press = (key) => { const b = window.parent.document.querySelector(`.st-key-${key} button`); if (b && !b.disabled) b.click(); };
+  const STORE = `tayf.board.${B.run}`;
+  const SIGN_SHORT = { rssi: 'RSSI', noise: 'ضوضاء', fluct: 'رجفة', slope: 'ميل' };
+  let S = { strings: [], out: [] };   // strings: [{sign, sus}] that fit · out: suspects struck out
+  try { S = Object.assign(S, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* none */ }
+  B.suspects.forEach((p) => { if (p.cleared && !S.out.includes(p.key)) S.out.push(p.key); }); // a wrong accusation already cleared him
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* none */ } };
+  const live = B.status === 'investigating';
+
+  $('#signs').innerHTML = B.signs.map((g) => `<div class="card ${g.open ? '' : 'locked'}" data-sign="${g.key}"><span class="pin"></span>
+    <span class="t">${g.icon} ${esc(g.title)}</span>${esc(g.q)}<br>
+    <span class="a">${g.open ? (g.answer ? 'نعم!' : 'لا') : '🔒 افتح الدليل لتعرف'}</span></div>`).join('');
+  $('#sus').innerHTML = B.suspects.map((p) => `<div class="pol" data-sus="${p.key}"><span class="pin"></span>
+    <div class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : esc(p.avatar)}</div><div class="x">✗</div>
+    <b>${esc(p.name)}</b><div class="fp" title="بصمته">${B.signs.map((g) => `<i class="${p.print[g.key] ? 'y' : ''}">${SIGN_SHORT[g.key]} ${p.print[g.key] ? '✔' : '✗'}</i>`).join('')}</div>
+    <div class="cnt" id="cnt-${p.key}"></div></div>`).join('');
+
+  /* ---- geometry: where a card's pin and a Polaroid's pin sit ---- */
+  const svg = $('#strings');
+  const pinAt = (el) => { const b = el.getBoundingClientRect(), r = $('#board').getBoundingClientRect(); return { x: b.left + b.width / 2 - r.left, y: b.top - r.top + 2 }; };
+  const sag = (a, b) => `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${Math.max(a.y, b.y) + 40} ${b.x} ${b.y}`;
+  let drag = null;
+  function draw() {
+    let html = '';
+    S.strings.forEach((s) => {
+      const a = document.querySelector(`[data-sign="${s.sign}"] .pin`), b = document.querySelector(`[data-sus="${s.sus}"] .pin`);
+      if (!a || !b) return;
+      html += `<path d="${sag(pinAt(a), pinAt(b))}" stroke="#c1121f" stroke-width="2.6" fill="none" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))"/>`;
+    });
+    if (drag) html += `<path d="${sag(drag.from, drag.to)}" stroke="#e5383b" stroke-width="2.6" fill="none" stroke-dasharray="6 4"/>`;
+    svg.innerHTML = html;
+  }
+
+  /* ---- the logic: does this clue fit this suspect? ---- */
+  const sign = (k) => B.signs.find((g) => g.key === k), sus = (k) => B.suspects.find((p) => p.key === k);
+  function connect(signKey, susKey, at) {
+    const g = sign(signKey), p = sus(susKey);
+    if (!g || !g.open || !p || !live) return;
+    if (S.out.includes(susKey)) { toast('هاد مستبعَد أصلاً', at); SFX.locked(); return; }
+    if (S.strings.some((s) => s.sign === signKey && s.sus === susKey)) return;
+    if (p.print[signKey] === g.answer) {
+      S.strings.push({ sign: signKey, sus: susKey }); SFX.select(B.suspects.indexOf(p) + 2); toast('📌 بتركب عليه', at, '#2b7a4b');
+    } else {
+      S.out.push(susKey); S.strings = S.strings.filter((s) => s.sus !== susKey); SFX.wrong();
+      toast(`✂️ ما بتركب! ${p.name} مستبعَد`, at);
+    }
+    save(); refresh();
+  }
+  function toast(text, at, color) {
+    const t = document.createElement('div'); t.className = 'snap'; t.textContent = text; if (color) t.style.background = color;
+    t.style.left = `${at.x}px`; t.style.top = `${at.y}px`; $('#board').appendChild(t); setTimeout(() => t.remove(), 1400);
+  }
+  function refresh() {
+    const opened = B.signs.filter((g) => g.open).map((g) => g.key);
+    let winner = null;
+    B.suspects.forEach((p) => {
+      const el = document.querySelector(`[data-sus="${p.key}"]`), n = S.strings.filter((s) => s.sus === p.key).length, out = S.out.includes(p.key);
+      el.classList.toggle('out', out);
+      $(`#cnt-${p.key}`).textContent = out ? 'مستبعَد' : `${n}/${opened.length} خيوط`;
+      if (!out && opened.length >= 2 && n === opened.length) winner = winner === null ? p : 'many';
+    });
+    const othersOut = winner && winner !== 'many' && B.suspects.every((p) => p.key === winner.key || S.out.includes(p.key));
+    document.querySelectorAll('.pol').forEach((el) => el.classList.toggle('win', !!othersOut && el.dataset.sus === winner.key));
+    const left = B.suspects.filter((p) => !S.out.includes(p.key)).length;
+    $('#status').textContent = `${S.strings.length} خيط · ${4 - left} مستبعَدين`;
+    const v = $('#verdict');
+    if (!live) { $('#hint').textContent = B.status === 'solved' ? '✔ القضية انحلّت' : ''; v.classList.remove('show'); draw(); return; }
+    if (othersOut) {
+      v.innerHTML = `<b>🎯 كل الخيوط بتأشّر على ${esc(winner.name)}!</b>الباقيين كلهم مستبعَدين.<br><button id="stamp">🔨 ختّم ملفه</button>`;
+      if (!v.classList.contains('show')) { v.classList.add('show'); SFX.perfect(); }
+      $('#stamp').onclick = () => { SFX.start(); setTimeout(() => press(`btn_accuse_${winner.key}`), 300); };
+      $('#hint').textContent = '';
+    } else {
+      v.classList.remove('show');
+      $('#hint').textContent = opened.length < 2 ? '🔍 افتح دليلين على الأقل من فوق، وبعدين اسحب خيط من الدليل للمشتبه.'
+        : '🧵 اسحب خيط من كل دليل مفتوح للمشتبه اللي بيركب عليه. الدليل اللي ما بيركب بيستبعد المشتبه.';
+    }
+    draw();
+  }
+
+  /* ---- dragging a string (or click a clue, then a suspect) ---- */
+  let picked = null;
+  document.querySelectorAll('.card').forEach((c) => {
+    c.addEventListener('pointerdown', (ev) => {
+      if (!live || c.classList.contains('locked')) { if (c.classList.contains('locked')) SFX.locked(); return; }
+      ev.preventDefault(); SFX.click();
+      const r = $('#board').getBoundingClientRect();
+      drag = { sign: c.dataset.sign, from: pinAt(c.querySelector('.pin')), to: { x: ev.clientX - r.left, y: ev.clientY - r.top }, moved: false };
+      draw();
+    });
+  });
+  const susUnder = (x, y) => { const el = document.elementsFromPoint(x, y).find((e) => e.closest && e.closest('.pol')); return el ? el.closest('.pol') : null; };
+  window.addEventListener('pointermove', (ev) => {
+    if (!drag) return;
+    const r = $('#board').getBoundingClientRect(); drag.to = { x: ev.clientX - r.left, y: ev.clientY - r.top }; drag.moved = true;
+    document.querySelectorAll('.pol').forEach((p) => p.classList.remove('hover'));
+    const under = susUnder(ev.clientX, ev.clientY); if (under) under.classList.add('hover');
+    draw();
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    document.querySelectorAll('.pol').forEach((p) => p.classList.remove('hover'));
+    const under = susUnder(ev.clientX, ev.clientY);
+    if (under) connect(d.sign, under.dataset.sus, d.to);
+    else if (!d.moved) { picked = d.sign; document.querySelectorAll('.card').forEach((c) => c.classList.toggle('sel', c.dataset.sign === picked)); }
+    draw();
+  });
+  document.querySelectorAll('.pol').forEach((p) => p.addEventListener('click', () => {
+    if (!picked) return;
+    const r = $('#board').getBoundingClientRect(), b = p.getBoundingClientRect();
+    connect(picked, p.dataset.sus, { x: b.left + b.width / 2 - r.left, y: b.top - r.top });
+    picked = null; document.querySelectorAll('.card').forEach((c) => c.classList.remove('sel'));
+  }));
+  $('#reset').onclick = () => { S = { strings: [], out: B.suspects.filter((p) => p.cleared).map((p) => p.key) }; save(); SFX.prev(); refresh(); };
+  new ResizeObserver(draw).observe($('#board'));
+  refresh();
+  // test hook: connect(signKey, suspectKey) without dragging
+  window.__board = { connect: (g, s) => connect(g, s, { x: 100, y: 100 }), state: () => S };
+})();
+</script>
+</body>
+</html>

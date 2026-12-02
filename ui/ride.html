@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#f2c46d; --teal:#3ddbc4; --crimson:#ff5a6a; --text:#e8eef6; --soft:#b9c6d8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#03060c; font-family:'IBM Plex Sans Arabic',sans-serif; color:var(--text); }
+  canvas { display:block; width:100vw; height:100vh; }
+  .top { position:fixed; top:14px; right:18px; left:180px; display:flex; align-items:center; gap:12px; z-index:3; pointer-events:none; }
+  .top b { font:700 22px 'Reem Kufi',sans-serif; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+  .top small { display:block; color:var(--teal); font-size:12px; letter-spacing:.18em; }
+  .hud { position:fixed; left:18px; bottom:18px; z-index:3; width:250px; padding:12px 14px; border-radius:14px; background:rgba(4,8,16,.7);
+    border:1px solid rgba(61,219,196,.35); backdrop-filter:blur(6px); }
+  .hud .row { display:flex; justify-content:space-between; font-size:12.5px; color:var(--soft); margin-top:4px; }
+  .hud .row b { font:700 14px 'JetBrains Mono',monospace; color:#fff; direction:ltr; }
+  .hud .bar { height:10px; border-radius:5px; background:rgba(255,255,255,.08); margin-top:6px; overflow:hidden; }
+  .hud .bar i { display:block; height:100%; border-radius:5px; background:linear-gradient(90deg,var(--crimson),var(--gold),var(--teal)); transition:width .15s; }
+  .cap { position:fixed; left:50%; bottom:40px; transform:translateX(-50%); z-index:3; max-width:min(760px, 80vw); text-align:center;
+    font:600 20px/1.7 'IBM Plex Sans Arabic',sans-serif; text-shadow:0 2px 10px #000, 0 0 2px #000; opacity:0; transition:opacity .4s; }
+  .cap.show { opacity:1; }
+  .end { position:fixed; inset:0; z-index:4; display:none; place-items:center; background:radial-gradient(ellipse at center, rgba(3,6,12,.4), rgba(3,6,12,.92)); }
+  .end.show { display:grid; animation:fade .6s ease both; } @keyframes fade { from { opacity:0; } }
+  .end .box { text-align:center; max-width:560px; padding:20px; }
+  .end b { display:block; font:700 30px 'Reem Kufi',sans-serif; color:var(--gold); }
+  .end p { font-size:16px; line-height:1.9; color:var(--soft); }
+  .end button { font:700 15px 'IBM Plex Sans Arabic'; cursor:pointer; border:0; border-radius:12px; padding:10px 20px; margin:4px;
+    color:#1a1206; background:linear-gradient(135deg,#ffe3a3,var(--gold) 40%,#d9963a); }
+  .err { position:fixed; inset:0; display:none; place-items:center; text-align:center; z-index:5; color:var(--soft); padding:30px; }
+  .err.show { display:grid; }
+  .flash { position:fixed; inset:0; z-index:2; pointer-events:none; background:#fff; opacity:0; transition:opacity .5s; }
+</style>
+</head>
+<body>
+<div class="top"><span style="font-size:34px">🎥</span><div><small>TAYF · SIGNAL POV</small><b id="title"></b></div></div>
+<div class="hud"><div class="row"><span>إنت (الإشارة)</span><b id="v1"></b></div><div class="bar"><i id="bar"></i></div>
+  <div class="row"><span id="l2"></span><b id="v2"></b></div><div class="row"><span id="l3"></span><b id="v3"></b></div></div>
+<div class="cap" id="cap"></div>
+<div class="flash" id="flash"></div>
+<div class="end" id="end"><div class="box"><b id="endT">💻 وصلت للابتوب!</b><p id="endP"></p>
+  <button id="again">🔁 عيد الرحلة</button></div></div>
+<div class="err" id="err"><div>🛰️ الرحلة ثلاثية الأبعاد بتحتاج إنترنت لتحمّل مكتبة Three.js.<br>تأكد من الاتصال وارجع جرّب.</div></div>
+<script>/*__SFX__*/</script>
+<script>/*__RIDE__*/</script>
+<script type="module">
+const R = window.RIDE || { topic: 'path_loss' };
+const SFX = window.TAYF_SFX || new Proxy({}, { get: () => () => {} });
+const $ = (s) => document.querySelector(s);
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+catch (e) { $('#err').classList.add('show'); throw e; }
+
+/* ---- what each ride is about ---- */
+const RIDES = {
+  path_loss: { title: 'رحلة الفقد بالمسار', len: 260, color: 0x3ddbc4,
+    l2: 'المسافة', l3: 'الفقد FSPL',
+    caps: [[0, 'إنت الإشارة! طالع من الراوتر، وطاقتك موزّعة على كرة بتكبر حواليك.'], [5, 'كل ما تبعد، نفس الطاقة بتتوزّع على مساحة أكبر… فبتضعف.'],
+      [11, 'كل ما تضاعف المسافة، بتخسر 6 ديسيبل. حاسس حالك بتخفت؟'], [17, 'أبو سليم بعّد الراوتر… فالطريق صار أطول بكثير.']],
+    end: 'وصلت، بس ضعيف! المسافة لحالها أكلت من طاقتك. هاي بصمة الفقد بالمسار: نزول بقفزة وحدة، والضوضاء ثابتة.' },
+  interference: { title: 'رحلة التداخل', len: 160, color: 0x3ddbc4,
+    l2: 'التداخل', l3: 'SINR',
+    caps: [[0, 'إنت الإشارة، قوية وواضحة، طالعة للابتوب.'], [4, 'بس شوف! في جهاز أحمر بيبث على نفس قناتك…'],
+      [9, 'الضوضاء الحمرا عم تغطّي عليك. إنت لسّا قوي، بس صوتك ضايع بالزحمة.'], [15, 'SINR عم ينهار، مع إنو قوتك ما نقصت. هاد شغل رامي!']],
+    end: 'وصلت بنفس قوتك، بس اللابتوب ما قدر يفرّقك عن الضوضاء. هاي بصمة التداخل: RSSI ثابت والضوضاء طالعة.' },
+  fast_fading: { title: 'رحلة التلاشي السريع', len: 170, color: 0x3ddbc4,
+    l2: 'سرعة المراوح', l3: 'زمن التماسك',
+    caps: [[0, 'إنت الإشارة، طالع من الراوتر.'], [4, 'مراوح بتلف! كل شفرة بتعكسك بزاوية جديدة…'],
+      [9, 'صرت كذا نسخة: كل وحدة بطريق، وبتوصل بطور مختلف.'], [14, 'النسخ مرة بتقوّي بعض ومرة بتلغي بعض… فبترجف بسرعة. هاد وليد!']],
+    end: 'وصلت وإنت برجف! المتوسط تقريباً ثابت، بس التذبذب حواليه كبير. هاي بصمة التلاشي السريع.' },
+  slow_fading: { title: 'رحلة التلاشي البطيء', len: 200, color: 0x3ddbc4,
+    l2: 'العوائق', l3: 'الفقد الإضافي',
+    caps: [[0, 'إنت الإشارة، والطريق للابتوب مفتوح.'], [4, 'شوف قدامك… رف معدني طلع بنص الطريق.'],
+      [9, 'وكمان واحد، وكمان واحد. كل رف بياكل منك كم ديسيبل.'], [15, 'شوي شوي، بتضعف مع كل عائق. فراس عم يبني حيطان!']],
+    end: 'وصلت متعب! خسرت طاقتك خطوة خطوة مع كل عائق. هاي بصمة التلاشي البطيء: ميل سالب ثابت.' },
+};
+const C = RIDES[R.topic] || RIDES.path_loss;
+$('#title').textContent = C.title; $('#l2').textContent = C.l2; $('#l3').textContent = C.l3;
+const DURATION = 22;
+
+/* ---- the world ---- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x03060c); scene.fog = new THREE.Fog(0x03060c, 30, 170);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 600);
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+scene.add(new THREE.AmbientLight(0x406080, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 0.8); key.position.set(10, 30, 10); scene.add(key);
+
+const L = C.len;   // the road runs from z = 0 (router) to z = -L (laptop)
+const grid = new THREE.GridHelper(L * 2 + 80, (L * 2 + 80) / 8, 0x1d4a5a, 0x0d2230); grid.position.set(0, -4, -L / 2); scene.add(grid);
+const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o });
+function device(z, color, label) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 4), new THREE.MeshStandardMaterial({ color: 0x132136, emissive: color, emissiveIntensity: 0.25 }));
+  g.add(body);
+  if (label === 'tx') [-2, 2].forEach((x) => { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4), glowMat(color)); a.position.set(x, 3, 0); g.add(a); });
+  else { const scr = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), glowMat(color, 0.85)); scr.position.set(0, 3, -1.6); scr.rotation.x = -0.2; g.add(scr); }
+  g.position.set(0, -1, z); scene.add(g); return g;
+}
+device(0, 0x3ddbc4, 'tx'); const laptop = device(-L, 0xf2c46d, 'rx');
+const pl = new THREE.PointLight(0xf2c46d, 2, 60); pl.position.set(0, 4, -L + 4); scene.add(pl);
+
+// you: the signal, a glowing orb just in front of the camera, with a trail
+const you = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 24), glowMat(C.color));
+const halo = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 24), glowMat(C.color, 0.2)); you.add(halo);
+scene.add(you);
+const trail = []; for (let i = 0; i < 40; i += 1) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), glowMat(C.color, 0.5)); scene.add(m); trail.push(m); }
+
+// stars of dust, so speed can be felt
+const dustG = new THREE.BufferGeometry(), dustN = 900, dp = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i += 1) { dp[i * 3] = (Math.random() - 0.5) * 120; dp[i * 3 + 1] = Math.random() * 50 - 5; dp[i * 3 + 2] = -Math.random() * (L + 60) + 30; }
+dustG.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+scene.add(new THREE.Points(dustG, new THREE.PointsMaterial({ color: 0x6fa8c8, size: 0.35, transparent: true, opacity: 0.6 })));
+
+/* ---- each phenomenon's set pieces ---- */
+const rings = [], jamParts = [], fans = [], ghosts = [], shelves = [];
+if (R.topic === 'path_loss') {
+  for (let i = 0; i < 8; i += 1) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 8, 64), glowMat(0x3ddbc4, 0.6)); scene.add(r); rings.push({ m: r, off: i / 8 }); }
+}
+let jammer = null;
+if (R.topic === 'interference') {
+  jammer = new THREE.Mesh(new THREE.SphereGeometry(2.5, 24, 24), new THREE.MeshStandardMaterial({ color: 0x400010, emissive: 0xff2040, emissiveIntensity: 1 }));
+  jammer.position.set(14, 3, -L * 0.45); scene.add(jammer);
+  const jl = new THREE.PointLight(0xff3050, 3, 70); jl.position.copy(jammer.position); scene.add(jl);
+  for (let i = 0; i < 260; i += 1) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), glowMat(0xff3a50, 0.7)); m.visible = false; scene.add(m);
+    jamParts.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5), (Math.random() - 0.5) * 2).normalize().multiplyScalar(6 + Math.random() * 10), born: Math.random() * 6 }); }
+}
+if (R.topic === 'fast_fading') {
+  [[-9, 4, 0.3], [10, 6, 0.5], [-7, -1, 0.7]].forEach(([x, y, f]) => {
+    const g = new THREE.Group(); g.position.set(x, y, -L * f);
+    for (let b = 0; b < 3; b += 1) { const blade = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.3), new THREE.MeshStandardMaterial({ color: 0x9ab0c8, metalness: 0.8, roughness: 0.2 }));
+      blade.position.y = 3; const arm = new THREE.Group(); arm.add(blade); arm.rotation.z = (b * Math.PI * 2) / 3; g.add(arm); }
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 12), new THREE.MeshStandardMaterial({ color: 0x405060 })));
+    scene.add(g); fans.push(g);
+  });
+  [0xf2c46d, 0x8b7cf6, 0xff5a6a].forEach((c) => { const g = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), glowMat(c, 0.85)); scene.add(g); ghosts.push(g); });
+}
+if (R.topic === 'slow_fading') {
+  for (let i = 0; i < 5; i += 1) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 1.2), new THREE.MeshStandardMaterial({ color: 0x7a5c3c, transparent: true, opacity: 0.55, metalness: 0.4 }));
+    s.position.set(0, -14, -L * (0.2 + i * 0.15)); scene.add(s); shelves.push(s);
+  }
+}
+
+/* ---- the ride ---- */
+let start = performance.now(), ended = false, capIdx = -1, passed = 0;
+const fmt = (x, d = 1) => x.toFixed(d);
+function strength(p, t) {   // how strong «you» are at progress p (0..1): drives the orb, the HUD and the captions' story
+  if (R.topic === 'path_loss') { const d = 2 + p * 120; return { s: Math.max(0.12, 1 - Math.log10(d / 2) / 2.3), v2: `${fmt(d, 0)} m`, v3: `${fmt(20 * Math.log10(d / 1000) + 20 * Math.log10(2400) + 32.44)} dB` }; }
+  if (R.topic === 'interference') { const I = Math.min(1, Math.max(0, (p - 0.2) / 0.5)); return { s: 0.95, v2: `${fmt(-110 + I * 70, 0)} dBm`, v3: `${fmt(32 - I * 30)} dB`, jam: I }; }
+  if (R.topic === 'fast_fading') { const f = Math.min(1, Math.max(0, (p - 0.2) / 0.4)); const w = 0.6 + 0.35 * Math.sin(t * 13) * f + 0.15 * Math.sin(t * 29) * f;
+    return { s: Math.max(0.15, Math.min(1, w + 0.1 * (1 - f))), v2: `${fmt(f * 25, 0)} m/s`, v3: f > 0.05 ? `${fmt(0.423 / (f * 25 * 2.4e9 / 3e8) * 1000, 1)} ms` : '∞', fan: f }; }
+  const n = shelves.filter((s) => s.position.z > -p * L).length;
+  return { s: Math.max(0.15, 1 - n * 0.16), v2: `${n}`, v3: `−${n * 6} dB`, n };
+}
+function tick(now) {
+  const t = (now - start) / 1000, p = Math.min(1, t / DURATION);
+  const z = -p * L, st = strength(p, t);
+  // the camera rides just behind «you»
+  const shake = R.topic === 'fast_fading' ? (st.fan || 0) * 0.5 : 0;
+  cam.position.set(Math.sin(t * 0.7) * 1.2 + (Math.random() - 0.5) * shake, 3.2 + Math.sin(t * 1.3) * 0.4 + (Math.random() - 0.5) * shake, z + 10);
+  cam.lookAt(0, 1.2, z - 40);
+  you.position.set(Math.sin(t * 0.7) * 1.2, 0.6, z);
+  you.material.opacity = 0.25 + 0.75 * st.s; halo.material.opacity = 0.08 + 0.3 * st.s; halo.scale.setScalar(0.6 + 0.8 * st.s);
+  trail.forEach((m, i) => { const k = i / trail.length; m.position.set(Math.sin((t - k) * 0.7) * 1.2, 0.6, z + k * 5); m.scale.setScalar(1 - k * 0.7); m.material.opacity = 0.45 * (1 - k) * st.s; });
+  $('#v1').textContent = `${fmt(st.s * 100, 0)}%`; $('#bar').style.width = `${st.s * 100}%`; $('#v2').textContent = st.v2; $('#v3').textContent = st.v3;
+
+  // the wavefront: rings sweeping out from the router, wider (the same energy spread thinner) the farther they get
+  rings.forEach((r) => { const q = (t * 0.12 + r.off) % 1; r.m.position.set(0, 1.6, -q * L); r.m.scale.setScalar(2 + q * L * 0.45); r.m.material.opacity = 0.6 * (1 - q) ** 1.5; });
+  if (jammer) {
+    jammer.scale.setScalar(1 + 0.15 * Math.sin(t * 9));
+    jamParts.forEach((j, i) => { const life = ((t * (0.6 + (st.jam || 0)) + j.born) % 3); j.m.visible = i < 40 + (st.jam || 0) * 220;
+      j.m.position.copy(jammer.position).addScaledVector(j.v, life); j.m.material.opacity = 0.7 * (1 - life / 3); });
+  }
+  fans.forEach((f, i) => { f.rotation.z += 0.25 + (st.fan || 0) * 0.5; });
+  ghosts.forEach((g, i) => { const k = (st.fan || 0); const a = t * 3 + i * 2.1; g.visible = k > 0.05;
+    g.position.set(you.position.x + Math.cos(a) * 6 * k, 1.4 + Math.sin(a) * 3 * k, z - 6 - i * 3); });
+  shelves.forEach((s, i) => { const trigger = -L * (0.12 + i * 0.15); const up = z < trigger + 40 ? Math.min(1, (trigger + 40 - z) / 25) : 0;
+    s.position.y = -14 + up * 19;
+    if (s.position.z > z && !s.userData.passed) { s.userData.passed = true; passed += 1; SFX.locked(); flash(0.25); } });
+  // captions on cue
+  const next = C.caps.findLastIndex(([at]) => t >= at);
+  if (next !== capIdx) { capIdx = next; const cap = $('#cap'); cap.classList.remove('show'); setTimeout(() => { cap.textContent = C.caps[next][1]; cap.classList.add('show'); }, 250); SFX.next(); }
+  renderer.render(scene, cam);
+  if (p >= 1 && !ended) { ended = true; finish(); }
+  if (!ended || p < 1.02) requestAnimationFrame(tick);
+}
+function flash(o) { const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = o; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); }
+function finish() {
+  SFX.unlockCase(); flash(0.6);
+  $('#cap').classList.remove('show'); $('#endP').textContent = C.end; $('#end').classList.add('show');
+}
+$('#again').onclick = () => { SFX.start(); location.reload(); };
+SFX.start();
+requestAnimationFrame(tick);
+// test hook: draw the ride at a given second (a hidden browser tab pauses animation frames)
+window.__ride = { at: (sec) => tick(start + sec * 1000), three: THREE.REVISION };
+</script>
+</body>
+</html>

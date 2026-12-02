@@ -12,6 +12,13 @@ from game.cutscenes import cutscene_payload, story_payload
 from game.script import CATCHPHRASE, LEVELS, LINES, SUSPECT_PROFILES, person
 from ui.case_map import render_case_map
 from ui.case_report import render_report
+from ui.certificate import open_certificate, render_certificate
+from ui.saboteur import open_saboteur, render_saboteur
+from ui.newspaper import open_newspaper, render_newspaper
+from ui.phonecall import render_call
+from ui.stringboard import render_stringboard
+from ui.glitch import glitch_due, render_glitch
+from ui.ride import render_ride
 from ui.desk import render_desk
 from ui.lessons import lesson_for_suspect, open_lesson, render_lesson, skip_lessons
 from ui.intro import exit_game
@@ -110,42 +117,9 @@ def _hud(run: engine.LevelRun) -> None:
 
 
 def _board(run: engine.LevelRun, df) -> None:
-    """The matching board: each opened clue answers a yes/no sign; suspects whose method disagrees are struck out."""
-    section("لوحة المطابقة", "MATCH BOARD")
-    b = engine.match_board(run, df)
-    yes_no = lambda v: "نعم" if v else "لا"  # noqa: E731
-    head = '<div class="bq">العَرَض (من الأدلة)</div><div class="ba">شو بيقول الدليل؟</div>' + "".join(
-        f'<div class="bs" style="--accent:{SUSPECT_PROFILES[n]["color"]}"><span>{SUSPECT_PROFILES[n]["avatar"]}</span>'
-        f'{escape(SUSPECT_PROFILES[n]["name"])}</div>' for n in engine.EXPECTED)
-    rows = ""
-    for clue, question in engine.SIGNS.items():
-        title, icon, _ = engine.CLUES[clue]
-        if clue in b["seen"]:
-            ans = f'<div class="ba on {"y" if b["seen"][clue] else "n"}">{yes_no(b["seen"][clue])}</div>'
-        else:
-            ans = f'<div class="ba lock">🔒 افتح «{escape(title)}»</div>'
-        cells = ""
-        for n, expect in engine.EXPECTED.items():
-            if clue in b["seen"]:
-                cls = "ok" if expect[clue] == b["seen"][clue] else "bad"
-                mark = "✔" if cls == "ok" else "✖"
-            else:
-                cls, mark = "", ""
-            cells += f'<div class="bc {cls}"><small>بصمته: {yes_no(expect[clue])}</small><b>{mark}</b></div>'
-        rows += f'<div class="bq">{icon} {escape(question)}</div>{ans}{cells}'
-    foot = '<div class="bq"></div><div class="ba"></div>'
-    for n, r in b["rows"].items():
-        out = r["against"] > 0 or n in run.wrong
-        state = "مستبعَد" if out else ("🎯 هو الوحيد الباقي!" if b["solved_by_board"] and n in b["alive"] else "لسّا مشتبه")
-        foot += f'<div class="bf {"out" if out else ("win" if b["solved_by_board"] and n in b["alive"] else "")}">{state}</div>'
-    if not b["opened"]:
-        note = "افتح أي دليل من الأربعة (الضوضاء، التذبذب، الميل، أو RSSI المجاني) وشوف مين بينشطب."
-    elif b["solved_by_board"]:
-        note = f'الأدلة المفتوحة بتستبعد الكل إلا <b>{escape(SUSPECT_PROFILES[b["alive"][0]]["name"])}</b>. روح على الطاولة وختّم ملفه!'
-    else:
-        note = f'لسّا في {len(b["alive"])} مشتبهين ما تعارضت بصمتهم مع الأدلة: افتح دليل ثاني لتفرّق بينهم.'
-    st.markdown(f'<div class="board"><div class="grid">{head}{rows}{foot}</div><div class="bnote">💡 {note}</div></div>',
-                unsafe_allow_html=True)
+    """The matching board, as a corkboard: red strings from each opened clue to the suspects it fits."""
+    section("لوح الخيوط الحمرا", "STRING BOARD")
+    render_stringboard(run, df)
 
 
 def _lineup(run: engine.LevelRun) -> None:
@@ -319,6 +293,7 @@ def _level_map() -> None:
         target = prog.next_level
     render_case_map(prog, _play, on_mode=_set_mode, on_replay=_replay_story, on_lessons=lambda: open_lesson("path_loss"),
                     on_lessons_skip=skip_lessons, lessons_seen=bool(st.session_state.get("lessons_seen")),
+                    on_certificate=open_certificate, on_saboteur=open_saboteur,
                     travel_from=travel, target=target,
                     auto=bool(auto_to and travel))
 
@@ -423,6 +398,7 @@ def _report_fullscreen(run: engine.LevelRun) -> None:
                 title = next(lv["title"] for lv in LEVELS if lv["id"] == nxt)
                 st.button(f"▶ القضية التالية: {nxt} · {title}", key="report_next", type="primary", on_click=_report_next,
                           width="stretch")
+            st.button("📰 جريدة طيف", key="report_paper", on_click=open_newspaper, args=(run.level["id"],), width="stretch")
             st.button("🗺️ خريطة القضايا", key="report_map", on_click=_report_map, width="stretch")
             st.button("📋 النتيجة والأدلة", key="report_stay", on_click=_report_stay, width="stretch")
         # the file's «understand it» button: the lesson on this culprit's phenomenon
@@ -466,6 +442,8 @@ def _solved(run: engine.LevelRun) -> None:
         st.button(f"▶ القضية التالية: {nxt}", key="next", type="primary", on_click=_report_next, width="stretch")
     else:
         st.button("🗺️ خريطة القضايا", key="map_after_win", on_click=_to_map, type="primary", width="stretch")
+    st.button("📰 جريدة طيف: الصفحة الأولى عن قضيتك", key="paper_after_win", on_click=open_newspaper,
+              args=(run.level["id"],), width="stretch")
 
 
 def _lost(run: engine.LevelRun) -> None:
@@ -588,8 +566,9 @@ def _thanks() -> None:
             <span>🎙️ الأصوات: <b>Gemini TTS</b></span><span>🖥️ الواجهة: <b>Streamlit</b></span></div></div>""",
             unsafe_allow_html=True,
         )
+        st.button("🎓 استلم شهادتك", key="thanks_cert", type="primary", on_click=open_certificate, width="stretch")
         c1, c2 = st.columns(2)
-        c1.button("🗺️ ارجع للخريطة", key="thanks_map", type="primary", on_click=_thanks_map, width="stretch")
+        c1.button("🗺️ ارجع للخريطة", key="thanks_map", on_click=_thanks_map, width="stretch")
         c2.button("⏻ اطلع من اللعبة", key="thanks_exit", on_click=_thanks_exit, width="stretch")
 
 
@@ -608,11 +587,44 @@ def _story_film(kind: str) -> None:
 
 
 # ---------------------------------------------------------------- entry
+def game_mood() -> str:
+    """The music for the screen on show (see ui/music.py): films carry their own sound, so the score stops."""
+    if st.session_state.get("ride"):
+        return "off"  # the 3D ride has its own sounds
+    if st.session_state.get("lesson") or st.session_state.get("certificate"):
+        return "study"
+    if st.session_state.get("saboteur"):
+        return "tense"
+    if st.session_state.get("newspaper"):
+        return "calm"
+    run = _run()
+    if run is None:
+        if not st.session_state.get("story_prologue_seen") or st.session_state.get("finale_pending"):
+            return "off"
+        return "triumph" if st.session_state.get("thanks") else "calm"
+    if run.status == "cutscene":
+        return "off"
+    if run.status == "investigating":
+        return "danger" if run.hearts < engine.START_HEARTS or glitch_due(run) else "tense"
+    if run.status == "solved":
+        fresh = not st.session_state.get(f"report_seen_{run.run_id}")
+        return "triumph" if fresh else "calm"
+    return "sad" if run.status == "lost" else "calm"
+
+
 def render_game() -> None:
+    if st.session_state.get("intro_active"):
+        # the title screen covers everything: draw nothing behind it, or the map (and the doctor's
+        # «يا محقق…» voice) would start playing before the player has even pressed START
+        return
     flash = st.session_state.pop("flash", None)
     if flash:
         st.toast(flash)
     render_lesson()  # a lesson opened from the case file or the map covers everything until closed
+    render_certificate(progress())  # the completion certificate, once the last case is solved
+    render_saboteur()               # «اقلب الأدوار»: the detective plays the saboteur
+    render_newspaper(progress())    # «جريدة طيف»: the front page of a solved case
+    render_ride()                   # «رحلة بعيون الإشارة»: the 3D ride, over its lesson
     run = _run()
     if run is None:
         prog = progress()
@@ -652,6 +664,9 @@ def render_game() -> None:
          "lost": _lost}[run.status](run)
         if run.status == "investigating":
             st.button("🗺️ انسحب لخريطة القضايا", key="back_invest", on_click=_to_map, width="stretch")
+    if run.status == "investigating":
+        render_call(run)  # once per case, after two clues: the doctor phones about one still closed
+        render_glitch(run)  # the last case: the saboteur attacks the game's own screen
 
     if run.status in ("investigating", "solved", "lost"):
         _board(run, df)

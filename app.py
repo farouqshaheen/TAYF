@@ -17,7 +17,8 @@ if BASE_DIR not in sys.path:
 
 from game import engine  # noqa: E402
 from game.script import LEVELS  # noqa: E402
-from ui.game_view import progress, render_game  # noqa: E402
+from ui.game_view import game_mood, progress, render_game  # noqa: E402
+from ui.music import set_mood  # noqa: E402
 from ui.lab_view import render_lab  # noqa: E402
 from ui.brand import ICON_PATH, mark_data_uri  # noqa: E402
 from ui.intro import intro_pending, open_menu, render_intro  # noqa: E402
@@ -69,5 +70,7 @@ def topbar() -> str:
 
 if topbar() == "game":
     render_game()
+    set_mood("off" if st.session_state["intro_active"] else game_mood())
 else:
     render_lab()
+    set_mood("off" if st.session_state["intro_active"] else "study")

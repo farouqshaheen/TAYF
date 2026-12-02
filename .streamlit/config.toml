@@ -1,5 +1,8 @@
 [server]
 enableStaticServing = true
+# check the files by polling: run from WSL on a Windows drive (/mnt/c/...), the default watcher never sees an edit,
+# so the server would keep serving the old code until restarted
+fileWatcherType = "poll"
 
 [client]
 # hide Streamlit's own toolbar (the "Deploy" button publishes to Streamlit Cloud; the game does not need it)

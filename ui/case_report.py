@@ -5,6 +5,7 @@
   2. الأدلة   — every clue the detective opened, its reading and what it means, and the signs that convicted him
   3. السبب    — how he did it (his method and modus) and the doctor's explanation
   4. الحكم    — the sentence, then the «مُدان» stamp, the stars and the points
+  5. تقرير الدكتور الصوتي — the doctor sums the case up aloud (``podcast_<level>``), typed out until recorded
 The buttons under it are ordinary Streamlit buttons (next case / map / replay).
 """
 from __future__ import annotations
@@ -15,11 +16,25 @@ import pathlib
 import streamlit.components.v1 as components
 
 from game import engine
-from game.script import SUSPECT_PROFILES
+from game.script import LINES, SUSPECT_PROFILES
 from ui.jail import jail_data
 from ui.portraits import portrait_url
 
 REPORT_HTML = pathlib.Path(__file__).with_name("case_report.html")
+
+
+AUDIO = pathlib.Path(__file__).resolve().parent.parent / "static" / "doctor_character" / "assets" / "audio"
+
+
+def podcast_data(level_key: str) -> dict:
+    """The doctor's spoken case summary (``podcast_<level>``): text, clip (if recorded) and word times."""
+    key = f"podcast_{level_key}"
+    clip = AUDIO / f"{key}.mp3"
+    timings = AUDIO / "timings.json"
+    w = json.loads(timings.read_text(encoding="utf-8")).get(key, {}).get("w", []) if timings.exists() else []
+    return {"key": key, "text": LINES.get(key, ""), "w": w,
+            "audio": f"/app/static/doctor_character/assets/audio/{key}.mp3?v={int(clip.stat().st_mtime)}" if clip.exists() else "",
+            "doctor": "/app/static/characters/doctor_bust.png"}
 
 
 def report_data(run: engine.LevelRun) -> dict:
@@ -45,6 +60,7 @@ def report_data(run: engine.LevelRun) -> dict:
         "culprit": {"name": p["name"], "role": p["role"], "avatar": p["avatar"], "color": p["color"], "photo": portrait_url(run.culprit, "bust"),
                     "method": p["method"], "english": p["english"], "modus": p["modus"], "tell": p["tell"]},
         "clues": clues, "story": jail["story"], "sentence": jail["sentence"],
+        "podcast": podcast_data(lv["key"]),
         "score": {"points": int(run.points), "stars": int(run.stars), "hint": bool(run.hint_used), "wrong": len(run.wrong),
                   "hearts": int(run.hearts), "maxHearts": engine.START_HEARTS},
     }

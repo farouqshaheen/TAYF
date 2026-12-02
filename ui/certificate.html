@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شهادة إنهاء · طيف TAYF</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Aref+Ruqaa:wght@400;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#c9962f; --gold2:#e9c46a; --ink:#1f1a12; --soft:#5d5340; --teal:#1f8f80; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;
+    background:radial-gradient(1100px 650px at 50% 0%, #1b2440 0%, #070b14 62%, #04070d 100%); color:#e8eef6; overflow:auto; }
+  .bar { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 170px 6px 18px; }
+  .bar label { font-size:13px; color:#b9c6d8; }
+  .bar input { font:600 15px 'IBM Plex Sans Arabic',sans-serif; padding:8px 12px; border-radius:10px; width:240px; color:#fff;
+    background:rgba(255,255,255,.06); border:1px solid rgba(242,196,109,.4); outline:none; }
+  .bar button { font:700 14px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; border:0; border-radius:10px; padding:9px 16px;
+    color:#1a1206; background:linear-gradient(135deg,#ffe3a3,#f2c46d 40%,#d9963a); }
+  .bar .hint { width:100%; text-align:center; font-size:12px; color:#8193ab; }
+  .wrap { display:grid; place-items:center; padding:8px 18px 24px; }
+  /* the certificate: an A4 landscape sheet */
+  .cert { position:relative; width:min(1060px, 96vw); aspect-ratio:297/210; color:var(--ink); overflow:hidden;
+    background:radial-gradient(ellipse at 50% 45%, #fffdf6 0%, #f8efd9 70%, #efe0bd 100%);
+    box-shadow:0 30px 80px rgba(0,0,0,.55); border-radius:6px; animation:rise .8s cubic-bezier(.2,.9,.3,1.1) both; container-type:inline-size; }
+  @keyframes rise { from { opacity:0; transform:translateY(20px) scale(.97); } to { opacity:1; transform:none; } }
+  .frame { position:absolute; inset:2.2cqw; border:.35cqw solid var(--gold); border-radius:.6cqw; }
+  .frame::after { content:''; position:absolute; inset:.8cqw; border:.12cqw solid rgba(201,150,47,.55); border-radius:.4cqw; }
+  .waves { position:absolute; inset:0; opacity:.09; pointer-events:none; }
+  .in { position:absolute; inset:4.5cqw 6cqw; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .brand { display:flex; align-items:center; gap:1.2cqw; }
+  .brand img { width:5.4cqw; height:5.4cqw; }
+  .brand .en { font:900 2.4cqw 'Orbitron',sans-serif; letter-spacing:.5em; color:var(--gold); direction:ltr; }
+  .brand .ar { font:700 1.25cqw 'IBM Plex Sans Arabic'; color:var(--soft); }
+  .title { font:700 4.6cqw 'Aref Ruqaa','Reem Kufi',serif; margin:1.6cqw 0 0; color:var(--ink); }
+  .sub { font:700 1.25cqw 'Orbitron',sans-serif; letter-spacing:.45em; color:var(--teal); direction:ltr; margin-top:.2cqw; }
+  .lead { font-size:1.65cqw; color:var(--soft); margin-top:2cqw; }
+  .name { font:700 4.2cqw 'Reem Kufi',sans-serif; color:#14100a; margin:.6cqw 0 .2cqw; min-width:40%; padding:0 3cqw .4cqw;
+    border-bottom:.18cqw solid var(--gold); }
+  .body { font-size:1.6cqw; line-height:1.9; color:#3d3426; max-width:78%; margin-top:1.2cqw; }
+  .body b { color:var(--ink); }
+  .stats { display:flex; gap:1.6cqw; margin-top:1.6cqw; }
+  .stats div { min-width:12cqw; padding:.8cqw 1.4cqw; border-radius:1cqw; border:.12cqw solid rgba(201,150,47,.55); background:rgba(255,255,255,.5); }
+  .stats b { display:block; font:700 2.3cqw 'Orbitron','IBM Plex Sans Arabic',sans-serif; color:var(--gold); direction:ltr; }
+  .stats span { font-size:1.15cqw; color:var(--soft); }
+  .foot { margin-top:auto; width:100%; display:flex; align-items:flex-end; justify-content:space-between; }
+  .sig { width:24cqw; text-align:center; }
+  .sig .s { font:400 2.4cqw 'Aref Ruqaa',serif; color:#2a3c66; height:3.2cqw; }
+  .sig .l { border-top:.12cqw solid var(--soft); padding-top:.4cqw; font-size:1.15cqw; color:var(--soft); }
+  .seal { position:relative; width:12.5cqw; height:12.5cqw; border-radius:50%; display:grid; place-items:center; text-align:center;
+    background:radial-gradient(circle at 35% 30%, #ffe9a8, #e2ad3c 55%, #a8741c); color:#3a2606;
+    box-shadow:0 .5cqw 1.4cqw rgba(120,80,10,.35), inset 0 0 0 .5cqw rgba(255,255,255,.25); transform:rotate(-8deg); }
+  .seal::before { content:''; position:absolute; inset:.9cqw; border-radius:50%; border:.15cqw dashed rgba(58,38,6,.55); }
+  .seal .i { font-size:3.4cqw; line-height:1; }
+  .seal .t { font:700 1.2cqw 'Reem Kufi',sans-serif; margin-top:.2cqw; padding:0 1.4cqw; }
+  .date { font-size:1.1cqw; color:var(--soft); margin-top:.6cqw; }
+  @page { size: A4 landscape; margin: 0; }
+  @media print {
+    html, body { background:#fff !important; overflow:visible; }
+    .bar { display:none !important; }
+    .wrap { padding:0; }
+    .cert { width:297mm; height:210mm; aspect-ratio:auto; box-shadow:none; border-radius:0; animation:none; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <label for="nm">اسم المحقق:</label><input id="nm" maxlength="40" placeholder="اكتب اسمك هون">
+  <button id="pr">🖨️ احفظها PDF</button>
+  <div class="hint">بنافذة الطباعة اختار «Save as PDF / حفظ كـ PDF»، والاتجاه أفقي.</div>
+</div>
+<div class="wrap">
+  <div class="cert" id="cert">
+    <svg class="waves" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="none" stroke="#c9962f" stroke-width="2">
+        <path d="M0 520 Q 125 440 250 520 T 500 520 T 750 520 T 1000 520"/><path d="M0 560 Q 125 500 250 560 T 500 560 T 750 560 T 1000 560"/>
+        <path d="M0 600 Q 125 560 250 600 T 500 600 T 750 600 T 1000 600"/>
+        <circle cx="500" cy="330" r="160"/><circle cx="500" cy="330" r="230"/><circle cx="500" cy="330" r="300"/>
+      </g>
+    </svg>
+    <div class="frame"></div>
+    <div class="in">
+      <div class="brand"><img src="/app/static/brand/tayf_mark.svg" alt=""><div><div class="en">TAYF</div><div class="ar">طيف · مختبر التحقيق الجنائي في الإشارات اللاسلكية</div></div></div>
+      <div class="title">شهادة إنهاء</div>
+      <div class="sub">CERTIFICATE OF COMPLETION</div>
+      <div class="lead">تشهد لعبة «طيف» بأن المحقق</div>
+      <div class="name" id="name">اسم المحقق</div>
+      <div class="body" id="body"></div>
+      <div class="stats" id="stats"></div>
+      <div class="foot">
+        <div class="sig"><div class="s">د. محمد رسمي</div><div class="l">المشرف على الشبكة · شخصية اللعبة</div></div>
+        <div><div class="seal"><div><div class="i" id="sealI"></div><div class="t" id="sealT"></div></div></div><div class="date" id="date"></div></div>
+        <div class="sig"><div class="s">TAYF</div><div class="l">طيف · فاروق شاهين</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/*__CERT__*/
+(() => {
+  const C = window.CERT || { stars: 0, maxStars: 24, solved: 0, total: 8, rank: '', icon: '🕵️', date: '' };
+  const $ = (s) => document.querySelector(s);
+  let K = { best: {} };
+  try { K = Object.assign(K, JSON.parse(localStorage.getItem('tayf.knowledge.v1') || '{}')); } catch (e) { /* none */ }
+  const kp = Object.values(K.best || {}).reduce((a, b) => a + b * 10, 0);
+  $('#body').innerHTML = `حلّ <b>${C.solved} قضايا من ${C.total}</b> وكشف مين كان مخرّب على شبكة الدكتور، بقراءة الإشارة:
+    <b>الفقد بالمسار، والتداخل، والتلاشي السريع، والتلاشي البطيء</b>، ووصل لرتبة <b>${C.icon} ${C.rank}</b>.`;
+  $('#stats').innerHTML = `<div><b>${C.stars}/${C.maxStars}</b><span>⭐ النجوم</span></div><div><b>${C.solved}/${C.total}</b><span>🗂️ القضايا</span></div>
+    <div><b>${kp}</b><span>🧠 نقاط المعرفة</span></div>`;
+  $('#sealI').textContent = C.icon; $('#sealT').textContent = C.rank; $('#date').textContent = C.date;
+  const nm = $('#nm');
+  const KEY = 'tayf.detective.name';
+  try { nm.value = localStorage.getItem(KEY) || ''; } catch (e) { /* none */ }
+  const show = () => { $('#name').textContent = nm.value.trim() || 'اسم المحقق'; try { localStorage.setItem(KEY, nm.value.trim()); } catch (e) { /* none */ } };
+  nm.oninput = show; show();
+  $('#pr').onclick = () => { if (!nm.value.trim()) { nm.focus(); nm.style.borderColor = '#ff5a6a'; return; } window.print(); };
+})();
+</script>
+</body>
+</html>

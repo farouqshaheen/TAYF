@@ -30,6 +30,9 @@ OUT = AUDIO / "timings.json"
 RATE = 16000
 HOP = 0.01                      # seconds per loudness frame
 MIN_PAUSE = 0.15                # a quieter stretch at least this long is a pause
+LEAD_GAP_DB = 22                # the first word starts at the first sound within this many dB of the peak …
+ATTACK_FRAMES = 8               # … less 80 ms for the word's soft attack
+SUSTAIN_FRAMES = 5              # … and lasts at least 50 ms (a click at the start of a clip is not a word)
 PHRASE_END = re.compile(r"[،,.!?؟…:؛]+[\"”»]*$")
 HARAKAT = re.compile(r"[ً-ْـ]")
 
@@ -67,6 +70,12 @@ def voiced_mask(rms: np.ndarray) -> np.ndarray:
                 i = j
             else:
                 i += 1
+    # a breath or room noise before the first word (about −40 dB against a voice near −12 dB) is not speech:
+    # the speech starts at the first strong sound, less a short attack, or the captions run ahead of the voice
+    loud = (db > peak - LEAD_GAP_DB).astype(float)
+    strong = np.flatnonzero(np.convolve(loud, np.ones(SUSTAIN_FRAMES), "valid") >= SUSTAIN_FRAMES)  # a click is not a word
+    if len(strong):
+        v[: max(0, strong[0] - ATTACK_FRAMES)] = False
     return v
 
 

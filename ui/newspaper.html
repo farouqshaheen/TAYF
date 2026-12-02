@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جريدة طيف</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Playfair+Display:wght@900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1b1712; --paper:#f1e8d4; --red:#b3262f; --muted:#5a5040; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:radial-gradient(ellipse at 50% 0%, #3a3126, #1b1712 70%); font-family:'Amiri',serif; color:var(--ink); }
+  .bar { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; padding:14px 170px 4px 18px; font-family:'IBM Plex Sans Arabic',sans-serif; }
+  .bar label { color:#d8ccb0; font-size:13px; }
+  .bar input { font:600 15px 'IBM Plex Sans Arabic',sans-serif; padding:7px 12px; border-radius:10px; width:220px; color:#fff;
+    background:rgba(255,255,255,.08); border:1px solid rgba(242,196,109,.4); outline:none; }
+  .bar button { font:700 14px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; border:0; border-radius:10px; padding:8px 16px;
+    color:#1a1206; background:linear-gradient(135deg,#ffe3a3,#f2c46d 40%,#d9963a); }
+  .wrap { display:grid; place-items:center; padding:10px 16px 30px; }
+  .sheet { position:relative; width:min(900px, 96vw); padding:22px 30px 26px; background:var(--paper);
+    background-image:radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px); background-size:4px 4px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6); transform:rotate(-.6deg); }
+  .sheet::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 40%, rgba(0,0,0,.04) 50%, transparent 60%); }
+  .mast { display:flex; align-items:flex-end; justify-content:space-between; border-bottom:4px double var(--ink); padding-bottom:6px; }
+  .mast .name { font:700 54px 'Aref Ruqaa',serif; line-height:1; }
+  .mast .en { font:900 18px 'Playfair Display',serif; letter-spacing:.32em; direction:ltr; }
+  .mast .meta { font:600 12px 'IBM Plex Sans Arabic',sans-serif; color:var(--muted); text-align:left; line-height:1.7; }
+  .strip { display:flex; justify-content:space-between; font:600 12px 'IBM Plex Sans Arabic',sans-serif; color:var(--muted);
+    border-bottom:1px solid var(--ink); padding:4px 0; margin-bottom:12px; }
+  .urgent { display:inline-block; background:var(--red); color:#fff; font:700 15px 'Reem Kufi',sans-serif; padding:2px 12px; margin-bottom:4px;
+    animation:flash 1.2s steps(2) 3; }
+  @keyframes flash { 50% { opacity:.3; } }
+  h1 { margin:2px 0 6px; font:700 clamp(32px, 5.4vw, 52px) 'Reem Kufi',sans-serif; line-height:1.15; }
+  .deck { font-size:20px; line-height:1.6; margin:0 0 12px; }
+  .deck b { color:var(--red); }
+  .cols { display:grid; grid-template-columns:1.15fr 1fr; gap:18px; }
+  .photo { position:relative; border:2px solid var(--ink); background:#d9ceb4; aspect-ratio:4/3.4; overflow:hidden; }
+  .photo img, .photo .em { width:100%; height:100%; object-fit:cover; object-position:50% 15%; filter:grayscale(1) contrast(1.15) sepia(.25); display:grid; place-items:center; font-size:80px; }
+  .photo .stamp { position:absolute; top:12px; left:12px; transform:rotate(-12deg); border:3px solid var(--red); color:var(--red);
+    font:700 26px 'Reem Kufi',sans-serif; padding:0 12px; background:rgba(241,232,212,.6); }
+  .cap { font:600 12.5px 'IBM Plex Sans Arabic',sans-serif; color:var(--muted); margin-top:4px; }
+  .body { font-size:17px; line-height:1.85; text-align:justify; columns:2; column-gap:18px; column-rule:1px solid rgba(0,0,0,.2); }
+  .body p { margin:0 0 8px; }
+  .body p:first-child::first-letter { float:right; font:700 46px/0.9 'Reem Kufi',sans-serif; margin:4px 0 0 6px; color:var(--red); }
+  .quote { border-top:2px solid var(--ink); border-bottom:2px solid var(--ink); margin:12px 0; padding:8px 4px; font-size:21px; font-style:italic; text-align:center; }
+  .quote small { display:block; font:600 12.5px 'IBM Plex Sans Arabic',sans-serif; font-style:normal; color:var(--muted); margin-top:2px; }
+  .boxes { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:12px; }
+  .box { border:1.5px solid var(--ink); padding:8px 10px; font-size:14.5px; line-height:1.6; }
+  .box h4 { margin:0 0 4px; font:700 14px 'Reem Kufi',sans-serif; border-bottom:1px solid var(--ink); }
+  .box.ad { background:repeating-linear-gradient(45deg, transparent 0 8px, rgba(0,0,0,.035) 8px 9px); text-align:center; }
+  .box.ad b { display:block; font:700 17px 'Reem Kufi',sans-serif; }
+  .box.ad.closed { position:relative; background:repeating-linear-gradient(45deg, rgba(179,38,47,.06) 0 8px, transparent 8px 16px); }
+  .box.ad .shut { position:absolute; top:-13px; left:-10px; transform:rotate(-14deg); border:2.5px solid var(--red); color:var(--red);
+    font:700 15px 'Reem Kufi',sans-serif; padding:0 8px; background:rgba(241,232,212,.85); }
+  .stars { color:#b5821f; letter-spacing:2px; }
+  .foot { margin-top:10px; border-top:4px double var(--ink); padding-top:4px; font:600 11.5px 'IBM Plex Sans Arabic',sans-serif; color:var(--muted);
+    display:flex; justify-content:space-between; }
+  @page { size: A4 portrait; margin: 8mm; }
+  @media print { html, body { background:#fff !important; } .bar { display:none !important; } .wrap { padding:0; }
+    .sheet { width:100%; transform:none; box-shadow:none; } * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .urgent { animation:none; } }
+  @media (max-width: 700px) { .cols { grid-template-columns:1fr; } .body { columns:1; } .boxes { grid-template-columns:1fr; } .bar { padding:52px 12px 4px; } .mast .name { font-size:40px; } }
+</style>
+</head>
+<body>
+<div class="bar"><label for="nm">اسم المحقق بالجريدة:</label><input id="nm" maxlength="24" placeholder="اكتب اسمك"><button id="pr">🖨️ اطبعها / احفظها PDF</button></div>
+<div class="wrap"><article class="sheet" id="sheet">
+  <header class="mast"><div><div class="name">جريدة طيف</div><div class="en">TAYF TIMES</div></div>
+    <div class="meta" id="meta"></div></header>
+  <div class="strip"><span>📡 أخبار الشبكة اللاسلكية بالجامعة</span><span id="strip2"></span></div>
+  <span class="urgent">عاجل</span>
+  <h1 id="h1"></h1>
+  <p class="deck" id="deck"></p>
+  <div class="cols">
+    <div><div class="photo" id="photo"></div><div class="cap" id="cap"></div>
+      <div class="quote" id="quote"></div></div>
+    <div class="body" id="body"></div>
+  </div>
+  <div class="boxes" id="boxes"></div>
+  <div class="foot"><span>جريدة طيف · تصدر كل ما ينمسك مخرّب</span><span id="foot2"></span></div>
+</article></div>
+<script>/*__SFX__*/</script>
+<script>
+/*__PAPER__*/
+(() => {
+  const P = window.PAPER;
+  const SFX = window.TAYF_SFX || new Proxy({}, { get: () => () => {} });
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KEY = 'tayf.detective.name';
+  const getName = () => { try { return (localStorage.getItem(KEY) || '').trim(); } catch (e) { return ''; } };
+  const nm = $('#nm'); nm.value = getName();
+  function draw() {
+    const who = nm.value.trim() || 'المحقق المجهول';
+    $('#meta').innerHTML = `العدد ${P.issue} · ${esc(P.date)}<br>السعر: 3 ديسيبل`;
+    $('#strip2').textContent = `القضية ${P.issue} من ${P.total}`;
+    $('#h1').textContent = `${P.headline}`;
+    $('#deck').innerHTML = `المحقق <b>${esc(who)}</b> بيكشف <b>${esc(P.culprit.name)}</b> ورا «${esc(P.title)}» بـ${esc(P.place)}`;
+    $('#photo').innerHTML = (P.culprit.photo ? `<img src="${P.culprit.photo}" alt="">` : `<div class="em">${esc(P.culprit.avatar)}</div>`) + '<div class="stamp">مُدان</div>';
+    $('#cap').textContent = `${P.culprit.name}، ${P.culprit.role}، لحظة القبض عليه.`;
+    $('#quote').innerHTML = `«${esc(P.quote)}»<small>د. محمد رسمي، صاحب الشبكة</small>`;
+    $('#body').innerHTML = `<p>${esc(P.story)} (${esc(P.time)})</p>
+      <p>الطلاب حاولوا كل إشي، والشبكة ضلّت تتعب. لحد ما وصل المحقق ${esc(who)}، وفتح الأدلة وحدة وحدة.</p>
+      <p>«البصمة ما بتكذب»، حكى المحقق للجريدة. والبصمة هالمرة كانت واضحة: ${esc(P.culprit.tell)}.</p>
+      <p>وحسب مصادر الجريدة، الطريقة كانت ${esc(P.culprit.method)} (${esc(P.culprit.english)}): ${esc(P.culprit.modus)}</p>
+      <p>الشبكة رجعت تشتغل على ${esc(P.freq)}، والطلاب رجعوا لمحاضراتهم. وهيك صار عدد القضايا المحلولة ${P.solved} من ${P.total}.</p>`;
+    $('#boxes').innerHTML = `<div class="box"><h4>🌦️ طقس الإشارة</h4>صافي ومستقر. SNR حوالي 30 dB، والضوضاء ضعيفة. احتمال مراوح متفرقة بعد الظهر.</div>
+      <div class="box"><h4>🏅 تقييم التحقيق</h4><span class="stars">${'★'.repeat(P.stars)}${'☆'.repeat(3 - P.stars)}</span><br>${P.points} نقطة</div>
+      ${AD[P.restaurant] || AD.open}`;
+    $('#foot2').textContent = `TAYF · ${P.date}`;
+  }
+  // Abu Salim's restaurant: open, shut the day he is caught, then back with a new house rule
+  var AD = {
+    open: `<div class="box ad"><b>🍽️ مطعم أبو سليم</b>منسف بلا راوترات، مضمون 100%<br><small>(الإدارة غير مسؤولة عن الإشارة)</small></div>`,
+    closed: `<div class="box ad closed"><span class="shut">مغلق</span><b>🔒 مطعم أبو سليم مسكّر</b>صاحب المطعم مشغول برجّع الراوترات لأماكنها، وبيحفظ معادلة الفضاء الحر.<br><small>نعتذر من زبائن المنسف 🙏</small></div>`,
+    reopened: `<div class="box ad"><b>🍽️ مطعم أبو سليم رجع فتح!</b>منسف وكنافة… <u>وممنوع حدا يقرّب على الراوتر</u>.<br><small>تعليمات جديدة من الإدارة 📏</small></div>`,
+  };
+  nm.oninput = () => { try { localStorage.setItem(KEY, nm.value.trim()); } catch (e) { /* none */ } draw(); };
+  $('#pr').onclick = () => { SFX.click(); window.print(); };
+  draw();
+  setTimeout(() => SFX.page(), 120);
+})();
+</script>
+</body>
+</html>
