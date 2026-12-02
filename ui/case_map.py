@@ -59,10 +59,17 @@ def cast_data(prog: engine.Progress) -> list[dict]:
     for suspect in SUSPECTS:
         p = SUSPECT_PROFILES[suspect]
         cases = [lv["id"] for lv in LEVELS if lv["culprit"] == suspect]
-        caught = sum(1 for i in cases if i in prog.stars)
+        solved = sum(1 for i in cases if i in prog.stars)
+        # one file per suspect, closed only when EVERY case against him is solved: no "caught, then free again"
+        if solved == len(cases):
+            status, note, photo = "convicted", "مُدان 🔒", portrait_url(suspect, "jail_bust") or portrait_url(suspect, "bust")
+        elif solved:
+            status, note, photo = "open", f"ملفه مفتوح · {solved}/{len(cases)}", portrait_url(suspect, "bust")
+        else:
+            status, note, photo = "suspect", "مشتبه به", portrait_url(suspect, "bust")
         cast.append({"key": suspect, "name": p["name"], "role": p["role"], "color": p["color"], "emoji": p["avatar"],
-                     "photo": portrait_url(suspect, "jail_bust" if caught else "bust") or portrait_url(suspect, "bust"),
-                     "note": f"انمسك {caught}/{len(cases)}" if caught else "طليق", "caught": caught, "method": p["method"]})
+                     "photo": photo, "note": note, "status": status, "method": p["method"],
+                     "cases": f"متهم بـ {len(cases)} قضايا · حلّيت {solved}"})
     return cast
 
 

@@ -280,7 +280,7 @@ function makeSfx() {
   };
   return {
     // low cinematic drone that breathes; can swell (tension) or duck under speech
-    bedStart() {
+    bedStart(chord) {
       try {
         const a = ac();
         if (bed) return;
@@ -295,7 +295,7 @@ function makeSfx() {
         lfo.frequency.value = 0.08;
         lfoGain.gain.value = 180;
         lfo.connect(lfoGain).connect(lp.frequency);
-        const oscs = [55, 82.41, 110.2].map((f, i) => {
+        const oscs = (chord || [55, 82.41, 110.2]).map((f, i) => {
           const o = a.createOscillator();
           o.type = i === 2 ? 'triangle' : 'sawtooth';
           o.frequency.value = f;
@@ -490,6 +490,7 @@ export function createCutscenePlayer(stage, hooks) {
     }
   }
   function reveal(kind, ms = 600) {
+    stage.classList.remove('slide', 'glitch'); // the cut's animation holds its last frame: let the new shot show
     if (kind === 'iris') {
       $('#cut-fade').style.transition = 'none'; $('#cut-fade').style.opacity = '0';
       const fx = $('#cut-fx'); fx.className = 'iris-open'; setTimeout(() => { if (fx.className === 'iris-open') fx.className = ''; }, 900);
@@ -883,6 +884,7 @@ export function createCutscenePlayer(stage, hooks) {
       sfx.bedLevel(0.03, 0.8);
       await wait(600, my);
       flash();
+      $('#cut-stamp').textContent = b.stamp || '📁 ملف القضية مفتوح';   // each film signs off its own way
       $('#cut-stamp').classList.add('show');
       sfx.stamp();
       await wait(1300, my);
@@ -908,7 +910,10 @@ export function createCutscenePlayer(stage, hooks) {
     const beats = data.beats?.length ? data.beats : CLASSIC;
     chapters(beats.map((b) => b.label || LABEL[b.t] || ''));
     try {
-      sfx.bedStart();
+      // each film has its own music bed: a chord per look (noir in a low minor, horror dissonant, sports bright…)
+      const CHORDS = { noir: [49, 58.27, 73.42], horror: [55, 58.27, 77.78], news: [65.41, 98, 130.8], sports: [73.42, 110, 146.8],
+        countdown: [61.74, 92.5, 123.5], cctv: [50, 75, 100], live: [58.27, 87.31, 116.5], call: [69.3, 103.8, 138.6] };
+      sfx.bedStart(CHORDS[data.look] || null);
       if (data.look) look(data.look, data);
       for (const [i, b] of beats.entries()) {
         if (b.look !== undefined) look(b.look, data);

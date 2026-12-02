@@ -26,8 +26,10 @@
   .who .nm b { display:block; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .who .nm small { display:block; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .who .tag { position:absolute; top:5px; left:5px; padding:1px 7px; border-radius:99px; font-size:10px; font-weight:700; background:rgba(0,0,0,.65); color:var(--soft); }
-  .who.caught .tag { background:var(--crimson); color:#fff; }
-  .who.free .tag { background:rgba(61,219,196,.18); color:var(--teal); }
+  .who.convicted .tag { background:var(--crimson); color:#fff; }
+  .who.open .tag { background:rgba(242,196,109,.2); color:var(--gold); }
+  .who.suspect .tag { background:rgba(61,219,196,.18); color:var(--teal); }
+  .who.convicted .pic::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, transparent 0 16px, rgba(20,24,30,.55) 16px 20px); }
   .who.me .pic { background:radial-gradient(circle at 50% 40%, rgba(61,219,196,.35), #0c1424 70%); }
   .sep { width:1px; height:70px; background:rgba(255,255,255,.12); }
   /* brand + rank */
@@ -310,9 +312,9 @@
   (M.cast || []).forEach((p, i) => {
     if (i === 2) dock.insertAdjacentHTML('beforeend', '<div class="sep"></div>');
     const el = document.createElement('div');
-    el.className = `who ${p.key === 'detective' ? 'me' : ''} ${p.caught ? 'caught' : (i >= 2 ? 'free' : '')}`;
+    el.className = `who ${p.key === 'detective' ? 'me' : ''} ${p.status || ''}`;
     el.style.setProperty('--c', p.color || '#f2c46d');
-    el.title = p.method ? `${p.name} · ${p.role} · ${p.method}` : `${p.name} · ${p.role}`;
+    el.title = p.method ? `${p.name} · ${p.role} · ${p.method} · ${p.cases}` : `${p.name} · ${p.role}`;
     el.innerHTML = `<div class="pic" ${p.photo ? `style="background-image:url('${p.photo}')"` : ''}>${p.photo ? '' : p.emoji}</div>
       <span class="tag">${p.note || ''}</span><div class="nm"><b>${p.name}</b><small>${p.role}</small></div>`;
     dock.appendChild(el);

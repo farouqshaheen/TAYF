@@ -423,3 +423,24 @@ body.fill #stage.cutscene { max-width: calc(100vh * 16 / 9); border-radius: 0; b
 #cut-bug { position: absolute; z-index: 6; right: 14px; bottom: 34px; display: flex; align-items: center; gap: 6px; opacity: .55; pointer-events: none;
   font: 800 11px 'Orbitron', 'Segoe UI', sans-serif; letter-spacing: .25em; color: #f2c46d; text-shadow: 0 1px 3px #000; }
 #cut-bug img { width: 26px; height: 26px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+
+/* ---------- each film's own subtitles (by look) ---------- */
+#cut-ui[data-look='noir'] #cut-sub { font-family: 'Courier New', monospace; letter-spacing: .02em; color: #dfe8ff; font-weight: 700; }
+#cut-ui[data-look='cctv'] #cut-sub { font-family: 'Courier New', monospace; color: #b7ffb0; text-transform: uppercase; background: rgba(0, 0, 0, .55);
+  left: 22%; right: 22%; padding: 2px 10px; border-radius: 2px; }
+#cut-ui[data-look='news'] #cut-sub { background: linear-gradient(90deg, #b0141f, #7a0d16); color: #fff; left: 6%; right: 6%; padding: 4px 14px;
+  border-radius: 2px; text-shadow: none; text-align: right; }
+#cut-ui[data-look='horror'] #cut-sub { color: #ffd6da; text-shadow: 0 0 8px rgba(255, 40, 60, .8), 0 2px 4px #000; animation: lk-flick 2.4s infinite; }
+#cut-ui[data-look='sports'] #cut-sub { font-style: italic; font-weight: 900; color: #fff3c4; background: rgba(10, 40, 20, .7); left: 14%; right: 14%;
+  padding: 3px 12px; border-radius: 6px; border-bottom: 3px solid #f2c46d; }
+#cut-ui[data-look='countdown'] #cut-sub { color: #ffe0e0; background: rgba(60, 0, 0, .55); left: 16%; right: 16%; padding: 3px 12px; border-radius: 8px;
+  border: 1px solid rgba(255, 90, 106, .6); }
+#cut-ui[data-look='live'] #cut-sub { background: rgba(0, 0, 0, .6); left: 12%; right: 12%; padding: 3px 12px; border-radius: 6px; border-right: 4px solid #ff3b4e; }
+#cut-ui[data-look='call'] #cut-sub { background: rgba(30, 40, 70, .85); left: 18%; right: 18%; padding: 6px 14px; border-radius: 16px 16px 4px 16px; }
+/* …and its own closing stamp colour */
+#cut-ui[data-look='news'] #cut-stamp { color: #fff; background: #b0141f; border-color: #fff; }
+#cut-ui[data-look='noir'] #cut-stamp { color: #dfe8ff; border-color: #dfe8ff; font-family: 'Courier New', monospace; }
+#cut-ui[data-look='horror'] #cut-stamp { color: #ff5a6a; border-color: #ff5a6a; }
+#cut-ui[data-look='sports'] #cut-stamp { color: #f2c46d; border-color: #f2c46d; font-style: italic; }
+#cut-ui[data-look='countdown'] #cut-stamp { color: #ff5a6a; border-color: #ff5a6a; }
+#cut-ui[data-look='cctv'] #cut-stamp { color: #b7ffb0; border-color: #b7ffb0; font-family: 'Courier New', monospace; }

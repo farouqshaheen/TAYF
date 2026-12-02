@@ -100,7 +100,7 @@ FILMS: dict[int, dict] = {
         {"t": "scene", "cut": "flash"},
         {"t": "incident"},
         _talk("abu_salim", 1, 3, place="قاعة 322أ", time="2:17 م", cut="glitch"),
-        {"t": "brief", "cut": "dip", "from": "half", "to": "talk_b"},
+        {"t": "brief", "cut": "dip", "from": "half", "to": "talk_b", "stamp": "🔴 انقطع البث · افتح الملف"},
     ]},
     # 2 · security-camera footage: slow fades, a high CCTV angle
     2: {"look": "cctv", "beats": [
@@ -109,7 +109,7 @@ FILMS: dict[int, dict] = {
         {"t": "incident", "from": "high_b", "to": "inc_b"},
         {"t": "card", "text": "بعد ربع ساعة… بمكتب الدكتور", "look": None, "cut": "glitch"},
         _talk("walid", 2, 3, where="office", place="مكتب الدكتور", time="9:25 ص", cut="slide"),
-        {"t": "brief", "cut": "dip", "from": "side_a", "to": "talk_b"},
+        {"t": "brief", "cut": "dip", "from": "office_a", "to": "talk_b", "stamp": "📼 نهاية التسجيل · CAM 03"},
     ]},
     # 3 · an online meeting: slides like a video call, a profile shot
     3: {"look": None, "beats": [
@@ -118,7 +118,7 @@ FILMS: dict[int, dict] = {
         {"t": "scene", "look": "call", "signal": True, "cut": "slide"},
         {"t": "incident"},
         _talk("dean", 3, 3, call=True, where="office", cut="slide"),
-        {"t": "brief", "cut": "iris", "from": "talk_a", "to": "face"},
+        {"t": "brief", "cut": "iris", "from": "talk_a", "to": "face", "stamp": "📞 انتهت المكالمة"},
     ]},
     # 4 · film noir: iris cuts, low angles, the incident told after the conversation
     4: {"look": "noir", "beats": [
@@ -128,7 +128,7 @@ FILMS: dict[int, dict] = {
         _talk("rami", 4, 3, place="مختبر الشبكات", time="11:35 م", cut="iris"),
         {"t": "scene", "cut": "iris"},
         {"t": "incident"},
-        {"t": "brief", "keepLook": True, "cut": "iris", "from": "low_a", "to": "talk_b"},
+        {"t": "brief", "keepLook": True, "cut": "iris", "from": "cut_medium", "to": "talk_b", "stamp": "🌙 القضية رقم 4 · مفتوحة"},
     ]},
     # 5 · breaking news: whip-pans and flash-cuts
     5: {"look": "news", "beats": [
@@ -136,7 +136,7 @@ FILMS: dict[int, dict] = {
         {"t": "scene", "cut": "whip"},
         {"t": "incident"},
         _talk("walid", 5, 3, place="المدرج الكبير", time="11:04 ص", cut="whip"),
-        {"t": "brief", "cut": "flash", "from": "cut_wide", "to": "talk_b"},
+        {"t": "brief", "cut": "flash", "from": "cut_wide", "to": "talk_b", "stamp": "📰 نهاية النشرة · التحقيق بلّش"},
     ]},
     # 6 · a horror film: glitches and slow dips, a look from above
     6: {"look": "horror", "beats": [
@@ -145,7 +145,7 @@ FILMS: dict[int, dict] = {
         {"t": "scene", "cut": "dip", "from": "high_a", "to": "est_b"},
         _talk("abu_salim", 6, 3, place="مكتبة الجامعة", time="5:40 م", cut="glitch"),
         {"t": "incident"},
-        {"t": "brief", "cut": "glitch", "from": "high_b", "to": "talk_b"},
+        {"t": "brief", "cut": "glitch", "from": "cut_talk", "to": "talk_b", "stamp": "👻 مين الشبح؟"},
     ]},
     # 7 · a live match: whip-pans like a sports broadcast, a low "hero" shot
     7: {"look": "sports", "beats": [
@@ -155,7 +155,7 @@ FILMS: dict[int, dict] = {
         {"t": "incident"},
         {"t": "talk", "guest": "firas", "lines": ["cs_l7_2", "cs_l7_3", "cs_l7_4"], "place": "ملعب الجامعة", "time": "5:12 م",
          "cut": "slide"},
-        {"t": "brief", "cut": "flash", "from": "low_a", "to": "talk_b"},
+        {"t": "brief", "cut": "flash", "from": "cut_medium", "to": "talk_b", "stamp": "⚽ نهاية الشوط الأول"},
     ]},
     # 8 · the final exam: a cold open (the crash first, the title after), then the clock
     8: {"look": "countdown", "beats": [
@@ -163,7 +163,7 @@ FILMS: dict[int, dict] = {
         {"t": "incident"},
         {"t": "title", "style": "countdown", "presents": "⏱ الامتحان النهائي بلّش", "kicker": "القضية رقم 8 📝"},
         _talk("rami", 8, 3, place="قاعة الامتحانات", time="8:06 ص", cut="glitch"),
-        {"t": "brief", "keepLook": True, "cut": "iris", "from": "side_a", "to": "face"},
+        {"t": "brief", "keepLook": True, "cut": "iris", "from": "talk_a", "to": "face", "stamp": "⏱ الوقت عم يمشي!"},
     ]},
 }
 
