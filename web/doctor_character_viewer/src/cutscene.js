@@ -216,34 +216,37 @@ function player(p) {
 }
 
 function stadiumScene(data) {
-  const bus = (x, id) => `<g class="cs-bus" id="${id}" transform="translate(${x} 0)">${rect(0, 302, 170, 60, '#e8b84a', 'rx="10"')}
-    ${[0, 1, 2, 3, 4].map((i) => rect(10 + i * 31, 312, 24, 20, '#2b3c52', 'rx="3"')).join('')}<circle cx="36" cy="364" r="12" fill="#111"/><circle cx="134" cy="364" r="12" fill="#111"/></g>`;
+  // the pitch fills the lower half of the frame: stands and the bus road are pushed up to make room
+  const bus = (x, id) => `<g class="cs-bus" id="${id}" transform="translate(${x} 0)">${rect(0, 254, 170, 56, '#e8b84a', 'rx="10"')}
+    ${[0, 1, 2, 3, 4].map((i) => rect(10 + i * 31, 262, 24, 18, '#2b3c52', 'rx="3"')).join('')}<circle cx="36" cy="312" r="11" fill="#111"/><circle cx="134" cy="312" r="11" fill="#111"/></g>`;
   const crowd = Array.from({ length: 3 }, (_, r) => Array.from({ length: 58 }, (_, i) => {
-    const x = 12 + i * 17 + (r % 2) * 8, y = 228 + r * 22;
+    const x = 12 + i * 17 + (r % 2) * 8, y = 176 + r * 22;
     return `<circle cx="${x}" cy="${y}" r="6.5" fill="${['#b5523b', '#3d6a8c', '#c9a14a', '#e8eef6', '#2f6fd6'][(i + r) % 5]}" opacity=".8" style="animation-delay:${((i * 7 + r * 3) % 10) / 20}s"/>`;
   }).join('')).join('');
   const goal = (x, flip) => `<g transform="translate(${x} 0) scale(${flip ? -1 : 1} 1)">
-    <rect x="0" y="440" width="26" height="62" fill="url(#g-net)" stroke="#f4f4f4" stroke-width="3"/>
-    <line x1="0" y1="440" x2="0" y2="505" stroke="#fff" stroke-width="4"/></g>`;
+    <rect x="0" y="398" width="32" height="74" fill="url(#g-net)" stroke="#f4f4f4" stroke-width="3"/>
+    <line x1="0" y1="398" x2="0" y2="476" stroke="#fff" stroke-width="5"/></g>`;
   const bg = `${rect(0, 0, 1000, 620, 'url(#g-night)')}
     <defs><pattern id="g-net" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M7 0H0V7" fill="none" stroke="rgba(255,255,255,.35)"/></pattern></defs>
-    ${[70, 560].map((x) => `${rect(x - 4, 40, 8, 180, '#3a4454')}${rect(x - 40, 30, 80, 24, '#e6f2ff', 'rx="4"')}<ellipse cx="${x}" cy="60" rx="120" ry="60" fill="url(#g-lamp)"/>`).join('')}
-    ${rect(0, 212, 1000, 96, '#1a2232')}<g class="cs-crowd" id="cs-crowd">${crowd}</g>
-    ${rect(0, 298, 1000, 76, '#11161f')}${bus(-200, 'cs-bus-a')}${bus(1100, 'cs-bus-b')}
-    <polygon points="30,378 970,378 1060,620 -60,620" fill="#1f6b3c"/>
-    ${Array.from({ length: 8 }, (_, i) => `<polygon points="${30 + i * 117.5},378 ${88 + i * 117.5},378 ${-60 + (i + 0.5) * 140},620 ${-60 + i * 140},620" fill="#237a45" opacity=".55"/>`).join('')}
-    <polygon points="30,378 970,378 1060,620 -60,620" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
-    <line x1="500" y1="378" x2="500" y2="620" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
-    <ellipse cx="500" cy="478" rx="78" ry="26" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
-    ${goal(44, false)}${goal(956, true)}
+    ${[70, 560].map((x) => `${rect(x - 4, 26, 8, 140, '#3a4454')}${rect(x - 40, 16, 80, 22, '#e6f2ff', 'rx="4"')}<ellipse cx="${x}" cy="44" rx="120" ry="56" fill="url(#g-lamp)"/>`).join('')}
+    ${rect(0, 160, 1000, 92, '#1a2232')}<g class="cs-crowd" id="cs-crowd">${crowd}</g>
+    ${rect(0, 250, 1000, 68, '#11161f')}${bus(-200, 'cs-bus-a')}${bus(1100, 'cs-bus-b')}
+    <polygon points="20,318 980,318 1090,620 -90,620" fill="#1f6b3c"/>
+    ${Array.from({ length: 8 }, (_, i) => `<polygon points="${20 + i * 120},318 ${80 + i * 120},318 ${-90 + (i + 0.5) * 147.5},620 ${-90 + i * 147.5},620" fill="#237a45" opacity=".55"/>`).join('')}
+    <polygon points="20,318 980,318 1090,620 -90,620" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <line x1="500" y1="318" x2="500" y2="620" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <ellipse cx="500" cy="452" rx="100" ry="36" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/>
+    <polygon points="980,370 860,370 878,520 1010,520" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.5"/>
+    ${goal(36, false)}${goal(964, true)}
     <g id="cs-pitch">${PLAYERS.map(player).join('')}
       <g id="cs-ball"><circle r="7" fill="#fff" stroke="#222" stroke-width="1.2"/><path d="M-3 -2 L0 -4 L3 -2 L2 2 L-2 2 Z" fill="#222"/></g></g>
-    <g id="cs-goaltext" opacity="0">${text(760, 360, '⚽ قووول!', 46, '#ffe08a', 'font-weight="800" stroke="#3a2a00" stroke-width="1.5"')}</g>
-    <g id="cs-savetext" opacity="0">${text(780, 360, '🧤 صدّها أبو سليم!', 34, '#bff7d8', 'font-weight="800" stroke="#0b2a18" stroke-width="1.2"')}</g>
-    ${screenBox(690, 46, 270, 150, data.screen)}
+    <g id="cs-goaltext" opacity="0">${text(770, 300, '⚽ قووول!', 50, '#ffe08a', 'font-weight="800" stroke="#3a2a00" stroke-width="1.5"')}</g>
+    <g id="cs-savetext" opacity="0">${text(780, 300, '🧤 صدّها أبو سليم!', 36, '#bff7d8', 'font-weight="800" stroke="#0b2a18" stroke-width="1.2"')}</g>
+    <g id="cs-tackletext" opacity="0">${text(780, 300, '✋ قطعها فراس!', 40, '#ffd2a8', 'font-weight="800" stroke="#3a1600" stroke-width="1.2"')}</g>
+    ${screenBox(700, 20, 260, 128, data.screen)}
     <g id="cs-nosignal" opacity="0">
-      ${['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].map((c, i) => rect(690 + i * (270 / 7), 46, 270 / 7 + 0.5, 110, c)).join('')}
-      ${rect(690, 156, 270, 40, '#111')}${text(825, 184, '📵 انقطع البث', 22, '#ff5a6a', 'font-weight="800"')}</g>`;
+      ${['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].map((c, i) => rect(700 + i * (260 / 7), 20, 260 / 7 + 0.5, 92, c)).join('')}
+      ${rect(700, 112, 260, 36, '#111')}${text(830, 137, '📵 انقطع البث', 21, '#ff5a6a', 'font-weight="800"')}</g>`;
   const fg = `<g>${rect(60, 380, 14, 200, '#2b2b33')}${rect(30, 340, 120, 60, '#1b1e26', 'rx="8"')}<circle cx="150" cy="370" r="22" fill="#0e1218" stroke="#3ddbc4"/>${text(90, 334, 'الكاميرا الرئيسية', 13, '#c9d4e2')}</g>`;
   return { bg, fg };
 }
@@ -251,12 +254,35 @@ function stadiumScene(data) {
 /* the play, looped: Rami dribbles, gives it to Walid, gets it back, shoots… past Abu Salim in goal.
    Each actor has keyframes [second, x, y] over a 10-second loop. */
 const PLAY = {   // on the right half of the pitch, so the doctor (centre stage) never hides the play
-  ball: [[0, 612, 506], [2, 690, 480], [2.8, 745, 541], [4.6, 820, 506], [5.3, 800, 457], [5.6, 806, 454], [6.3, 936, 472], [10, 936, 472]],
-  rami: [[0, 600, 502], [2, 682, 478], [3.5, 760, 446], [5.3, 795, 451], [6.6, 830, 453], [10, 815, 453]],
-  walid: [[0, 660, 565], [2.8, 738, 549], [4.6, 812, 515], [6.6, 850, 523], [10, 835, 528]],
-  firas: [[0, 862, 440], [2.8, 790, 500], [4.6, 815, 522], [6.6, 872, 503], [10, 860, 498]],
-  abu_salim: [[0, 902, 472], [5.6, 906, 462], [6.2, 920, 502], [7.2, 916, 506], [10, 902, 472]],
+  ball: [[0, 612, 486], [2, 690, 462], [2.8, 745, 526], [4.6, 820, 489], [5.3, 800, 441], [5.6, 806, 439], [6.3, 952, 440], [10, 952, 440]],
+  rami: [[0, 600, 482], [2, 682, 460], [3.5, 760, 430], [5.3, 795, 436], [6.6, 830, 438], [10, 815, 438]],
+  walid: [[0, 660, 550], [2.8, 738, 534], [4.6, 812, 500], [6.6, 850, 508], [10, 835, 512]],
+  firas: [[0, 862, 412], [2.8, 790, 484], [4.6, 815, 505], [6.6, 872, 486], [10, 860, 482]],
+  abu_salim: [[0, 922, 440], [5.6, 926, 430], [6.2, 940, 468], [7.2, 936, 472], [10, 922, 440]],
 };
+const pitchDepth = (y) => 1.0 + ((y - 318) / 302) * 0.8;   // nearer the camera, bigger (not `depth`: that is the film's focus effect)
+const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+const easeOut = (k) => 1 - (1 - k) ** 3;
+/* the commentator's «هجمة خطيرة على المرمى…»: Rami runs at Abu Salim's goal with the ball, Firas closes in and
+   cuts it away on the word «المرمى» (tk = seconds into the attack), and Walid runs onto the loose ball */
+function attackPositions(a, tk) {
+  const ramiAt = (s) => lerp2([640, 500], [880, 452], Math.min(1, s / 5.2));
+  const walidAt = (s) => lerp2([700, 566], [842, 540], Math.min(1, s / 5));
+  if (tk === null || a < tk) {
+    const r = ramiAt(a), guess = Math.max(tk ?? 3.2, 0.1), meet = ramiAt(guess);
+    const f = a < guess ? lerp2([800, 404], [meet[0] - 4, meet[1] - 16], a / guess) : [r[0] - 4, r[1] - 16];
+    const b = [r[0] + 16, r[1] + 4];
+    return { rami: [...r, true], firas: [...f, true], walid: [...walidAt(a), true], abu_salim: [922, 440 + (b[1] - 470) * 0.2, false], ball: b };
+  }
+  const s2 = a - tk, r = ramiAt(tk), b0 = [r[0] + 16, r[1] + 4], land = [718, 382];
+  const ball = s2 < 0.7 ? lerp2(b0, land, easeOut(s2 / 0.7)) : lerp2(land, [700, 380], Math.min(1, (s2 - 0.7) / 1.2));
+  const firas = s2 < 0.25 ? lerp2([r[0] - 4, r[1] - 16], [r[0] + 12, r[1] - 2], s2 / 0.25)
+    : s2 < 1.6 ? [r[0] + 12, r[1] - 2] : lerp2([r[0] + 12, r[1] - 2], [800, 424], Math.min(1, (s2 - 1.6) / 2));
+  const w0 = walidAt(tk), walid = s2 < 2.2 ? lerp2(w0, [728, 392], s2 / 2.2) : lerp2([728, 392], [790, 410], Math.min(1, (s2 - 2.2) / 3));
+  const ballAfter = s2 < 2.2 ? ball : [walid[0] + 14, walid[1] + 4];
+  return { rami: [r[0] - 8 * Math.min(1, s2 / 0.3), r[1] + 4, false], firas: [...firas, s2 >= 1.6], walid: [...walid, true],
+    abu_salim: [922, 440, false], ball: ballAfter };
+}
 const GOAL_AT = 6.3, LOOP = 10;
 // after the goal, the same shot ends in Abu Salim's gloves
 const SAVE_BALL = [...PLAY.ball.filter((k) => k[0] <= 5.6), [6.2, 918, 492], [10, 912, 494]];
@@ -407,6 +433,7 @@ function makeSfx() {
     swell: () => { noise(2.2, 0.03, 'lowpass', 200, 2400); tone(110, 2.4, 'triangle', 0.04, 220); },
     glitch: () => { noise(0.7, 0.07); tone(880, 0.5, 'sawtooth', 0.03, 120); },
     lost: () => { tone(660, 0.18, 'square', 0.03); tone(440, 0.35, 'square', 0.03, null, 0.2); },
+    testTone: () => tone(1000, 2.4, 'sine', 0.018, null, 0.35),
     fadeDown: () => tone(520, 2.8, 'sine', 0.03, 90),
     stamp: () => { tone(90, 0.4, 'square', 0.07, 50); noise(0.2, 0.06, 'lowpass', 1200, 200); },
   };
@@ -435,6 +462,8 @@ export function createCutscenePlayer(stage, hooks) {
     </div>
     <div id="cut-loc"><i></i><div><b></b><span></span></div></div>
     <div id="cut-signal"><div class="bars"><i></i><i></i><i></i><i></i></div><div class="lbl"><b>الإشارة</b><span>متصل</span></div><div class="q"><span></span></div></div>
+    <div id="cut-nosig"><div class="ns-bars"></div><canvas class="ns-snow" width="160" height="50"></canvas>
+      <div class="ns-box"><b>📵 انقطع البث المباشر</b><span>NO SIGNAL · ملعب الجامعة</span><i>جاري إعادة الاتصال…</i></div><div class="ns-off">● OFFLINE</div></div>
     <div id="cut-sub"></div>
     <canvas id="cut-static" width="160" height="100"></canvas>
     <div id="cut-flash"></div>
@@ -618,47 +647,65 @@ export function createCutscenePlayer(stage, hooks) {
     }, 60);
   }
 
-  function showScene(data, which, offPitch = null) {
+  function showScene(data, which, offPitch = null, mode = 'play') {
     stopMatch();
     const scene = buildScene(data, which);
     layer.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.bg}</svg>`;
     front.innerHTML = `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice">${defs}${scene.fg}</svg>`;
-    if (data.scene === 'stadium' && which !== 'office') startMatch(offPitch);
+    if (data.scene === 'stadium' && which !== 'office') startMatch(offPitch, mode);
   }
 
   /* the match: players and ball follow PLAY on a loop; a goal lights the crowd and the scoreboard */
   // one match clock for the whole film: a new shot of the stadium carries on the same match (and its score)
   let matchTimer = null, matchT0 = null, lastLoop = -1, goals = 1, firstGoalLoop = -1, streamCut = false;
-  const MATCH_SPEED = 1.4;
-  function stopMatch() { clearInterval(matchTimer); matchTimer = null; }
+  const MATCH_SPEED = 1.4, PLAY_START = 2.6;   // the film opens mid-move, so the goal comes in the first stadium shot
+  let stopMatch = () => { clearInterval(matchTimer); matchTimer = null; };
   function endMatch() { stopMatch(); matchT0 = null; lastLoop = -1; goals = 1; firstGoalLoop = -1; streamCut = false; }
-  function startMatch(offPitch) {
+  function startMatch(offPitch, mode = 'play') {
     if (matchT0 === null) matchT0 = performance.now();
-    const t0 = matchT0;
+    const t0 = matchT0, a0 = performance.now();
+    let tk = null, shaking = false, flickerT = null;
     const off = layer.querySelector(`#cs-p-${offPitch}`); if (off) off.style.display = 'none'; // he is talking with the doctor
     if (streamCut) { layer.querySelector('#cs-nosignal')?.setAttribute('opacity', '1'); layer.querySelector('#cs-screen-alert')?.setAttribute('opacity', '.8'); } // the stream stays down
+    const spoken = (word) => [...document.querySelectorAll('#cut-sub span.on')].some((sp) => sp.textContent.includes(word));
+    const place = (el, x, y, extra = '') => el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${pitchDepth(y).toFixed(3)})${extra}`);
     matchTimer = setInterval(() => {
       const el = (id) => layer.querySelector(id);
       if (!el('#cs-pitch')) { stopMatch(); return; }
-      const T = ((performance.now() - t0) / 1000) * MATCH_SPEED, loop = Math.floor(T / LOOP), t = T % LOOP;
+      const T = ((performance.now() - t0) / 1000) * MATCH_SPEED + PLAY_START, loop = Math.floor(T / LOOP), t = T % LOOP;
+      const score = document.querySelector('.lk-score i'); if (score) score.textContent = `${goals} - 0`;
+      let pos;
+      if (mode === 'attack') {
+        const a = (performance.now() - a0) / 1000;
+        if (tk === null && (spoken('المرمى') || a > 4.6)) {      // the cut, right on the commentator's word
+          tk = a; sfx.impact();
+          el('#cs-tackletext').setAttribute('opacity', '1'); setTimeout(() => el('#cs-tackletext')?.setAttribute('opacity', '0'), 1600);
+          el('#cs-crowd')?.classList.remove('cheer'); void el('#cs-crowd')?.getBBox(); el('#cs-crowd')?.classList.add('cheer');
+        }
+        if (!shaking && (spoken('ترجف') || a > 7)) {              // «الصورة عم ترجف»: the big screen starts to shiver
+          shaking = true; hooks.shake?.(0.025, 0.8); sfx.glitch();
+          const content = el('#cs-screen-content');
+          flickerT = setInterval(() => { if (content) content.style.opacity = String(0.25 + Math.random() * 0.75); }, 110);
+        }
+        pos = attackPositions(a, tk);
+      } else {
+        pos = {};
+        for (const p of PLAYERS) pos[p.key] = along(PLAY[p.key], t);
+        const scored = goals > 1 && loop > firstGoalLoop;          // the goal is in; from now on Abu Salim saves it
+        pos.ball = along(scored ? SAVE_BALL : PLAY.ball, t);
+      }
       for (const p of PLAYERS) {
         const g = el(`#cs-p-${p.key}`); if (!g) continue;
-        const [x, y, moving] = along(PLAY[p.key], t);
-        const sc = 0.95 + ((y - 378) / 242) * 0.6;           // nearer the camera, bigger
-        g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(3)})`);
-        g.classList.toggle('idle', !moving);
+        const [x, y, moving] = pos[p.key];
+        place(g, x, y); g.classList.toggle('idle', !moving);
       }
-      const scored = goals > 1 && loop > firstGoalLoop;          // the goal is in; from now on Abu Salim saves it
-      const [bx, by] = along(scored ? SAVE_BALL : PLAY.ball, t), bsc = 0.95 + ((by - 378) / 242) * 0.6;
-      el('#cs-ball').setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)}) scale(${bsc.toFixed(3)}) rotate(${(T * 540) % 360})`);
-      // sort by depth so the nearer player is drawn in front
-      const pitch = el('#cs-pitch');
+      place(el('#cs-ball'), pos.ball[0], pos.ball[1], ` rotate(${(T * 540) % 360})`);
+      const pitch = el('#cs-pitch');                                // nearer players in front
       [...pitch.querySelectorAll('.cs-player')].sort((a, b) => a.transform.baseVal[0].matrix.f - b.transform.baseVal[0].matrix.f)
         .forEach((g) => pitch.insertBefore(g, el('#cs-ball')));
-      const score = document.querySelector('.lk-score i'); if (score) score.textContent = `${goals} - 0`;
-      if (t >= GOAL_AT && lastLoop !== loop) {
+      if (mode === 'play' && t >= GOAL_AT && lastLoop !== loop) {
         lastLoop = loop;
-        if (goals === 1) {             // the one goal of the film
+        if (goals === 1 && !streamCut) {   // the one goal of the film (never after the broadcast is lost)
           goals = 2; firstGoalLoop = loop;
           el('#cs-goaltext').setAttribute('opacity', '1'); setTimeout(() => el('#cs-goaltext')?.setAttribute('opacity', '0'), 1800);
           el('#cs-crowd')?.classList.remove('cheer'); void el('#cs-crowd')?.getBBox(); el('#cs-crowd')?.classList.add('cheer');
@@ -670,6 +717,8 @@ export function createCutscenePlayer(stage, hooks) {
         }
       }
     }, 40);
+    const prevStop = stopMatch;
+    stopMatch = () => { clearInterval(flickerT); prevStop(); stopMatch = prevStop; };
   }
 
   function incidentProps(data, phase) {
@@ -715,7 +764,10 @@ export function createCutscenePlayer(stage, hooks) {
       await wait(2000, my);
       if (screenAlert) screenAlert.setAttribute('opacity', '.8');
       const bars = layer.querySelector('#cs-nosignal');
-      if (bars) { clearInterval(jitterTimer); setBars(0, 0); sfx.lost(); bars.setAttribute('opacity', '1'); streamCut = true; }
+      if (bars) {                     // the live match: the whole broadcast drops, then the stadium comes back with its screen dead
+        clearInterval(jitterTimer); setBars(0, 0); sfx.lost(); sfx.testTone?.(); bars.setAttribute('opacity', '1'); streamCut = true;
+        await noSignal(my, 2800);
+      }
     } else {                                   // fade: slow, steady decline
       sfx.fadeDown();
       for (let n = 3; n >= 0; n -= 1) {
@@ -727,8 +779,21 @@ export function createCutscenePlayer(stage, hooks) {
     }
   }
 
+  /* the broadcast is lost: colour bars, rolling snow and «انقطع البث» over the whole frame (subtitles stay on top) */
+  let nosigTimer = null;
+  async function noSignal(my, ms) {
+    const box = $('#cut-nosig'), snow = box.querySelector('.ns-snow'), g = snow.getContext('2d');
+    const draw = () => { const img = g.createImageData(160, 50);
+      for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+      g.putImageData(img, 0, 0); };
+    draw(); clearInterval(nosigTimer); nosigTimer = setInterval(draw, 70);
+    box.classList.add('show'); ui.classList.add('nosig-on');
+    try { await wait(ms, my); } finally { box.classList.remove('show'); ui.classList.remove('nosig-on'); ui.classList.add('stream-down'); clearInterval(nosigTimer); }
+  }
+
   function reset() {
     clearInterval(jitterTimer);
+    clearInterval(nosigTimer); $('#cut-nosig')?.classList.remove('show'); ui.classList.remove('nosig-on', 'stream-down');
     endMatch();
     staticOn(0);
     grain(false);
@@ -913,6 +978,8 @@ export function createCutscenePlayer(stage, hooks) {
       hooks.explain(false);
     },
     async incident(b, data, my) {
+      // the beat before may have ended on black (a talk dips out): lift it, or the whole incident plays on a black screen
+      undip(350);
       sfx.riser(1.5);
       sfx.bedLevel(0.06, 1.4);
       await wait(1400, my);
@@ -950,7 +1017,7 @@ export function createCutscenePlayer(stage, hooks) {
       staticOn(0);
       lookAlarm(false);
       $('#cut-signal').classList.remove('show');
-      showScene(data, b.where || 'scene', b.guest);
+      showScene(data, b.where || 'scene', b.guest, b.guest === 'commentator' ? 'attack' : 'play');
       front.hidden = false;
       grade(b.grade || 'talk');
       const g = data.guests[b.guest] || { name: b.guest };

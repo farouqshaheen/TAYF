@@ -241,3 +241,20 @@ def test_no_film_stamp_or_card_names_a_suspect():
         for beat in cutscene_payload(lv["id"], "t")["beats"]:
             shown = " ".join(str(beat.get(k, "")) for k in ("stamp", "text", "kicker", "presents"))
             assert not any(n in shown for n in names), (lv["id"], shown)
+
+
+def test_an_incident_after_a_talk_is_not_played_on_black():
+    """A talk ends by dipping to black; the incident beat must lift it, or a film whose incident follows a talk
+    (cases 6 and 7) plays its whole incident on a black screen."""
+    import pathlib
+    import re
+    from game.cutscenes import cutscene_payload
+    src = (pathlib.Path(__file__).resolve().parent.parent / "web" / "doctor_character_viewer" / "src" / "cutscene.js").read_text(encoding="utf-8")
+    talk = re.search(r"async talk\(b, data, my\) \{(.*?)\n    \},", src, re.S).group(1)
+    incident = re.search(r"async incident\(b, data, my\) \{(.*?)\n    \},", src, re.S).group(1)
+    assert "await dip(" in talk                              # a talk leaves the screen black…
+    assert "undip(" in incident.split("sfx.riser")[0]        # …so the incident lifts it before anything else
+    after_talk = [lv["id"] for lv in LEVELS
+                  if any(b["t"] == "incident" and i and bs[i - 1]["t"] == "talk"
+                         for bs in [cutscene_payload(lv["id"], "t")["beats"]] for i, b in enumerate(bs))]
+    assert after_talk                                         # the case is real (6 and 7 today)
