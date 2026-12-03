@@ -275,3 +275,27 @@ def test_titles_and_cards_show_the_incident_instead_of_black():
     # the cards and the title let it show through (no opaque black of their own)
     assert re.search(r"#cut-card \{[^}]*background: radial-gradient\(ellipse at center, rgba\(", css)
     assert re.search(r"\.ct-presents \{[^}]*background: rgba\(", css)
+
+
+def test_pinned_word_times_follow_the_measured_voice():
+    """Case 6: the doctor chuckles before his line, so his words must not be timed from 0 s."""
+    import json
+    import pathlib
+    import sys
+    root = pathlib.Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(root / "tools"))
+    from word_timings import ANCHORS
+    from game.script import DIALOGUE
+    timings = json.loads((root / "static" / "doctor_character" / "assets" / "audio" / "timings.json").read_text(encoding="utf-8"))
+    for key, pins in ANCHORS.items():
+        w = timings[key]["w"]
+        assert len(w) == len(DIALOGUE[key][1].split()), key            # one time per written word
+        assert w == sorted(w), key
+        for i, t in pins.items():
+            if isinstance(i, int):
+                assert abs(w[i] - t) < 0.05, (key, i)
+        if "start" in pins:
+            assert w[0] >= pins["start"] - 0.05, key
+        if "end" in pins:
+            assert w[-1] < pins["end"], key
+    assert "وبدنا نلاقيه" not in DIALOGUE["cs_l6_2"][1]                  # the clip never says it

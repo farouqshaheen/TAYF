@@ -55,7 +55,7 @@ CUTSCENES: dict[int, dict] = {
         "office_time": "10:30 ص", "office_caption": "الدكتور بيجهّز كلمته لمؤتمر الأمن السيبراني.",
         "scene": "auditorium", "scene_time": "11:00 ص",
         "scene_caption": "300 ضيف، والعرض المباشر على الشاشة الكبيرة.",
-        "screen": "مؤتمر الأمن السيبراني · بث مباشر", "door": "المدرج الكبير",
+        "screen": "مؤتمر الأمن السيبراني · بث مباشر", "door": "مدرج القدس",
         "incident_caption": "العرض بلّش يقطّع… مع إنو الراوتر قريب والإشارة مبيّنة قوية!", "prop": "phones",
     },
     6: {
@@ -135,7 +135,7 @@ FILMS: dict[int, dict] = {
         {"t": "title", "style": "news", "presents": "عاجل · TAYF NEWS", "kicker": "القضية رقم 5 🎤"},
         {"t": "scene", "cut": "whip"},
         {"t": "incident"},
-        _talk("walid", 5, 3, place="المدرج الكبير", time="11:04 ص", cut="whip"),
+        _talk("walid", 5, 3, place="مدرج القدس", time="11:04 ص", cut="whip"),
         {"t": "brief", "cut": "flash", "from": "cut_wide", "to": "talk_b", "stamp": "📰 نهاية النشرة · التحقيق بلّش"},
     ]},
     # 6 · a horror film: glitches and slow dips, a look from above

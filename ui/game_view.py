@@ -38,6 +38,21 @@ def progress() -> engine.Progress:
     return st.session_state["progress"]
 
 
+def apply_demo() -> None:
+    """A look at the finished game: open the app with ``?demo=lit`` and the case map shows every case solved
+    (3 stars each, Tayf City lit, the restaurant shut, the finale and certificate open). It lives in this
+    browser session only: nothing is saved, and a normal visit (no ``demo``) starts from zero as always."""
+    if st.query_params.get("demo") != "lit" or st.session_state.get("demo_applied"):
+        return
+    st.session_state["demo_applied"] = True
+    prog = progress()
+    for lv in LEVELS:
+        prog.stars[lv["id"]] = 3
+        prog.best_points[lv["id"]] = 300
+    prog.finale_seen = True
+    st.session_state.update(title_done=True, story_prologue_seen=True, story_finale_seen=True, lessons_seen=True)
+
+
 def _run() -> engine.LevelRun | None:
     return st.session_state.get("run")
 

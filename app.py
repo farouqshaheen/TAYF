@@ -17,7 +17,7 @@ if BASE_DIR not in sys.path:
 
 from game import engine  # noqa: E402
 from game.script import LEVELS  # noqa: E402
-from ui.game_view import game_mood, progress, render_game  # noqa: E402
+from ui.game_view import apply_demo, game_mood, progress, render_game  # noqa: E402
 from ui.music import set_mood  # noqa: E402
 from ui.lab_view import render_lab  # noqa: E402
 from ui.brand import ICON_PATH, mark_data_uri  # noqa: E402
@@ -27,6 +27,8 @@ from ui.theme import inject_theme  # noqa: E402
 st.set_page_config(page_title="طيف | مين مخرّب على الدكتور؟", page_icon=str(ICON_PATH) if ICON_PATH.exists() else "📡", layout="wide", initial_sidebar_state="expanded")
 inject_theme()
 
+# ?demo=lit: straight to the case map with every case solved (a test view, nothing saved)
+apply_demo()
 # Title screen: a cinematic intro film, then the game menu (START · OPTIONS · EXIT).
 st.session_state["intro_active"] = intro_pending()
 if st.session_state["intro_active"]:

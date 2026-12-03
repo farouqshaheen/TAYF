@@ -33,6 +33,16 @@ MIN_PAUSE = 0.15                # a quieter stretch at least this long is a paus
 LEAD_GAP_DB = 22                # the first word starts at the first sound within this many dB of the peak …
 ATTACK_FRAMES = 8               # … less 80 ms for the word's soft attack
 SUSTAIN_FRAMES = 5              # … and lasts at least 50 ms (a click at the start of a clip is not a word)
+# Where loudness alone gets a clip wrong (a chuckle before the line, a sigh after it, a slow dramatic phrase),
+# the times are pinned: measured by transcribing pieces of the clip (local whisper, ggml-large-v3-turbo).
+#   "start"/"end": where the speech starts and ends (s);  word index -> the second that word starts.
+# The words between two pins are aligned by loudness inside that stretch only.
+ANCHORS = {
+    # a chuckle (0-0.66 s), «مسكونة» 1.88, «يا أبو سليم؟» slow from 3.1, «الأشباح» 5.6, «في تفسير علمي» 7.88
+    "cs_l6_2": {"start": 1.85, 1: 3.1, 4: 5.6, 9: 7.88},
+    # «الله يسمع منك…» 0-2.2, «بس من الظهر للمسا» from 2.64, «النت بيموت شوي شوي» 6.02-8.12, then a sigh
+    "cs_l6_3": {"end": 8.12, 3: 2.64, 7: 6.02},
+}
 PHRASE_END = re.compile(r"[،,.!?؟…:؛]+[\"”»]*$")
 HARAKAT = re.compile(r"[ً-ْـ]")
 
@@ -52,7 +62,7 @@ def loudness(path: pathlib.Path) -> np.ndarray:
     return np.sqrt((frames ** 2).mean(axis=1) + 1e-12)
 
 
-def voiced_mask(rms: np.ndarray) -> np.ndarray:
+def voiced_mask(rms: np.ndarray, span: tuple[float | None, float | None] = (None, None)) -> np.ndarray:
     db = 20 * np.log10(rms)
     floor, peak = np.percentile(db, 8), np.percentile(db, 97)
     voiced = db > floor + 0.2 * (peak - floor)          # above the room tone (quiet endings count as speech)
@@ -76,6 +86,11 @@ def voiced_mask(rms: np.ndarray) -> np.ndarray:
     strong = np.flatnonzero(np.convolve(loud, np.ones(SUSTAIN_FRAMES), "valid") >= SUSTAIN_FRAMES)  # a click is not a word
     if len(strong):
         v[: max(0, strong[0] - ATTACK_FRAMES)] = False
+    start, end = span
+    if start is not None:
+        v[: int(start / HOP)] = False
+    if end is not None:
+        v[int(end / HOP):] = False
     return v
 
 
@@ -117,7 +132,7 @@ def runs(v: np.ndarray) -> list[tuple[int, int]]:
     return [r for r in out if r[1] - r[0] >= 4] or out
 
 
-def align(text: str, rms: np.ndarray) -> list[float]:
+def align(text: str, rms: np.ndarray, span: tuple[float | None, float | None] = (None, None)) -> list[float]:
     """Word start times: words are grouped onto the stretches of speech between pauses by dynamic programming.
 
     Each group of consecutive words takes one or more consecutive stretches; the best grouping is the one whose
@@ -127,7 +142,7 @@ def align(text: str, rms: np.ndarray) -> list[float]:
     words = text.split()
     if not words:
         return []
-    v = voiced_mask(rms)
+    v = voiced_mask(rms, span)
     R = runs(v)
     if not R:
         return [0.0] * len(words)
@@ -178,6 +193,20 @@ def align(text: str, rms: np.ndarray) -> list[float]:
     return starts
 
 
+def pinned(text: str, rms: np.ndarray, pins: dict) -> list[float]:
+    """Align the words between each pair of pins inside their own stretch of the clip."""
+    words = text.split()
+    cuts = sorted((i, t) for i, t in pins.items() if isinstance(i, int) and 0 < i < len(words))
+    edges = [(0, pins.get("start"))] + cuts + [(len(words), pins.get("end"))]
+    starts: list[float] = []
+    for (a, t0), (b, t1) in zip(edges, edges[1:]):
+        piece = align(" ".join(words[a:b]), rms, (t0, t1))
+        if a and t0 is not None and piece:
+            piece[0] = max(piece[0], t0)            # the pinned word starts on its pin
+        starts += piece
+    return starts
+
+
 def main() -> None:
     lines = texts()
     result = {}
@@ -186,7 +215,7 @@ def main() -> None:
         if key not in lines:
             continue
         rms = loudness(clip)
-        result[key] = {"d": round(len(rms) * HOP, 2), "w": align(lines[key], rms)}
+        result[key] = {"d": round(len(rms) * HOP, 2), "w": pinned(lines[key], rms, ANCHORS.get(key, {}))}
     OUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(result)} clips -> {OUT.relative_to(ROOT)}")
 

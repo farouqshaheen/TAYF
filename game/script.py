@@ -66,7 +66,7 @@ LEVELS = (
     {"id": 4, "key": "l4", "icon": "🌙", "title": "ليلة رصد العلامات", "place": "مختبر الشبكات", "time": "11:40 ليلاً",
      "freq_mhz": 2400.0, "dist_km": 0.12, "culprit": "الظل", "severity": 0.9, "tutorial": False,
      "story": "آخر ليلة لرصد العلامات… والإنترنت يذبل شوي شوي حتى توقف تماماً."},
-    {"id": 5, "key": "l5", "icon": "🎤", "title": "مؤتمر الأمن السيبراني", "place": "المدرج الكبير", "time": "11:00 صباحاً",
+    {"id": 5, "key": "l5", "icon": "🎤", "title": "مؤتمر الأمن السيبراني", "place": "مدرج القدس", "time": "11:00 صباحاً",
      "freq_mhz": 2400.0, "dist_km": 0.10, "culprit": "الشبح", "severity": 0.85, "tutorial": False,
      "story": "العرض المباشر للمؤتمر يقطّع قدام 300 ضيف… مع إنو الراوتر قريب."},
     {"id": 6, "key": "l6", "icon": "📚", "title": "سر المكتبة", "place": "مكتبة الجامعة", "time": "2:30 عصراً",
@@ -195,7 +195,7 @@ DIALOGUE: dict[str, tuple[str, str, str]] = {
     # 6 · the library at dusk, horror: the maintenance man is scared
     "cs_l6_1": ("abu_salim", "دكتور، أنا بشتغل هون من عشرين سنة… المكتبة صارت مسكونة، والله سمعت أصوات!",
                 "whispering, genuinely scared"),
-    "cs_l6_2": ("doctor", "مسكونة يا أبو سليم؟ الأشباح ما بتضعّف الواي فاي. في تفسير علمي، وبدنا نلاقيه.",
+    "cs_l6_2": ("doctor", "مسكونة يا أبو سليم؟ الأشباح ما بتضعّف الواي فاي. في تفسير علمي.",
                 "amused, warm, a small chuckle"),
     "cs_l6_3": ("abu_salim", "الله يسمع منك… بس من الظهر للمسا النت بيموت شوي شوي.", "unconvinced, worried"),
     # 7 · the stadium, sports broadcast: the commentator, then the contractor on site
