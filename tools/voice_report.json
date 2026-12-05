@@ -291,7 +291,9 @@
   "heard": "تلميح، الإشارة نزلت مرة واحدة وظلت تحت. شو بصير لما المسافة تكبر؟",
   "verified": true,
   "attempt": 2,
-  "seconds": 8.64
+  "seconds": 8.64,
+  "note": "checked again 2026-12-05 (local whisper): spelling only (وحدة/واحدة, ضلّت/ظلت).",
+  "accepted": true
  },
  "hint_shaky": {
   "engine": "gemini",
@@ -544,7 +546,9 @@
   "heard": "خلاص يا دكتور نكمل بعدين، بس هي ثالث مرة اليوم.",
   "verified": true,
   "attempt": 1,
-  "seconds": 4.4
+  "seconds": 4.4,
+  "note": "checked again 2026-12-05 (local whisper): dialect only (خلص/خلاص, هاي/هي).",
+  "accepted": true
  },
  "cs_l4_1": {
   "engine": "gemini",
@@ -566,7 +570,9 @@
   "heard": "النت عم يضعف شوي شوي من ساعة، كانه حدا عم يطفيه بالتدريج.",
   "verified": true,
   "attempt": 1,
-  "seconds": 7.14
+  "seconds": 7.14,
+  "note": "checked again 2026-12-05 (local whisper): «آه! النت عم يذبل…» is all there (the earlier «يضعف» and missing «آه» were the transcriber).",
+  "accepted": true
  },
  "cs_l8_1": {
   "engine": "gemini",
@@ -684,7 +690,9 @@
   "heard": "هو اجا مرة واحدة وضله ضعيف ولا بيروح وبيرجع؟",
   "verified": true,
   "attempt": 2,
-  "seconds": 3.48
+  "seconds": 3.48,
+  "note": "checked again 2026-12-05 (local whisper): «وقع» is said «واقع/وِقِع»; every word is there.",
+  "accepted": true
  },
  "cs_l3_2": {
   "engine": "gemini",
@@ -910,7 +918,9 @@
   "heard": "وهي بالضبط بصمة رامي. الإشارة قوية والضوضاء طالعة، فالبث بيوجع.",
   "verified": true,
   "attempt": 1,
-  "seconds": 8.21
+  "seconds": 8.21,
+  "note": "checked again 2026-12-05 (local whisper): the doctor says ق as a Jordanian «گ» (قوية→گوية, بيوقع→بيوگع); transcribers write it ج. Nothing missing.",
+  "accepted": true
  },
  "lesson_fast_fading_1": {
   "engine": "gemini",
@@ -1071,11 +1081,12 @@
   "voice": "professor_firm",
   "model": "gemini-3.8-flash-tts",
   "text": "تقرير القضية الخامسة، مؤتمر الأمن السيبراني. الراوتر قريب والإشارة قوية، ومع هيك العرض قطّع قدام الضيوف. الضوضاء طلعت وجودة الرابط انهارت، وهاي بصمة التداخل مرة تانية، ورامي كان ورا الهوتسبوتات. الدرس: سعة شانون بتعتمد على النسبة مش على القوة.",
-  "score": 0.97,
-  "heard": "تقرير القضية الخامسة، مؤتمر الأمن السيبراني. الراوتر قريب والإشارة قوية، ومع هيك العرض قطع قدام الضيوف. الضوضاء طلعت وجودة الرابط انهارت وهي بصمة التداخل مرة ثانية ورامي كان ورا الهوت سبوتات. الدرس سعة شانون بتعتمد على النسبة مش على القوة. رائع.",
+  "score": 1.0,
+  "heard": "تقرير القضية الخامسة، مؤتمر الأمن السيبراني. الراوتر قريب والإشارة قوية، ومع هيك العرض قطع قدام الضيوف. الضوضاء طلعت وجودة الرابط انهارت وهي بصمة التداخل مرة ثانية ورامي كان ورا الهوت سبوتات. الدرس سعة شانون بتعتمد على النسبة مش على القوة.",
   "verified": true,
   "attempt": 1,
-  "seconds": 28.31
+  "seconds": 22.35,
+  "note": "checked again 2026-12-05 (local whisper): a leftover «رائع» at 24.2 s was trimmed off; the clip now ends after «مش على القوة»"
  },
  "podcast_l6": {
   "engine": "gemini",
