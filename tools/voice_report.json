@@ -4,28 +4,32 @@
   "voice": "professor_firm",
   "score": 0.94,
   "heard": "هات نبض الاشاره يعني القدره اللي واصله للمستقبل شوف اذا نزل وكيف نزل فجاه ولا شوي شوي",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "clue_snr": {
   "engine": "gemini",
   "voice": "professor_firm",
   "score": 1.0,
   "heard": "الـ SNR هو الفرق بين الإشارة والضوضاء. إذا نزل والإشارة ثابتة، في حدا عم بيزعق على القناة.",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "clue_noise": {
   "engine": "gemini",
   "voice": "professor_firm",
   "score": 0.92,
   "heard": "هي أرضية الضوضاء إذا ارتفعت معناها في مصدر تشويش غريب دخل على الخط.",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "clue_fluct": {
   "engine": "gemini",
   "voice": "professor_firm",
   "score": 1.0,
   "heard": "هون شلت الاتجاه العام، وضل التذبذب الصافي. إذا صارت الإشارة ترجف بعنف، فكر بالانعكاسات.",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "clue_slope": {
   "engine": "gemini",
@@ -43,14 +47,16 @@
   "voice": "professor_firm",
   "score": 1.0,
   "heard": "الحزم المفقودة هي اللي حسيت فيها أنا، بس انتبه كل المشتبهين ممكن يسببوها.",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "clue_qpsk": {
   "engine": "gemini",
   "voice": "professor_firm",
   "score": 0.86,
   "heard": "هي كوكبة QPSK، كل ما تفرطت النقاط عن أماكنها كل ما زادت أخطاء البتات.",
-  "attempt": 1
+  "attempt": 1,
+  "verified": true
  },
  "hint_ghost": {
   "engine": "gemini",
@@ -71,7 +77,8 @@
   "score": 0.95,
   "heard": "يا محقق، بمختبر الشبكات الطلاب بالصفوف الأخيرة صاروا يشتكوا. النت ضعف مرة واحدة، وضل ضعيف. في حدا لعب بالمختبر، وبدي أعرف مين.",
   "attempt": 1,
-  "seconds": 11.14
+  "seconds": 11.14,
+  "verified": true
  },
  "wrong_ghost": {
   "engine": "gemini",
@@ -197,13 +204,14 @@
  "brief_l8": {
   "engine": "gemini",
   "voice": "professor_firm",
-  "model": "gemini-3.8-flash-lite-tts",
+  "model": "gemini-3.8-flash-tts",
   "text": "آخر قضية وأصعبها: امتحان الشبكات الإلكتروني بلّش، والإشارة نزلت على كل الطلاب! الآثار خفيفة هالمرة، فركّز منيح يا محقق.",
-  "score": 0.94,
-  "heard": "اخر قضية واصعبها. امتحان الشبكات الالكتروني بلش والاشارة نزلت على كل الطلاب. الاثر خفيف هالمرة فركز منيح يا محقق. وشكرا.",
+  "score": 1.0,
+  "heard": "آخر قضية وأصعبها. امتحان الشبكات الإلكتروني بلش والإشارة نزلت على كل الطلاب. الآثار خفيفة هالمرة، فركز منيح يا محقق.",
   "verified": true,
   "attempt": 1,
-  "seconds": 11.48
+  "seconds": 11.75,
+  "note": "re-recorded 2026-12-05: the old take ended with «وشكرا» and slurred «الآثار خفيفة»; the new take is trimmed after «يا محقق»"
  },
  "reveal_l1": {
   "engine": "gemini",
@@ -345,10 +353,11 @@
   "model": "gemini-3.8-flash-tts",
   "text": "المهندس فراس؟ لا! عوائق فراس بتخلّي الإشارة تنزل بالتدريج وبميل ثابت. دقق بالميل مرة ثانية.",
   "score": 1.0,
-  "heard": "المهندس فراس؟ لا، عوائق فراس بتخلي الإشارة تنزل بالتدريج وبميل ثابت. دقق بالميل مرة ثانية. ممم.",
+  "heard": "المهندس فراس لا، عوائق فراس بتخلي الإشارة تنزل بالتدريج وبميل ثابت. دقق بالميل مرة ثانية.",
   "verified": true,
   "attempt": 1,
-  "seconds": 13.53
+  "seconds": 10.0,
+  "note": "trimmed 2026-12-05: a hum «ممم» after «مرة ثانية» is gone"
  },
  "lab_welcome": {
   "engine": "gemini",
@@ -756,12 +765,13 @@
   "voice": "professor_firm",
   "model": "gemini-3.8-flash-lite-tts",
   "text": "ولا حرف زيادة يا رامي، ارجع على كرسيك. الوقت رح ينضاف للكل.",
-  "score": 1.0,
-  "heard": "ولا حرف الزيادة يا رامي ارجع على كرسيك الوقت رح ينضاف للكل",
+  "score": 0.91,
+  "heard": "ولا حرف زيادة يا رامي. ارجع على كرسيك. الوقت راح ينضاف للكل.",
   "verified": true,
   "attempt": 1,
-  "seconds": 7.73,
-  "checked_by": "local whisper ggml-large-v3-turbo, 2026-12-04"
+  "seconds": 6.45,
+  "checked_by": "local whisper ggml-large-v3-turbo, 2026-12-04",
+  "note": "trimmed 2026-12-05: a short sound after «للكل» is gone"
  },
  "cs_pro_2": {
   "engine": "gemini",
